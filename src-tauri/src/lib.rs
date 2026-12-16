@@ -471,11 +471,11 @@ mod fullscreen {
     use windows::Win32::System::Threading::GetCurrentProcessId;
     use windows::Win32::UI::Accessibility::{
         SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK,
-        EVENT_SYSTEM_FOREGROUND, EVENT_OBJECT_LOCATIONCHANGE,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
         GetForegroundWindow, GetMessageW, GetWindowRect, GetWindowThreadProcessId,
-        IsWindowVisible, MSG, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
+        IsWindowVisible, MSG, EVENT_SYSTEM_FOREGROUND, EVENT_OBJECT_LOCATIONCHANGE,
+        WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
     };
 
     static APP: OnceLock<Mutex<Option<AppHandle>>> = OnceLock::new();
