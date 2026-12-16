@@ -67,6 +67,7 @@ button, input { font: inherit; }
 .swatches button.on { border-color:#fff; box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 35%,transparent); }
 .custom-color-toggle { display:grid; place-items:center; width:29px; height:29px; padding:0; border:1px solid rgba(255,255,255,.12); border-radius:10px; background:rgba(255,255,255,.045); color:#c7cbd7; cursor:pointer; transition:background .16s,color .16s,border-color .16s; }
 .custom-color-toggle:hover,.custom-color-toggle[aria-expanded="true"] { border-color:color-mix(in srgb,var(--accent) 55%,transparent); background:color-mix(in srgb,var(--accent) 12%,transparent); color:var(--accent); }
+.custom-color-toggle.on { border-color:color-mix(in srgb,var(--custom-accent,var(--accent)) 65%,transparent); background:color-mix(in srgb,var(--custom-accent,var(--accent)) 14%,transparent); color:var(--custom-accent,var(--accent)); }
 .custom-color-toggle svg { width:17px; height:17px; }
 .custom-color-panel { position:absolute; z-index:20; top:calc(100% + 12px); left:0; width:240px; padding:14px; border:1px solid rgba(255,255,255,.1); border-radius:17px; background:linear-gradient(145deg,#202331,#11131d); box-shadow:0 16px 40px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.045); }
 .custom-color-panel[hidden] { display:none; }
