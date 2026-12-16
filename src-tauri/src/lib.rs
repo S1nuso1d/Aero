@@ -184,6 +184,7 @@ mod media {
     }
 
     pub fn set_volume(source_app_id: &str, level: f32) -> Result<(), String> {
+        let _runtime = WinRtGuard::new()?;
         if !level.is_finite() {
             return Err("Громкость должна быть числом".into());
         }
