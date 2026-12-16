@@ -558,3 +558,25 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 @media(max-width:340px) {
   #island.is-collapsed .compact-island.has-media .compact-time {display:none}
 }
+
+
+/* ---------- Compact pill: time is always anchored to the right ---------- */
+#island.is-collapsed .compact-island:not(.has-media) {
+  grid-template-columns:36px minmax(0,1fr) auto;
+  justify-content:stretch;
+  gap:10px;
+}
+#island.is-collapsed .compact-island:not(.has-media) .compact-panda {
+  grid-column:1;
+  justify-self:start;
+}
+#island.is-collapsed .compact-island:not(.has-media) .compact-weather {
+  grid-column:2;
+  justify-self:center;
+}
+#island.is-collapsed .compact-island:not(.has-media) .compact-time {
+  grid-column:3;
+  justify-self:end;
+  min-width:43px;
+  text-align:right;
+}
