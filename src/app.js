@@ -3,13 +3,6 @@ const $ = (id) => document.getElementById(id);
 const island = $("island");
 const SIZE = { closed: [260, 58], open: [760, 520], music: [760, 320] };
 
-function callTauri(command, args) {
-  if (typeof invoke !== "function") {
-    return Promise.reject(new Error("Tauri API недоступен"));
-  }
-  return invoke(command, args);
-}
-
 /* ---------- Векторная панда и мягкое моргание ---------- */
 function drawPanda(blink = false) {
   const panda = $("panda");
