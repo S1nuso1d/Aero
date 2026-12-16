@@ -8,12 +8,17 @@
 </head>
 <body>
   <main id="island" class="aero-window is-collapsed" aria-label="Aero">
-    <div id="compact-island" class="compact-island" aria-label="Aero: время и погода">
+    <div id="compact-island" class="compact-island" aria-label="Aero: панда, время и погода">
       <span id="panda" class="compact-panda" aria-label="Панда"></span>
       <span id="compact-time" class="compact-time">--:--</span>
-      <span class="compact-divider" aria-hidden="true"></span>
-      <span id="compact-weather-icon" class="compact-weather-icon" aria-hidden="true"></span>
-      <span id="compact-temp" class="compact-temp">--°</span>
+      <span class="compact-weather" id="compact-weather" aria-label="Погода">
+        <span id="compact-weather-icon" class="compact-weather-icon" aria-hidden="true"></span>
+        <span id="compact-temp" class="compact-temp">--°</span>
+      </span>
+      <span class="compact-track" id="compact-track" aria-live="polite">
+        <span class="compact-cover-wrap"><img id="compact-cover" alt="" draggable="false"><span id="compact-cover-fallback" aria-hidden="true">♫</span></span>
+        <span class="compact-track-info"><strong id="compact-title">Нет активного трека</strong><small id="compact-artist">Запусти музыку</small></span>
+      </span>
     </div>
     <header class="topbar">
       <nav class="navigation" aria-label="Навигация">
@@ -81,7 +86,7 @@
           <button id="media-lyrics-toggle" class="media-lyrics-toggle is-active" type="button" aria-label="Скрыть текст песни" aria-pressed="true" title="Скрыть текст песни"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M7 9h7M7 12.5h5M16.5 11v5.5a1.8 1.8 0 1 1-1.8-1.8h1.8M16.5 11l2.5-.8"/></svg></button>
           <div class="media-equalizer" id="media-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         </section>
-        <section class="lyrics-card"><div class="lyrics-heading"><span>ТЕКСТ ПЕСНИ</span><span id="lyrics-status">Ожидание трека</span></div><div id="lyrics-content" class="lyrics-content"><div class="lyrics-placeholder">Текст песни появится здесь</div></div></section>
+        <section class="lyrics-card"><div class="lyrics-heading"><span id="lyrics-status">Ожидание трека</span></div><div id="lyrics-content" class="lyrics-content"><div class="lyrics-placeholder">Текст песни появится здесь</div></div></section>
       </div>
     </section>
 
