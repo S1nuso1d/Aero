@@ -156,6 +156,7 @@ async function expandIsland() {
 
   // Сначала расширяем нативное окно, затем запускаем визуальную анимацию панели.
   await resizeWindow(currentExpandedSize());
+  if (runtime.snapshot().suspended || runtime.snapshot().fullscreen) return;
   island.classList.remove("is-collapsed");
   island.classList.add("is-expanded");
   startMediaUpdates();
