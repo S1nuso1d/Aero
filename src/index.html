@@ -44,7 +44,7 @@
             <button class="system-tile" disabled><span class="system-icon neutral"><svg viewBox="0 0 24 24"><path d="M12 3v9m-6.4-6a9 9 0 1 0 12.8 0"/></svg></span><b>Питание</b><small>Сеть</small></button>
             <button class="system-tile" disabled><span class="system-icon neutral"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M8 21h8m-4-4v4"/></svg></span><b>Ожидание</b><small>Экран</small></button>
           </div>
-          <div class="volume-strip"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Zm12-1a5 5 0 0 1 0 6"/></svg><div class="fake-track"><i></i></div><span>85%</span><button class="device-select"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/></svg>Наушники <span>⌄</span></button></div>
+          <div class="volume-strip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Zm12-1a5 5 0 0 1 0 6"/></svg><input id="system-volume" class="system-volume" type="range" min="0" max="100" value="50" aria-label="Системная громкость"><span id="system-volume-value" class="system-volume-value">—</span><button id="device-select" class="device-select" type="button" title="Открыть настройки устройств вывода Windows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/></svg>Вывод звука <span>↗</span></button></div>
         </section>
         <div class="home-side">
           <section class="music-widget" id="music-widget" role="button" tabindex="0" aria-label="Открыть экран музыки">
