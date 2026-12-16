@@ -150,8 +150,9 @@ function currentExpandedSize() {
 
 async function expandIsland() {
   window.clearTimeout(closeTimer);
-  if (expanded) return;
+  if (expanded || runtime.snapshot().suspended || runtime.snapshot().fullscreen) return;
   runtime.dispatch("EXPAND");
+  if (!runtime.snapshot().expanded) return;
 
   // Сначала расширяем нативное окно, затем запускаем визуальную анимацию панели.
   await resizeWindow(currentExpandedSize());
@@ -686,6 +687,28 @@ function stopMediaAnimations() {
   lyricsFrame = null;
 }
 
+async function connectTrayEvents() {
+  const listen = window.__TAURI__?.event?.listen;
+  if (typeof listen !== "function") return;
+  try {
+    await listen("aero-pause-changed", async (event) => {
+      const paused = Boolean(event?.payload);
+      window.clearTimeout(closeTimer);
+      runtime.dispatch(paused ? "SUSPEND" : "RESUME");
+      island.classList.toggle("is-expanded", false);
+      island.classList.toggle("is-collapsed", true);
+      stopMediaAnimations();
+      if (!paused) await resizeWindow(SIZE.closed);
+    });
+    await listen("aero-open-settings", () => {
+      runtime.dispatch("RESUME");
+      showScreen("settings");
+    });
+  } catch (error) {
+    console.warn("Не удалось подключить события системного трея:", error);
+  }
+}
+
 async function connectMediaEvents() {
   const listen = window.__TAURI__?.event?.listen;
   if (typeof listen === "function") {
@@ -788,4 +811,5 @@ blinkLoop();
 tick();
 weather();
 void connectMediaEvents();
+void connectTrayEvents();
 window.setInterval(weather, 20 * 60 * 1000);
