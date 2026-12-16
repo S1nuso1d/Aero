@@ -473,8 +473,9 @@ mod fullscreen {
         SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
-        GetForegroundWindow, GetMessageW, GetWindowRect, GetWindowThreadProcessId,
-        IsWindowVisible, MSG, EVENT_SYSTEM_FOREGROUND, EVENT_OBJECT_LOCATIONCHANGE,
+        DispatchMessageW, GetForegroundWindow, GetMessageW, GetWindowRect,
+        GetWindowThreadProcessId, IsWindowVisible, MSG, TranslateMessage,
+        EVENT_SYSTEM_FOREGROUND, EVENT_OBJECT_LOCATIONCHANGE,
         WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
     };
 
@@ -599,6 +600,8 @@ mod fullscreen {
                 if result.0 <= 0 {
                     break;
                 }
+                TranslateMessage(&message);
+                DispatchMessageW(&message);
             }
 
             let _ = UnhookWinEvent(foreground_hook);
