@@ -169,11 +169,18 @@ island.addEventListener("pointerleave", collapse);
 const SWATCHES = ["#ffc83d", "#6aa8ff", "#b784ff", "#47d18c", "#ff6b8b", "#ff8a3d"];
 
 function setAccent(color) {
-  document.documentElement.style.setProperty("--accent", color);
-  try { localStorage.setItem("accent", color); } catch {}
+  if (!/^#[0-9a-f]{6}$/i.test(String(color))) return;
+  const normalized = color.toLowerCase();
+  document.documentElement.style.setProperty("--accent", normalized);
+  try { localStorage.setItem("accent", normalized); } catch {}
   document.querySelectorAll("#swatches button").forEach((button) => {
-    button.classList.toggle("on", button.dataset.c === color);
+    button.classList.toggle("on", button.dataset.c === normalized);
   });
+  const customButton = $("custom-color-toggle");
+  customButton.classList.toggle("on", !SWATCHES.includes(normalized));
+  customButton.style.setProperty("--custom-accent", normalized);
+  $("custom-color-value").textContent = normalized.toUpperCase();
+  $("custom-color").value = normalized;
 }
 
 SWATCHES.forEach((color) => {
@@ -181,15 +188,43 @@ SWATCHES.forEach((color) => {
   button.type = "button";
   button.dataset.c = color;
   button.style.setProperty("--c", color);
-  button.title = color;
-  button.setAttribute("aria-label", `Цвет акцента ${color}`);
+  button.setAttribute("aria-label", "Выбрать готовый цвет акцента");
   button.addEventListener("click", () => setAccent(color));
   $("swatches").appendChild(button);
 });
 
+const customColorPanel = $("custom-color-panel");
+$("custom-color-toggle").addEventListener("click", () => {
+  const opening = customColorPanel.hidden;
+  customColorPanel.hidden = !opening;
+  $("custom-color-toggle").setAttribute("aria-expanded", String(opening));
+});
+$("custom-color").addEventListener("input", (event) => {
+  const color = event.currentTarget.value.toLowerCase();
+  $("custom-color-value").textContent = color.toUpperCase();
+});
+$("custom-color-apply").addEventListener("click", () => {
+  setAccent($("custom-color").value);
+  customColorPanel.hidden = true;
+  $("custom-color-toggle").setAttribute("aria-expanded", "false");
+});
+document.addEventListener("pointerdown", (event) => {
+  if (!event.target.closest(".accent-picker")) {
+    customColorPanel.hidden = true;
+    $("custom-color-toggle").setAttribute("aria-expanded", "false");
+  }
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !customColorPanel.hidden) {
+    customColorPanel.hidden = true;
+    $("custom-color-toggle").setAttribute("aria-expanded", "false");
+    $("custom-color-toggle").focus();
+  }
+});
+
 let savedAccent = SWATCHES[0];
 try { savedAccent = localStorage.getItem("accent") || SWATCHES[0]; } catch {}
-setAccent(SWATCHES.includes(savedAccent) ? savedAccent : SWATCHES[0]);
+setAccent(/^#[0-9a-f]{6}$/i.test(savedAccent) ? savedAccent : SWATCHES[0]);
 
 callTauri("get_autostart")
   .then((enabled) => { $("auto").checked = Boolean(enabled); })
