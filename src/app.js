@@ -265,12 +265,16 @@ function renderMedia(state) {
     $(id).setAttribute("aria-label", playing ? "Поставить на паузу" : "Продолжить воспроизведение");
   });
   $("media-equalizer").classList.toggle("active", available && playing);
+  $("compact-media").hidden = !available;
+  $("compact-equalizer").classList.toggle("active", available && playing);
 
   if (state?.artwork_data_url) {
+    $("compact-cover").src = state.artwork_data_url;
     $("media-cover").src = state.artwork_data_url;
     $("media-cover").classList.add("visible");
     $("media-cover-fallback").hidden = true;
   } else {
+    $("compact-cover").removeAttribute("src");
     $("media-cover").removeAttribute("src");
     $("media-cover").classList.remove("visible");
     $("media-cover-fallback").hidden = false;
@@ -345,6 +349,10 @@ async function loadLyrics(track) {
     if (lyricsTrackKey !== [track.title,track.artist,track.app].join("|")) return;
     const payload = {syncedLyrics:data.syncedLyrics || "",plainLyrics:data.plainLyrics || ""};
     cache[cacheKey] = payload;
+    const cacheKeys = Object.keys(cache);
+    if (cacheKeys.length > 100) {
+      cacheKeys.slice(0, cacheKeys.length - 100).forEach((key) => delete cache[key]);
+    }
     lyricsCacheWrite(cache);
     applyLyrics(payload);
     $("lyrics-status").textContent = payload.syncedLyrics ? "LRCLIB · синхронизировано" : "LRCLIB · без синхронизации";
