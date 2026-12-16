@@ -178,7 +178,17 @@ function collapseIsland() {
 function showScreen(name) {
   const valid = ["home", "music", "tools", "settings"].includes(name) ? name : "home";
   activeView = valid;
-  document.querySelectorAll(".screen").forEach((screen) => screen.classList.toggle("active", screen.dataset.view === valid));
+  document.querySelectorAll(".screen").forEach((screen) => {
+    const isActive = screen.dataset.view === valid;
+    screen.classList.toggle("active", isActive);
+    if (isActive) {
+      screen.classList.remove("screen-enter");
+      void screen.offsetWidth;
+      screen.classList.add("screen-enter");
+    } else {
+      screen.classList.remove("screen-enter");
+    }
+  });
   document.querySelectorAll(".nav-button").forEach((button) => button.classList.toggle("active", button.dataset.screen === valid));
   const titles = { home: "Главная", music: "Музыка", tools: "Инструменты", settings: "Настройки" };
   $("screen-title").textContent = titles[valid];
@@ -194,6 +204,18 @@ function showScreen(name) {
 
 document.querySelectorAll("[data-screen]").forEach((button) => {
   button.addEventListener("click", () => showScreen(button.dataset.screen));
+});
+
+const musicWidget = $("music-widget");
+musicWidget.addEventListener("click", (event) => {
+  if (event.target.closest("button")) return;
+  showScreen("music");
+});
+musicWidget.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    showScreen("music");
+  }
 });
 
 // Вся поверхность острова является зоной наведения: отдельной кнопки сворачивания нет.
@@ -238,6 +260,7 @@ SWATCHES.forEach((color) => {
 });
 
 const customColorPanel = $("custom-color-panel");
+try { setAccent(localStorage.getItem("accent") || SWATCHES[0]); } catch { setAccent(SWATCHES[0]); }
 $("custom-color-toggle").addEventListener("click", () => {
   const opening = customColorPanel.hidden;
   customColorPanel.hidden = !opening;
@@ -730,25 +753,6 @@ $("media-volume").addEventListener("blur", () => { volumeDragging = false; });
 
 $("media-volume").disabled = true;
 $("media-volume-value").textContent = "—";
-
-
-function setLyricsCollapsed(collapsed) {
-  const card = document.querySelector(".lyrics-card");
-  const button = $("lyrics-toggle");
-  card.classList.toggle("collapsed", collapsed);
-  button.setAttribute("aria-expanded", String(!collapsed));
-  button.setAttribute("aria-label", collapsed ? "Развернуть текст песни" : "Свернуть текст песни");
-  button.title = collapsed ? "Развернуть текст песни" : "Свернуть текст песни";
-  button.textContent = collapsed ? "⌄" : "⌃";
-}
-let lyricsCollapsed = false;
-try { lyricsCollapsed = localStorage.getItem("aero.media.lyricsCollapsed") === "true"; } catch {}
-setLyricsCollapsed(lyricsCollapsed);
-$("lyrics-toggle").addEventListener("click", () => {
-  lyricsCollapsed = !lyricsCollapsed;
-  setLyricsCollapsed(lyricsCollapsed);
-  try { localStorage.setItem("aero.media.lyricsCollapsed", String(lyricsCollapsed)); } catch {}
-});
 
 
 /* ---------- Запуск ---------- */
