@@ -1,7 +1,7 @@
 const invoke = window.__TAURI__?.core?.invoke;
 const $ = (id) => document.getElementById(id);
 const island = $("island");
-const SIZE = { closed: [340, 64], open: [520, 700] };
+const SIZE = { closed: [760, 520], open: [760, 520] };
 
 function callTauri(command, args) {
   if (typeof invoke !== "function") {
@@ -52,11 +52,10 @@ function tick() {
     hour: "2-digit",
     minute: "2-digit",
   });
-  $("bigdate").textContent = date.toLocaleDateString("ru-RU", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
+  const dateLabel = date.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" });
+  if ($("bigdate")) $("bigdate").textContent = dateLabel;
+  if ($("greeting-date")) $("greeting-date").textContent = dateLabel + " · " + (date.getHours() < 12 ? "Доброе утро" : date.getHours() < 18 ? "Добрый день" : "Добрый вечер");
+  if ($("clipboard-time")) $("clipboard-time").textContent = date.toLocaleTimeString("ru-RU", {hour:"2-digit",minute:"2-digit"});
   window.setTimeout(tick, (60 - date.getSeconds()) * 1000 - date.getMilliseconds() + 50);
 }
 
@@ -162,8 +161,21 @@ function collapse() {
   }, 220);
 }
 
-island.addEventListener("pointerenter", expand);
-island.addEventListener("pointerleave", collapse);
+// Persistent two-screen window: no hover-to-expand behavior.
+expanded = true;
+function showScreen(name) {
+  const valid = ["home", "music", "tools", "settings"].includes(name) ? name : "home";
+  document.querySelectorAll(".screen").forEach((screen) => screen.classList.toggle("active", screen.dataset.view === valid));
+  document.querySelectorAll(".nav-button").forEach((button) => button.classList.toggle("active", button.dataset.screen === valid));
+  const titles = { home: "Главная", music: "Музыка", tools: "Инструменты", settings: "Настройки" };
+  $("screen-title").textContent = titles[valid];
+  if (valid === "music") { startMediaPolling(); requestAnimationFrame(() => updateLyricsHighlight()); }
+}
+document.querySelectorAll("[data-screen]").forEach((button) => button.addEventListener("click", () => showScreen(button.dataset.screen)));
+$("window-minimize")?.addEventListener("click", () => {
+  const current = window.__TAURI__?.window?.getCurrentWindow?.();
+  current?.minimize?.().catch((error) => console.warn("Не удалось свернуть Aero:", error));
+});
 
 /* ---------- Цвет акцента, автозапуск и выход ---------- */
 const SWATCHES = ["#ffc83d", "#6aa8ff", "#b784ff", "#47d18c", "#ff6b8b", "#ff8a3d"];
@@ -354,22 +366,22 @@ function renderMedia(state) {
     : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
   $("media-toggle-large").setAttribute("aria-label", playing ? "Поставить на паузу" : "Продолжить воспроизведение");
   $("media-equalizer").classList.toggle("active", available && playing);
-  $("compact-media").hidden = !available;
-  $("compact-equalizer").classList.toggle("active", available && playing);
-
   const hasArtwork = Boolean(state?.artwork_data_url);
   if (hasArtwork) {
-    $("compact-cover").src = state.artwork_data_url;
     $("media-cover").src = state.artwork_data_url;
     $("media-cover").classList.add("visible");
+    $("home-cover").src = state.artwork_data_url;
+    $("home-cover").hidden = false;
   } else {
-    $("compact-cover").removeAttribute("src");
     $("media-cover").removeAttribute("src");
     $("media-cover").classList.remove("visible");
+    $("home-cover").removeAttribute("src");
+    $("home-cover").hidden = true;
   }
-  $("compact-cover").hidden = !hasArtwork;
-  $("compact-cover-fallback").hidden = hasArtwork;
   $("media-cover-fallback").hidden = hasArtwork;
+  $("home-cover-fallback").hidden = hasArtwork;
+  $("home-title").textContent = available && state.title ? state.title : "Нет активного трека";
+  $("home-artist").textContent = available ? (state.artist || "Неизвестный исполнитель") : "Запусти музыку";
 
   syncPlaybackClock(state);
   const duration = Math.max(0, Number(state?.duration_ms) || 0);
@@ -566,6 +578,8 @@ async function refreshMedia() {
     $("media-title").textContent = "Медиасессия недоступна";
     $("media-artist").textContent = "Не удалось получить состояние плеера";
     $("media-app").textContent = "";
+    $("home-title").textContent = "Медиасессия недоступна";
+    $("home-artist").textContent = "Проверь системный медиаплеер";
     setMediaControlsEnabled(false);
     console.warn("Не удалось получить состояние плеера:", error);
   } finally { mediaBusy = false; }
@@ -611,6 +625,9 @@ async function seekMedia(value) {
   window.setTimeout(() => { seekPending = false; seekDragging = false; void refreshMedia(); },350);
 }
 
+$("home-prev").addEventListener("click", () => runMediaCommand("media_previous"));
+$("home-toggle").addEventListener("click", () => runMediaCommand("media_toggle_play_pause"));
+$("home-next").addEventListener("click", () => runMediaCommand("media_next"));
 $("media-prev").addEventListener("click", () => runMediaCommand("media_previous"));
 $("media-toggle-large").addEventListener("click", () => runMediaCommand("media_toggle_play_pause"));
 $("media-next").addEventListener("click", () => runMediaCommand("media_next"));
@@ -684,15 +701,13 @@ function setVolumeOpen(open) {
   button.setAttribute("aria-label", open ? "Скрыть регулировку громкости" : "Показать регулировку громкости");
 }
 function setLyricsCollapsed(collapsed) {
-  const card = $("media-card");
+  const card = document.querySelector(".lyrics-card");
   const button = $("lyrics-toggle");
-  card.classList.toggle("lyrics-collapsed", collapsed);
+  card.classList.toggle("collapsed", collapsed);
   button.setAttribute("aria-expanded", String(!collapsed));
   button.setAttribute("aria-label", collapsed ? "Развернуть текст песни" : "Свернуть текст песни");
   button.title = collapsed ? "Развернуть текст песни" : "Свернуть текст песни";
-  button.innerHTML = collapsed
-    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  button.textContent = collapsed ? "⌄" : "⌃";
 }
 let lyricsCollapsed = false;
 try { lyricsCollapsed = localStorage.getItem("aero.media.lyricsCollapsed") === "true"; } catch {}
