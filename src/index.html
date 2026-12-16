@@ -34,9 +34,29 @@
         <div id="city" class="city"></div>
       </div>
       <div class="row settings-row">
-        <div id="swatches" class="swatches" aria-label="Цвет акцента"></div>
-        <label class="auto"><input id="auto" type="checkbox"> Автозапуск</label>
-        <button id="quit" type="button">Выйти</button>
+        <div class="accent-picker">
+          <div id="swatches" class="swatches" aria-label="Готовые цвета"></div>
+          <button id="custom-color-toggle" class="custom-color-toggle" type="button" aria-label="Выбрать собственный цвет" aria-expanded="false" title="Свой цвет">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.4-3.4 1.6 1.6 0 0 1 1.1-2.7H18a3 3 0 0 0 3-3c0-5-4-8.9-9-8.9Z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="7.5" cy="10" r="1" fill="currentColor"/><circle cx="11" cy="6.8" r="1" fill="currentColor"/><circle cx="16" cy="8" r="1" fill="currentColor"/></svg>
+          </button>
+          <div id="custom-color-panel" class="custom-color-panel" hidden>
+            <div class="custom-color-heading"><span>СВОЙ ЦВЕТ</span><span id="custom-color-value">#FFC83D</span></div>
+            <div class="custom-color-control">
+              <input id="custom-color" type="color" value="#ffc83d" aria-label="Выбрать цвет акцента">
+              <div><strong>Цвет акцента</strong><small>Выбери оттенок для Aero</small></div>
+            </div>
+            <button id="custom-color-apply" class="custom-color-apply" type="button">Применить цвет</button>
+          </div>
+        </div>
+        <label class="auto-setting" for="auto">
+          <span class="setting-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M4.2 7.2l2.1 2.1m11.4 5.4 2.1 2.1M3 12h3m12 0h3M4.2 16.8l2.1-2.1m11.4-5.4 2.1-2.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></span>
+          <span class="setting-copy"><strong>Автозапуск</strong><small>При входе в Windows</small></span>
+          <input id="auto" class="setting-switch" type="checkbox">
+        </label>
+        <button id="quit" class="quit-button" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m5-4 4-4-4-4m4 4H9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Выход</span>
+        </button>
       </div>
 
       <section id="media-card" class="media-card" aria-label="Музыкальный плеер">
