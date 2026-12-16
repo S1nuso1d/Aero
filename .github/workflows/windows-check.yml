@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - feature/media-player-experience
   pull_request:
     branches:
       - main
