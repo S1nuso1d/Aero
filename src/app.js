@@ -1,7 +1,7 @@
 const invoke = window.__TAURI__?.core?.invoke;
 const $ = (id) => document.getElementById(id);
 const island = $("island");
-const SIZE = { closed: [340, 64], open: [520, 650] };
+const SIZE = { closed: [340, 64], open: [520, 700] };
 
 function callTauri(command, args) {
   if (typeof invoke !== "function") {
@@ -10,27 +10,29 @@ function callTauri(command, args) {
   return invoke(command, args);
 }
 
-/* ---------- Панда и моргание ---------- */
-const PANDA = [
-  "KK........KK", "KKK......KKK", ".WWWWWWWWWW.", "WWWWWWWWWWWW",
-  "WWKKWWWWKKWW", "WWKKWWWWKKWW", "WWWWWKKWWWWW", "WWWWWWWWWWWW",
-  ".WWWWWWWWWW.", "..WWWWWWWW..",
-];
-const COLORS = { K: "#23232c", W: "#f4f4f7" };
-
+/* ---------- Векторная панда и мягкое моргание ---------- */
 function drawPanda(blink = false) {
   const panda = $("panda");
   if (!panda) return;
-
-  let pixels = "";
-  PANDA.forEach((row, y) => {
-    [...row].forEach((pixel, x) => {
-      if (pixel === ".") return;
-      const color = blink && y === 5 && pixel === "K" ? "W" : pixel;
-      pixels += `<rect x="${x}" y="${y}" width="1" height="1" fill="${COLORS[color]}"/>`;
-    });
-  });
-  panda.innerHTML = `<svg viewBox="0 0 12 10" role="img" aria-label="Панда" focusable="false">${pixels}</svg>`;
+  panda.classList.toggle("blink", blink);
+  if (panda.dataset.ready === "true") return;
+  panda.innerHTML = `
+    <svg viewBox="0 0 40 34" role="img" aria-label="Панда" focusable="false">
+      <circle cx="9" cy="9" r="7" fill="#171923"/>
+      <circle cx="31" cy="9" r="7" fill="#171923"/>
+      <ellipse cx="20" cy="19" rx="15" ry="13.5" fill="#f5f5f7"/>
+      <ellipse cx="13.8" cy="17.5" rx="4.3" ry="5.6" fill="#20222c" transform="rotate(22 13.8 17.5)"/>
+      <ellipse cx="26.2" cy="17.5" rx="4.3" ry="5.6" fill="#20222c" transform="rotate(-22 26.2 17.5)"/>
+      <g class="panda-eyes" fill="#fff">
+        <ellipse class="eye" cx="14.8" cy="17.5" rx="1.45" ry="2.15"/>
+        <ellipse class="eye" cx="25.2" cy="17.5" rx="1.45" ry="2.15"/>
+      </g>
+      <path d="M18 22.2Q20 20.8 22 22.2Q20 25 18 22.2Z" fill="#242630"/>
+      <path d="M20 24.5Q18.4 27 16.8 25.5M20 24.5Q21.6 27 23.2 25.5" fill="none" stroke="#242630" stroke-width="1" stroke-linecap="round"/>
+      <ellipse cx="8.2" cy="23" rx="2.3" ry="1.1" fill="#f4a8b7" opacity=".55"/>
+      <ellipse cx="31.8" cy="23" rx="2.3" ry="1.1" fill="#f4a8b7" opacity=".55"/>
+    </svg>`;
+  panda.dataset.ready = "true";
 }
 
 function blinkLoop() {
@@ -39,8 +41,8 @@ function blinkLoop() {
     window.setTimeout(() => {
       drawPanda(false);
       blinkLoop();
-    }, 140);
-  }, 3500 + Math.random() * 4000);
+    }, 170);
+  }, 3200 + Math.random() * 4200);
 }
 
 /* ---------- Время ---------- */
@@ -261,7 +263,9 @@ function renderMedia(state) {
 
   const playing = Boolean(state?.playing);
   ["media-toggle","media-toggle-large"].forEach((id) => {
-    $(id).textContent = playing ? "Ⅱ" : "▶";
+    $(id).innerHTML = playing
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM15 5h3v14h-3z" fill="currentColor"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
     $(id).setAttribute("aria-label", playing ? "Поставить на паузу" : "Продолжить воспроизведение");
   });
   $("media-equalizer").classList.toggle("active", available && playing);
