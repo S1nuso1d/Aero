@@ -26,3 +26,42 @@ button,input{font:inherit}button{color:inherit;border:0;cursor:pointer}button:di
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
 .lyrics-card.collapsed .lyrics-content{display:none}.lyrics-card.collapsed .lyrics-heading{height:100%;align-items:flex-start}
+
+
+/* Reference-screen alignment: compact music view + full home dashboard */
+.topbar{grid-template-columns:300px 1fr 112px;padding-bottom:5px}
+.navigation{gap:4px}
+.nav-button{width:29px;height:29px;border-radius:10px}
+.nav-button svg{width:16px;height:16px}
+.topbar-right{gap:9px}
+.screen-music{padding-top:10px}
+#screen-music{padding-top:10px}
+.music-layout{height:244px;grid-template-columns:1.2fr .98fr;gap:9px}
+.music-player-card{padding:16px 18px 12px;justify-content:flex-start;align-items:stretch}
+.player-track{display:flex;align-items:center;gap:14px;min-height:88px}
+.player-cover-wrap{width:80px;height:80px;flex:0 0 80px;align-self:auto;margin:0;border-radius:12px}
+.player-track-info{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.media-title{text-align:left;font-size:16px;max-width:100%;width:100%}
+.media-artist{text-align:left;margin:0;font-size:11px}
+.media-app{font-size:8px;letter-spacing:.08em;color:rgba(255,255,255,.62);margin-top:1px}
+.media-equalizer{position:absolute;right:17px;top:17px;height:13px;margin:0;opacity:.7}
+.media-timeline{margin-top:13px}
+.media-timeline input,.media-volume-row input{height:12px}
+.media-time-row{font-size:9px}
+.media-controls{gap:29px;margin-top:3px}
+.media-controls button{width:25px;height:25px;font-size:13px}
+.media-controls #media-toggle-large{width:52px;height:52px;border-radius:14px}
+.media-volume-row{margin-top:auto;padding-top:5px;gap:9px}
+.media-volume-row svg{width:16px;height:16px}
+.lyrics-card{padding:17px 19px}
+.lyrics-heading{height:22px}
+.lyrics-heading span:nth-child(2){display:none}
+.lyrics-content{height:calc(100% - 22px);padding:48px 0 18px}
+.lyrics-placeholder{margin-top:10px}
+.lyrics-line{font-size:15px;line-height:1.35;padding:8px 0}
+.lyrics-card.collapsed .lyrics-heading{height:100%}
+.music-widget{padding:14px 14px 10px}
+.mini-controls{margin-top:9px}
+.widget-open{display:none!important}
+.feature-note{display:none!important}
+@media(max-height:360px){#island.aero-window{height:320px}}
