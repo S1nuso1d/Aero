@@ -5,7 +5,7 @@
   const sctx = snowC.getContext("2d"), fctx = fxC.getContext("2d");
   const DENS = { low: 0.5, normal: 1, high: 1.8 };
   const read = () => {
-    const d = { festive: true, snowDesktop: false, fireworks: true, density: "normal" };
+    const d = { festive: true, snowDesktop: true, fireworks: true, density: "normal" };
     try { Object.assign(d, JSON.parse(localStorage.getItem("aero.festive") || "{}")); } catch {}
     return d;
   };
