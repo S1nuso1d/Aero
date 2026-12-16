@@ -333,6 +333,27 @@ let lyricsCache = {};
 let seekPending = false;
 let lastLyricsIndex = -1;
 let lyricsFrame = null;
+
+const lyricsToggle = $("media-lyrics-toggle");
+const musicLayout = document.querySelector(".music-layout");
+let lyricsVisible = true;
+
+function setLyricsVisible(visible) {
+  lyricsVisible = Boolean(visible);
+  musicLayout?.classList.toggle("lyrics-hidden", !lyricsVisible);
+  if (!lyricsToggle) return;
+  lyricsToggle.classList.toggle("is-active", lyricsVisible);
+  lyricsToggle.setAttribute("aria-pressed", String(lyricsVisible));
+  const label = lyricsVisible ? "Скрыть текст песни" : "Показать текст песни";
+  lyricsToggle.setAttribute("aria-label", label);
+  lyricsToggle.title = label;
+}
+
+lyricsToggle?.addEventListener("click", () => {
+  setLyricsVisible(!lyricsVisible);
+});
+
+setLyricsVisible(true);
 let seekDragging = false;
 let positionAnchorMs = 0;
 let positionAnchorAt = 0;
