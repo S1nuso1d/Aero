@@ -457,6 +457,173 @@ mod media {
     }
 }
 
+#[cfg(target_os = "windows")]
+mod fullscreen {
+    use std::sync::{
+        atomic::{AtomicBool, Ordering},
+        Mutex, OnceLock,
+    };
+    use tauri::{AppHandle, Emitter, Manager};
+    use windows::Win32::Foundation::{HWND, RECT};
+    use windows::Win32::Graphics::Gdi::{
+        GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+    };
+    use windows::Win32::System::Threading::GetCurrentProcessId;
+    use windows::Win32::UI::Accessibility::{
+        SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK, WINEVENTPROC,
+        EVENT_SYSTEM_FOREGROUND, EVENT_OBJECT_LOCATIONCHANGE,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetForegroundWindow, GetMessageW, GetWindowRect, GetWindowThreadProcessId,
+        IsWindowVisible, MSG, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
+    };
+
+    static APP: OnceLock<Mutex<Option<AppHandle>>> = OnceLock::new();
+    static LAST_STATE: AtomicBool = AtomicBool::new(false);
+
+    fn is_fullscreen_foreground() -> bool {
+        unsafe {
+            let hwnd = GetForegroundWindow();
+            if hwnd.0.is_null() || !IsWindowVisible(hwnd).as_bool() {
+                return false;
+            }
+
+            let mut process_id = 0;
+            GetWindowThreadProcessId(hwnd, Some(&mut process_id));
+            if process_id == GetCurrentProcessId() {
+                return false;
+            }
+
+            let mut window_rect = RECT::default();
+            if GetWindowRect(hwnd, &mut window_rect).is_err() {
+                return false;
+            }
+
+            let monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+            if monitor.0.is_null() {
+                return false;
+            }
+
+            let mut monitor_info = MONITORINFO::default();
+            monitor_info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+            if !GetMonitorInfoW(monitor, &mut monitor_info).as_bool() {
+                return false;
+            }
+
+            let bounds = monitor_info.rcMonitor;
+            window_rect.left <= bounds.left
+                && window_rect.top <= bounds.top
+                && window_rect.right >= bounds.right
+                && window_rect.bottom >= bounds.bottom
+        }
+    }
+
+    unsafe extern "system" fn on_win_event(
+        _hook: HWINEVENTHOOK,
+        _event: u32,
+        _hwnd: HWND,
+        _object_id: i32,
+        _child_id: i32,
+        _event_thread: u32,
+        _event_time: u32,
+    ) {
+        let active = is_fullscreen_foreground();
+        if LAST_STATE.swap(active, Ordering::Relaxed) == active {
+            return;
+        }
+
+        if let Some(lock) = APP.get() {
+            if let Ok(guard) = lock.lock() {
+                if let Some(app) = guard.as_ref() {
+                    let _ = app.emit("aero-fullscreen-changed", active);
+                }
+            }
+        }
+    }
+
+    pub fn start(app: AppHandle) -> Result<(), String> {
+        let lock = APP.get_or_init(|| Mutex::new(None));
+        *lock.lock().map_err(|_| "Не удалось сохранить состояние полноэкранного режима".to_string())? = Some(app);
+
+        unsafe {
+            let foreground_hook = SetWinEventHook(
+                EVENT_SYSTEM_FOREGROUND,
+                EVENT_SYSTEM_FOREGROUND,
+                None,
+                Some(on_win_event as WINEVENTPROC.unwrap()),
+                0,
+                0,
+                WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
+            );
+            if foreground_hook.is_invalid() {
+                return Err("Не удалось подписаться на смену активного окна Windows".into());
+            }
+
+            let location_hook = SetWinEventHook(
+                EVENT_OBJECT_LOCATIONCHANGE,
+                EVENT_OBJECT_LOCATIONCHANGE,
+                None,
+                Some(on_win_event as WINEVENTPROC.unwrap()),
+                0,
+                0,
+                WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
+            );
+            if location_hook.is_invalid() {
+                let _ = UnhookWinEvent(foreground_hook);
+                return Err("Не удалось подписаться на изменение размеров окна Windows".into());
+            }
+
+            on_win_event(
+                foreground_hook,
+                EVENT_SYSTEM_FOREGROUND,
+                HWND::default(),
+                0,
+                0,
+                0,
+                0,
+            );
+
+            let mut message = MSG::default();
+            loop {
+                let result = GetMessageW(&mut message, None, 0, 0);
+                if result.0 <= 0 {
+                    break;
+                }
+            }
+
+            let _ = UnhookWinEvent(foreground_hook);
+            let _ = UnhookWinEvent(location_hook);
+        }
+
+        Ok(())
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn start_fullscreen_monitor(app: AppHandle) {
+    std::thread::spawn(move || {
+        if let Err(error) = fullscreen::start(app) {
+            eprintln!("Aero fullscreen monitor stopped: {error}");
+        }
+    });
+}
+
+#[cfg(not(target_os = "windows"))]
+fn start_fullscreen_monitor(_app: AppHandle) {}
+
+#[tauri::command]
+fn set_island_visible(app: AppHandle, visible: bool) -> Result<(), String> {
+    let window = app
+        .get_webview_window("main")
+        .ok_or_else(|| "Главное окно не найдено".to_string())?;
+
+    if visible {
+        window.show().map_err(|error| error.to_string())
+    } else {
+        window.hide().map_err(|error| error.to_string())
+    }
+}
+
 fn start_media_monitor(app: AppHandle) {
     #[cfg(target_os = "windows")]
     {
@@ -578,6 +745,7 @@ pub fn run() {
         ))
         .invoke_handler(tauri::generate_handler![
             resize_island,
+            set_island_visible,
             get_autostart,
             set_autostart,
             get_media_state,
@@ -590,6 +758,7 @@ pub fn run() {
         ])
         .setup(|app| {
             start_media_monitor(app.handle().clone());
+            start_fullscreen_monitor(app.handle().clone());
 
             let settings_item = MenuItem::with_id(app, "settings", "Настройки Aero", true, None::<&str>)?;
             let pause_item = MenuItem::with_id(app, "pause", "Приостановить Aero", true, None::<&str>)?;
