@@ -257,7 +257,8 @@ let lyricsEntries = [];
 let lyricsCache = {};
 let seekPending = false;
 let lastLyricsIndex = -1;
-let lyricsClock = null;
+let lyricsFrame = null;
+let seekDragging = false;
 let positionAnchorMs = 0;
 let positionAnchorAt = 0;
 let positionAnchorPlaying = false;
@@ -296,7 +297,9 @@ function setMediaControlsEnabled(enabled) {
 
 function estimatedPositionMs() {
   if (!positionAnchorAt || !positionAnchorPlaying) return positionAnchorMs;
-  return Math.max(0, positionAnchorMs + performance.now() - positionAnchorAt);
+  const estimate = positionAnchorMs + performance.now() - positionAnchorAt;
+  const duration = Math.max(0, Number(currentMedia?.duration_ms) || 0);
+  return duration > 0 ? Math.min(duration, Math.max(0, estimate)) : Math.max(0, estimate);
 }
 
 function syncPlaybackClock(state) {
@@ -305,13 +308,17 @@ function syncPlaybackClock(state) {
   const playing = Boolean(state?.playing);
   const now = performance.now();
 
-  if (trackKey !== positionTrackKey || !positionAnchorAt || !playing || !positionAnchorPlaying) {
+  const predicted = positionAnchorAt && positionAnchorPlaying
+    ? positionAnchorMs + (now - positionAnchorAt)
+    : positionAnchorMs;
+  const drift = incoming - predicted;
+  const trackChanged = trackKey !== positionTrackKey;
+  const playbackChanged = playing !== positionAnchorPlaying;
+
+  // Keep the local playback clock continuous. Windows timeline snapshots arrive
+  // with variable latency, so tiny corrections on every poll make the seek bar jump.
+  if (trackChanged || !positionAnchorAt || playbackChanged || Math.abs(drift) > 1250) {
     positionTrackKey = trackKey;
-    positionAnchorMs = incoming;
-    positionAnchorAt = now;
-  } else if (lastServerPositionMs === null || incoming !== lastServerPositionMs) {
-    // Windows may keep the same timeline snapshot for several polls.
-    // Re-anchor only when it actually reports a new position.
     positionAnchorMs = incoming;
     positionAnchorAt = now;
   }
@@ -356,10 +363,10 @@ function renderMedia(state) {
 
   syncPlaybackClock(state);
   const duration = Math.max(0, Number(state?.duration_ms) || 0);
-  const position = Math.max(0, Number(state?.position_ms) || 0);
+  const position = estimatedPositionMs();
   $("media-duration").textContent = formatTime(duration);
   $("media-current-time").textContent = formatTime(position);
-  if (!seekPending) {
+  if (!seekPending && !seekDragging) {
     $("media-seek").value = duration > 0 ? Math.round(position / duration * 1000) : 0;
   }
   $("media-seek").disabled = !available || duration <= 0 || state?.can_seek === false;
@@ -495,7 +502,7 @@ function updateLyricsHighlight() {
   const position = estimatedPositionMs();
   if (currentMedia.playing && !seekPending) {
     $("media-current-time").textContent = formatTime(position);
-    if (currentMedia.duration_ms > 0) {
+    if (currentMedia.duration_ms > 0 && !seekDragging) {
       $("media-seek").value = Math.min(1000, Math.round(position / currentMedia.duration_ms * 1000));
     }
   }
@@ -511,7 +518,13 @@ function updateLyricsHighlight() {
   const active = index >= 0 ? document.querySelector(`.lyrics-line[data-index="${index}"]`) : null;
   if (active) {
     active.classList.add("active");
-    active.scrollIntoView({block:"center",behavior:"smooth"});
+    const container = $("lyrics-content");
+    const activeRect = active.getBoundingClientRect();
+    const containerRect = container.getBoundingClientRect();
+    const offset = activeRect.top - (containerRect.top + container.clientHeight / 2);
+    if (Math.abs(offset) > 28) {
+      container.scrollTop += offset;
+    }
   }
 }
 
@@ -536,20 +549,25 @@ async function runMediaCommand(command, args) {
   window.setTimeout(refreshMedia,250);
 }
 
+function lyricsAnimationFrame() {
+  updateLyricsHighlight();
+  lyricsFrame = window.requestAnimationFrame(lyricsAnimationFrame);
+}
 function startMediaPolling() {
   window.clearInterval(mediaPoll);
-  window.clearInterval(lyricsClock);
+  if (lyricsFrame !== null) window.cancelAnimationFrame(lyricsFrame);
   void refreshMedia();
+  // Native SMTC reads are intentionally less frequent; the UI clock remains smooth locally.
   mediaPoll = window.setInterval(() => {
-    if (!seekPending) void refreshMedia();
-  },1000);
-  lyricsClock = window.setInterval(updateLyricsHighlight,100);
+    if (!seekPending && !seekDragging) void refreshMedia();
+  },1800);
+  lyricsFrame = window.requestAnimationFrame(lyricsAnimationFrame);
 }
 function stopMediaPolling() {
   window.clearInterval(mediaPoll);
-  window.clearInterval(lyricsClock);
+  if (lyricsFrame !== null) window.cancelAnimationFrame(lyricsFrame);
   mediaPoll = null;
-  lyricsClock = null;
+  lyricsFrame = null;
 }
 
 async function seekMedia(value) {
@@ -559,13 +577,24 @@ async function seekMedia(value) {
   $("media-current-time").textContent = formatTime(position);
   try { await callTauri("media_seek",{positionMs:position}); }
   catch (error) { console.warn("Перемотка недоступна:",error); }
-  window.setTimeout(() => { seekPending = false; void refreshMedia(); },350);
+  window.setTimeout(() => { seekPending = false; seekDragging = false; void refreshMedia(); },350);
 }
 
 $("media-prev").addEventListener("click", () => runMediaCommand("media_previous"));
 $("media-toggle-large").addEventListener("click", () => runMediaCommand("media_toggle_play_pause"));
 $("media-next").addEventListener("click", () => runMediaCommand("media_next"));
-$("media-seek").addEventListener("change", (event) => seekMedia(event.currentTarget.value));
+$("media-seek").addEventListener("pointerdown", () => { seekDragging = true; });
+$("media-seek").addEventListener("input", (event) => {
+  seekDragging = true;
+  const position = Number(event.currentTarget.value) / 1000 * (currentMedia?.duration_ms || 0);
+  $("media-current-time").textContent = formatTime(position);
+});
+$("media-seek").addEventListener("change", async (event) => {
+  await seekMedia(event.currentTarget.value);
+  seekDragging = false;
+});
+$("media-seek").addEventListener("pointerup", () => { seekDragging = false; });
+$("media-seek").addEventListener("blur", () => { seekDragging = false; });
 
 async function flushVolumeUpdates() {
   if (volumePumpRunning) return;
