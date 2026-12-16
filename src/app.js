@@ -554,19 +554,22 @@ function lyricsAnimationFrame() {
   lyricsFrame = window.requestAnimationFrame(lyricsAnimationFrame);
 }
 function startMediaPolling() {
-  window.clearInterval(mediaPoll);
-  if (lyricsFrame !== null) window.cancelAnimationFrame(lyricsFrame);
-  void refreshMedia();
-  // Native SMTC reads are intentionally less frequent; the UI clock remains smooth locally.
-  mediaPoll = window.setInterval(() => {
-    if (!seekPending && !seekDragging) void refreshMedia();
-  },1800);
-  lyricsFrame = window.requestAnimationFrame(lyricsAnimationFrame);
+  // Keep the compact island artwork and track metadata fresh even while collapsed.
+  if (mediaPoll === null) {
+    void refreshMedia();
+    mediaPoll = window.setInterval(() => {
+      if (!seekPending && !seekDragging) void refreshMedia();
+    },1800);
+  }
+
+  // Lyrics highlighting is visual work and only runs while the panel is expanded.
+  if (lyricsFrame === null) {
+    lyricsFrame = window.requestAnimationFrame(lyricsAnimationFrame);
+  }
 }
 function stopMediaPolling() {
-  window.clearInterval(mediaPoll);
+  // Do not stop native metadata polling: the compact cover must follow track changes.
   if (lyricsFrame !== null) window.cancelAnimationFrame(lyricsFrame);
-  mediaPoll = null;
   lyricsFrame = null;
 }
 
@@ -681,4 +684,5 @@ drawPanda(false);
 blinkLoop();
 tick();
 weather();
+startMediaPolling();
 window.setInterval(weather, 20 * 60 * 1000);
