@@ -696,17 +696,43 @@ async function connectTrayEvents() {
       const paused = Boolean(event?.payload);
       window.clearTimeout(closeTimer);
       runtime.dispatch(paused ? "SUSPEND" : "RESUME");
-      island.classList.toggle("is-expanded", false);
-      island.classList.toggle("is-collapsed", true);
+      island.classList.remove("is-expanded");
+      island.classList.add("is-collapsed");
       stopMediaAnimations();
-      if (!paused) await resizeWindow(SIZE.closed);
+
+      const fullscreen = runtime.snapshot().fullscreen;
+      await callTauri("set_island_visible", { visible: !paused && !fullscreen });
+      if (!paused && !fullscreen) await resizeWindow(SIZE.closed);
     });
-    await listen("aero-open-settings", () => {
+    await listen("aero-open-settings", async () => {
       runtime.dispatch("RESUME");
-      showScreen("settings");
+      const fullscreen = runtime.snapshot().fullscreen;
+      await callTauri("set_island_visible", { visible: !fullscreen });
+      if (!fullscreen) showScreen("settings");
     });
   } catch (error) {
     console.warn("Не удалось подключить события системного трея:", error);
+  }
+}
+
+async function connectFullscreenEvents() {
+  const listen = window.__TAURI__?.event?.listen;
+  if (typeof listen !== "function") return;
+  try {
+    await listen("aero-fullscreen-changed", async (event) => {
+      const active = Boolean(event?.payload);
+      runtime.dispatch("FULLSCREEN", { active });
+      window.clearTimeout(closeTimer);
+      island.classList.remove("is-expanded");
+      island.classList.add("is-collapsed");
+      stopMediaAnimations();
+
+      const suspended = runtime.snapshot().suspended;
+      await callTauri("set_island_visible", { visible: !active && !suspended });
+      if (!active && !suspended) await resizeWindow(SIZE.closed);
+    });
+  } catch (error) {
+    console.warn("Не удалось подключить обнаружение полноэкранных приложений:", error);
   }
 }
 
@@ -813,4 +839,5 @@ tick();
 weather();
 void connectMediaEvents();
 void connectTrayEvents();
+void connectFullscreenEvents();
 window.setInterval(weather, 20 * 60 * 1000);
