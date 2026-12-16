@@ -222,13 +222,36 @@ function setMediaControlsEnabled(enabled) {
   });
 }
 
+function formatMediaSource(source) {
+  const id = String(source || "").toLowerCase();
+
+  if (id.includes("yandexmusic") || id.includes("music.yandex") || id.includes("yandex.music")) {
+    return "Яндекс Музыка";
+  }
+  if (id.includes("spotify")) return "Spotify";
+  if (id.includes("youtube")) return "YouTube Music";
+  if (id.includes("msedge") || id.includes("microsoft-edge")) return "Microsoft Edge";
+  if (id.includes("chrome")) return "Google Chrome";
+  if (id.includes("firefox")) return "Mozilla Firefox";
+  if (id.includes("yandex")) return "Яндекс Браузер";
+  if (id.includes("brave")) return "Brave";
+  if (id.includes("opera")) return "Opera";
+  if (id.includes("vlc")) return "VLC media player";
+  if (id.includes("aimp")) return "AIMP";
+  if (id.includes("foobar")) return "foobar2000";
+  if (id.includes("musicbee")) return "MusicBee";
+  if (id.includes("winamp")) return "Winamp";
+
+  return source || "Windows media session";
+}
+
 function renderMedia(state) {
   const available = Boolean(state?.available);
   $("media-title").textContent = available && state.title ? state.title : "Нет активного воспроизведения";
   $("media-artist").textContent = available
     ? (state.artist || "Неизвестный исполнитель")
     : "Запусти музыку в приложении";
-  $("media-app").textContent = available ? (state.app || "Windows media session") : "Ожидание медиасессии Windows";
+  $("media-app").textContent = available ? formatMediaSource(state.app) : "Ожидание медиасессии Windows";
   $("media-toggle").textContent = state?.playing ? "Ⅱ" : "▶";
   $("media-toggle").setAttribute(
     "aria-label",
