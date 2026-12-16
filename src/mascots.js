@@ -57,7 +57,8 @@
   const ZZZ = `<g class="m-zzz"><text x="30" y="8" font-size="7" font-weight="700" fill="#9ec5ff">z</text><text x="34" y="3" font-size="5" font-weight="700" fill="#9ec5ff">z</text></g>`;
   const wrap = (id, hat) => `<svg viewBox="0 0 40 34" overflow="visible" role="img" aria-label="${MASCOTS[id].name}" focusable="false"><g class="m-body">${MASCOTS[id].svg}${hat && !NO_HAT.has(id) ? HAT : ""}</g>${ZZZ}</svg>`;
 
-  let current = localStorage.getItem(KEY);
+  let current = "panda";
+  try { current = localStorage.getItem(KEY) || "panda"; } catch {}
   if (!MASCOTS[current]) current = "panda";
   const el = () => document.getElementById("panda");
 
@@ -84,33 +85,70 @@
     window.setTimeout(() => node.classList.remove("act-" + name), ms);
   }
 
-  /* ---------- «Жизнь» маскота: идл, сон, танец под музыку, реакции ---------- */
+  /* ---------- «Жизнь» маскота: без фонового цикла при паузе ---------- */
   function life() {
     const node = el();
     const island = document.getElementById("island");
     const compact = document.getElementById("compact-island");
     if (!node || !island) return;
-    const idle = ["wiggle", "look-l", "look-r", "tilt", "hop"];
-    const loop = () => window.setTimeout(() => {
-      if (!document.hidden && !node.classList.contains("sleeping")) react(idle[Math.floor(Math.random() * idle.length)], 1300);
-      loop();
-    }, 4200 + Math.random() * 5200);
-    loop();
 
-    const sleepCheck = () => {
+    const idle = ["wiggle", "look-l", "look-r", "tilt", "hop"];
+    let idleTimer = 0, sleepTimer = 0, externallyPaused = false;
+    const isPaused = () => externallyPaused || document.hidden;
+
+    const updateSleep = () => {
       const h = new Date().getHours() + new Date().getMinutes() / 60;
       node.classList.toggle("sleeping", h >= 23.5 || h < 6.5);
     };
-    sleepCheck();
-    window.setInterval(sleepCheck, 60000);
+    const scheduleIdle = () => {
+      window.clearTimeout(idleTimer);
+      if (isPaused()) return;
+      idleTimer = window.setTimeout(() => {
+        if (!isPaused() && !node.classList.contains("sleeping")) {
+          react(idle[Math.floor(Math.random() * idle.length)], 1300);
+        }
+        scheduleIdle();
+      }, 4200 + Math.random() * 5200);
+    };
+    const scheduleSleepCheck = () => {
+      window.clearTimeout(sleepTimer);
+      if (isPaused()) return;
+      sleepTimer = window.setTimeout(() => {
+        updateSleep();
+        scheduleSleepCheck();
+      }, 60000);
+    };
+    const syncPause = () => {
+      if (isPaused()) {
+        window.clearTimeout(idleTimer);
+        window.clearTimeout(sleepTimer);
+        node.classList.remove("blink");
+      } else {
+        updateSleep();
+        scheduleIdle();
+        scheduleSleepCheck();
+      }
+    };
+    window.addEventListener("aero-effects-paused", (event) => {
+      externallyPaused = Boolean(event.detail);
+      syncPause();
+    });
+    document.addEventListener("visibilitychange", syncPause);
+    updateSleep();
+    scheduleIdle();
+    scheduleSleepCheck();
 
     if (compact) {
       const sync = () => node.classList.toggle("dancing", compact.classList.contains("has-media"));
       new MutationObserver(sync).observe(compact, { attributes: true, attributeFilter: ["class"] });
       sync();
     }
-    island.addEventListener("pointerenter", () => react("hello", 900));
-    node.addEventListener("click", () => react("poke", 600));
+    island.addEventListener("pointerenter", () => {
+      if (!isPaused()) react("hello", 900);
+    });
+    node.addEventListener("click", () => {
+      if (!isPaused()) react("poke", 600);
+    });
   }
 
   window.AeroMascots = {
