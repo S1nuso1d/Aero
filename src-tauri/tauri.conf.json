@@ -21,7 +21,8 @@
         "resizable": false,
         "shadow": false,
         "focus": false,
-        "visible": false
+        "visible": false,
+        "backgroundColor": "#00000000"
       },
       {
         "label": "stage",
@@ -37,7 +38,8 @@
         "shadow": false,
         "focus": false,
         "focusable": false,
-        "visible": false
+        "visible": false,
+        "backgroundColor": "#00000000"
       }
     ],
     "security": {
