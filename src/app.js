@@ -48,7 +48,7 @@ function tick() {
   if ($("compact-time")) $("compact-time").textContent = date.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
   const dateLabel = date.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" });
   if ($("bigdate")) $("bigdate").textContent = dateLabel;
-  if ($("greeting-date")) $("greeting-date").textContent = dateLabel + " · " + (date.getHours() < 12 ? "Доброе утро" : date.getHours() < 18 ? "Добрый день" : "Добрый вечер");
+
   if ($("clipboard-time")) $("clipboard-time").textContent = date.toLocaleTimeString("ru-RU", {hour:"2-digit",minute:"2-digit"});
   window.setTimeout(tick, (60 - date.getSeconds()) * 1000 - date.getMilliseconds() + 50);
 }
@@ -415,7 +415,10 @@ function renderMedia(state) {
   $("home-title").textContent = available && state.title ? state.title : "Нет активного трека";
   $("home-artist").textContent = available ? (state.artist || "Неизвестный исполнитель") : "Запусти музыку";
   ["home-prev","home-toggle","home-next"].forEach((id) => { $(id).disabled = !available; });
-  $("home-toggle").textContent = playing ? "Ⅱ" : "▶";
+  $("home-toggle").innerHTML = playing
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM15 5h3v14h-3z" fill="currentColor" stroke="none"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/></svg>';
+  $("home-toggle").setAttribute("aria-label", playing ? "Поставить музыку на паузу" : "Продолжить воспроизведение");
 
   syncPlaybackClock(state);
   const duration = Math.max(0, Number(state?.duration_ms) || 0);
