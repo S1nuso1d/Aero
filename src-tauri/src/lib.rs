@@ -775,22 +775,12 @@ pub fn run() {
                 .tooltip("Aero")
                 .on_menu_event(|app, event| match event.id() {
                     "settings" => {
-                        if let Some(window) = app.get_webview_window("main") {
-                            let _ = window.show();
-                            let _ = window.set_focus();
-                        }
                         let _ = app.emit("aero-open-settings", ());
                     }
                     "pause" => {
                         let _ = app.emit("aero-pause-changed", true);
-                        if let Some(window) = app.get_webview_window("main") {
-                            let _ = window.hide();
-                        }
                     }
                     "resume" => {
-                        if let Some(window) = app.get_webview_window("main") {
-                            let _ = window.show();
-                        }
                         let _ = app.emit("aero-pause-changed", false);
                     }
                     "quit" => app.exit(0),
