@@ -1,5 +1,9 @@
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewWindow};
+use tauri::{
+    menu::{Menu, MenuItem, PredefinedMenuItem},
+    tray::TrayIconBuilder,
+    AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewWindow,
+};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 
 /// Центрирует окно по горизонтали на основном мониторе с небольшим отступом сверху.
@@ -586,6 +590,39 @@ pub fn run() {
         ])
         .setup(|app| {
             start_media_monitor(app.handle().clone());
+
+            let settings_item = MenuItem::with_id(app, "settings", "Настройки Aero", true, None::<&str>)?;
+            let pause_item = MenuItem::with_id(app, "pause", "Приостановить Aero", true, None::<&str>)?;
+            let resume_item = MenuItem::with_id(app, "resume", "Возобновить Aero", true, None::<&str>)?;
+            let separator = PredefinedMenuItem::separator(app)?;
+            let quit_item = MenuItem::with_id(app, "quit", "Выход", true, None::<&str>)?;
+            let menu = Menu::with_items(
+                app,
+                &[&settings_item, &pause_item, &resume_item, &separator, &quit_item],
+            )?;
+
+            TrayIconBuilder::new()
+                .menu(&menu)
+                .tooltip("Aero")
+                .on_menu_event(|app, event| match event.id().as_ref() {
+                    "settings" => {
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.show();
+                            let _ = window.set_focus();
+                        }
+                        let _ = app.emit("aero-open-settings", ());
+                    }
+                    "pause" => {
+                        let _ = app.emit("aero-pause-changed", true);
+                    }
+                    "resume" => {
+                        let _ = app.emit("aero-pause-changed", false);
+                    }
+                    "quit" => app.exit(0),
+                    _ => {}
+                })
+                .build(app)?;
+
             if let Some(win) = app.get_webview_window("main") {
                 let _ = center_top(&win, 260.0);
                 win.show()?;
