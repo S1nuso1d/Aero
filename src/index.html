@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Visual Winda</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="island">
+    <div class="bar">
+      <div id="panda" class="panda"></div>
+      <div id="time" class="time">--:--</div>
+      <div class="weather"><span id="wicon"></span><span id="temp">--°</span></div>
+    </div>
+    <div class="more">
+      <div class="row">
+        <div>
+          <div id="bigdate" class="date"></div>
+          <div id="wdesc" class="desc">Загружаю погоду…</div>
+        </div>
+        <div id="city" class="city"></div>
+      </div>
+      <div class="row">
+        <div id="swatches" class="swatches" aria-label="Цвет акцента"></div>
+        <label class="auto"><input id="auto" type="checkbox"> Автозапуск</label>
+        <button id="quit" type="button">Выйти</button>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
