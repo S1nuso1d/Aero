@@ -63,3 +63,24 @@ localStorage.setItem("loc", JSON.stringify({
   city: "Воронеж"
 }));
 ```
+
+
+## Aero desktop interface
+
+The current desktop layout follows the two visual references in `docs/ideas`:
+- **Home**: system-control overview, compact now-playing card, weather, tools and accent palette.
+- **Music**: dedicated playback card and synchronized lyrics panel.
+- The top navigation switches between Home, Music, Tools and Settings.
+- Windows SMTC metadata, playback controls, seek, per-app volume, lyrics lookup, weather and autostart remain connected to their existing implementations.
+
+The Wi-Fi, Bluetooth, VPN, microphone, power and other quick-setting tiles are currently visual placeholders. They are not wired to Windows system APIs yet.
+
+### Pull and run after GitHub updates (PowerShell)
+
+```powershell
+cd C:\Project\Visual-Winda
+git switch feature/media-player-experience
+git pull origin feature/media-player-experience
+npm install
+npm run tauri dev
+```
