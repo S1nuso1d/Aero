@@ -123,8 +123,9 @@
     const request = ++stageRequest;
     call("stage_visible", { visible: want }).then(() => {
       if (request === stageRequest) stageOn = want;
-    }).catch(() => {
+    }).catch((error) => {
       if (request === stageRequest) stageOn = null;
+      console.warn("Не удалось изменить видимость праздничного слоя:", error);
     });
   }
 
