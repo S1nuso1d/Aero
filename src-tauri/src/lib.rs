@@ -520,13 +520,20 @@ mod fullscreen {
 
     unsafe extern "system" fn on_win_event(
         _hook: HWINEVENTHOOK,
-        _event: u32,
-        _hwnd: HWND,
-        _object_id: i32,
-        _child_id: i32,
+        event: u32,
+        hwnd: HWND,
+        object_id: i32,
+        child_id: i32,
         _event_thread: u32,
         _event_time: u32,
     ) {
+        if event == EVENT_OBJECT_LOCATIONCHANGE {
+            let foreground = GetForegroundWindow();
+            if object_id != 0 || child_id != 0 || hwnd.0 != foreground.0 {
+                return;
+            }
+        }
+
         let active = is_fullscreen_foreground();
         if LAST_STATE.swap(active, Ordering::Relaxed) == active {
             return;
@@ -539,6 +546,10 @@ mod fullscreen {
                 }
             }
         }
+    }
+
+    pub fn current() -> bool {
+        is_fullscreen_foreground()
     }
 
     pub fn start(app: AppHandle) -> Result<(), String> {
@@ -610,6 +621,19 @@ fn start_fullscreen_monitor(app: AppHandle) {
 
 #[cfg(not(target_os = "windows"))]
 fn start_fullscreen_monitor(_app: AppHandle) {}
+
+#[tauri::command]
+fn get_fullscreen_state() -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        return fullscreen::current();
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        false
+    }
+}
 
 #[tauri::command]
 fn set_island_visible(app: AppHandle, visible: bool) -> Result<(), String> {
@@ -746,6 +770,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             resize_island,
             set_island_visible,
+            get_fullscreen_state,
             get_autostart,
             set_autostart,
             get_media_state,
