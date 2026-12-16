@@ -560,23 +560,56 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 }
 
 
-/* ---------- Compact pill: time is always anchored to the right ---------- */
+/* ---------- Compact pill: deterministic single-row layout ---------- */
 #island.is-collapsed .compact-island:not(.has-media) {
-  grid-template-columns:36px minmax(0,1fr) auto;
-  justify-content:stretch;
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  justify-content:flex-start;
   gap:10px;
+  padding:0 16px;
 }
 #island.is-collapsed .compact-island:not(.has-media) .compact-panda {
-  grid-column:1;
-  justify-self:start;
+  order:0;
+  flex:0 0 36px;
+  align-self:center;
+  margin:0;
 }
 #island.is-collapsed .compact-island:not(.has-media) .compact-weather {
-  grid-column:2;
-  justify-self:center;
+  order:1;
+  display:flex;
+  flex:1 1 auto;
+  min-width:0;
+  max-width:none;
+  width:auto;
+  align-items:center;
+  justify-content:center;
+  align-self:center;
+  opacity:1;
+  transform:none;
+  overflow:visible;
 }
 #island.is-collapsed .compact-island:not(.has-media) .compact-time {
-  grid-column:3;
-  justify-self:end;
-  min-width:43px;
+  order:2;
+  display:block;
+  flex:0 0 43px;
+  align-self:center;
+  margin:0 0 0 auto;
+  padding:0;
+  line-height:1;
   text-align:right;
+}
+#island.is-collapsed .compact-island:not(.has-media) .compact-track {
+  display:none;
+}
+
+/* Music mode follows DOM-independent visual order: panda, track, time. */
+#island.is-collapsed .compact-island.has-media .compact-panda { order:0; }
+#island.is-collapsed .compact-island.has-media .compact-track {
+  order:1;
+  flex:1 1 0;
+  min-width:0;
+}
+#island.is-collapsed .compact-island.has-media .compact-time {
+  order:2;
 }
