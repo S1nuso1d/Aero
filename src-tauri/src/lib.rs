@@ -604,7 +604,7 @@ pub fn run() {
             TrayIconBuilder::new()
                 .menu(&menu)
                 .tooltip("Aero")
-                .on_menu_event(|app, event| match event.id().as_ref() {
+                .on_menu_event(|app, event| match event.id() {
                     "settings" => {
                         if let Some(window) = app.get_webview_window("main") {
                             let _ = window.show();
