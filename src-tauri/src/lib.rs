@@ -1,23 +1,42 @@
 use tauri::{AppHandle, LogicalSize, Manager, PhysicalPosition, WebviewWindow};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 
-/// Центрирует окно по горизонтали на основном мониторе, небольшой отступ сверху.
-fn center_top(win: &WebviewWindow, width: f64) {
-    if let Ok(Some(m)) = win.primary_monitor() {
-        let scale = m.scale_factor();
-        let win_w = (width * scale) as i32;
-        let x = m.position().x + (m.size().width as i32 - win_w) / 2;
-        let y = m.position().y + (8.0 * scale) as i32;
-        let _ = win.set_position(PhysicalPosition::new(x, y));
+/// Центрирует окно по горизонтали на основном мониторе с небольшим отступом сверху.
+fn center_top(win: &WebviewWindow, width: f64) -> Result<(), String> {
+    let monitor = win
+        .primary_monitor()
+        .map_err(|error| error.to_string())?;
+
+    if let Some(monitor) = monitor {
+        let scale = monitor.scale_factor();
+        let monitor_position = monitor.position();
+        let monitor_size = monitor.size();
+
+        let window_width = (width * scale).round() as i32;
+        let x = monitor_position.x + (monitor_size.width as i32 - window_width) / 2;
+        let y = monitor_position.y + (8.0 * scale).round() as i32;
+
+        win.set_position(PhysicalPosition::new(x, y))
+            .map_err(|error| error.to_string())?;
     }
+
+    Ok(())
 }
 
 #[tauri::command]
-fn resize_island(app: AppHandle, w: f64, h: f64) {
-    if let Some(win) = app.get_webview_window("main") {
-        let _ = win.set_size(LogicalSize::new(w, h));
-        center_top(&win, w);
+fn resize_island(app: AppHandle, w: f64, h: f64) -> Result<(), String> {
+    if !w.is_finite() || !h.is_finite() || w <= 0.0 || h <= 0.0 {
+        return Err("Размеры окна должны быть положительными числами".into());
     }
+
+    let win = app
+        .get_webview_window("main")
+        .ok_or_else(|| "Главное окно не найдено".to_string())?;
+
+    win.set_size(LogicalSize::new(w, h))
+        .map_err(|error| error.to_string())?;
+
+    center_top(&win, w)
 }
 
 #[tauri::command]
@@ -27,8 +46,13 @@ fn get_autostart(app: AppHandle) -> bool {
 
 #[tauri::command]
 fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), String> {
-    let m = app.autolaunch();
-    if enabled { m.enable() } else { m.disable() }.map_err(|e| e.to_string())
+    let manager = app.autolaunch();
+    if enabled {
+        manager.enable()
+    } else {
+        manager.disable()
+    }
+    .map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -38,7 +62,10 @@ fn quit_app(app: AppHandle) {
 
 pub fn run() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
+        .plugin(tauri_plugin_autostart::init(
+            MacosLauncher::LaunchAgent,
+            None,
+        ))
         .invoke_handler(tauri::generate_handler![
             resize_island,
             get_autostart,
@@ -47,11 +74,11 @@ pub fn run() {
         ])
         .setup(|app| {
             if let Some(win) = app.get_webview_window("main") {
-                center_top(&win, 340.0);
-                let _ = win.show();
+                let _ = center_top(&win, 340.0);
+                win.show()?;
             }
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("ошибка запуска Visual Winda");
+        .expect("Ошибка запуска Visual Winda");
 }
