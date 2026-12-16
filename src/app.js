@@ -718,19 +718,27 @@ async function connectTrayEvents() {
 async function connectFullscreenEvents() {
   const listen = window.__TAURI__?.event?.listen;
   if (typeof listen !== "function") return;
-  try {
-    await listen("aero-fullscreen-changed", async (event) => {
-      const active = Boolean(event?.payload);
-      runtime.dispatch("FULLSCREEN", { active });
-      window.clearTimeout(closeTimer);
-      island.classList.remove("is-expanded");
-      island.classList.add("is-collapsed");
-      stopMediaAnimations();
 
-      const suspended = runtime.snapshot().suspended;
-      await callTauri("set_island_visible", { visible: !active && !suspended });
-      if (!active && !suspended) await resizeWindow(SIZE.closed);
+  const applyFullscreenState = async (active) => {
+    runtime.dispatch("FULLSCREEN", { active });
+    window.clearTimeout(closeTimer);
+    island.classList.remove("is-expanded");
+    island.classList.add("is-collapsed");
+    stopMediaAnimations();
+
+    const suspended = runtime.snapshot().suspended;
+    await callTauri("set_island_visible", { visible: !active && !suspended });
+    if (!active && !suspended) await resizeWindow(SIZE.closed);
+  };
+
+  try {
+    await listen("aero-fullscreen-changed", (event) => {
+      void applyFullscreenState(Boolean(event?.payload));
     });
+
+    // Read a snapshot after subscribing so an already-running fullscreen app is not missed.
+    const active = await callTauri("get_fullscreen_state");
+    await applyFullscreenState(Boolean(active));
   } catch (error) {
     console.warn("Не удалось подключить обнаружение полноэкранных приложений:", error);
   }
