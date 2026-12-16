@@ -194,3 +194,65 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   #island.aero-window,.compact-island{transition:none!important;animation:none!important}
   #island.is-collapsed .compact-panda svg{animation:none!important}
 }
+
+
+/* ---------- Главный экран: единая сетка и интервалы ---------- */
+#screen-home.active{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  padding:14px;
+}
+#screen-home .home-grid{
+  flex:0 0 258px;
+  height:258px;
+  grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);
+  gap:12px;
+}
+#screen-home .controls-card{padding:15px 15px 11px}
+#screen-home .system-grid{height:180px;padding-top:9px}
+#screen-home .home-side{grid-template-rows:minmax(0,1fr) 78px;gap:12px}
+#screen-home .music-widget{padding:15px}
+#screen-home .mini-track{margin-top:12px}
+#screen-home .mini-controls{margin-top:11px}
+#screen-home .tools-card{
+  flex:0 0 112px;
+  height:112px;
+  margin:0;
+  padding:12px 15px 9px;
+}
+#screen-home .tools-grid{height:76px}
+#screen-home .bottom-bar{
+  flex:0 0 52px;
+  height:52px;
+  margin:0;
+  gap:12px;
+}
+#screen-home .bottom-status,#screen-home .bottom-colors{padding:0 14px}
+#screen-home .mini-controls button{
+  display:grid;
+  place-items:center;
+  width:32px;
+  height:32px;
+  border-radius:11px;
+}
+#screen-home .mini-controls button svg{
+  width:17px;
+  height:17px;
+}
+#screen-home #home-toggle{
+  width:36px;
+  height:36px;
+  border-radius:12px;
+  background:rgba(255,255,255,.17);
+  color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
+}
+#screen-home #home-toggle:hover{background:rgba(255,255,255,.25)}
+#screen-home .mini-controls button:disabled{opacity:.35}
+@media(max-height:500px){
+  #screen-home.active{gap:8px;padding:10px}
+  #screen-home .home-grid{flex-basis:238px;height:238px}
+  #screen-home .tools-card{flex-basis:104px;height:104px}
+  #screen-home .bottom-bar{flex-basis:46px;height:46px}
+}
