@@ -7,13 +7,22 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="island">
+  <main id="island" aria-label="Информационный остров">
     <div class="bar">
-      <div id="panda" class="panda"></div>
+      <div id="panda" class="panda" role="img" aria-label="Панда">
+        <svg viewBox="0 0 12 10" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
+          <g fill="#23232c">
+            <path d="M0 0h3v2H0zM9 0h3v2H9zM2 2h2v2H2zM8 2h2v2H8z"/>
+            <path d="M3 4h2v2H3zM7 4h2v2H7zM5 6h2v1H5z"/>
+          </g>
+          <path fill="#f4f4f7" d="M2 2h8v1h1v5H9v1H3V8H1V3h1z"/>
+          <path fill="#23232c" d="M3 4h2v2H3zM7 4h2v2H7zM5 7h2v1H5z"/>
+        </svg>
+      </div>
       <div id="time" class="time">--:--</div>
       <div class="weather"><span id="wicon"></span><span id="temp">--°</span></div>
     </div>
-    <div class="more">
+    <section class="more" aria-label="Подробная информация">
       <div class="row">
         <div>
           <div id="bigdate" class="date"></div>
@@ -26,8 +35,8 @@
         <label class="auto"><input id="auto" type="checkbox"> Автозапуск</label>
         <button id="quit" type="button">Выйти</button>
       </div>
-    </div>
-  </div>
+    </section>
+  </main>
   <script src="app.js"></script>
 </body>
 </html>
