@@ -325,7 +325,7 @@ function syncPlaybackClock(state) {
   // metadata create a second identity or repeatedly reset the elapsed-time display.
   if (trackChanged || !positionAnchorAt || playbackChanged || Math.abs(drift) > 2500) {
     positionTrackKey = trackKey;
-    positionAnchorMs = trackChanged ? incoming : incoming;
+    positionAnchorMs = incoming;
     positionAnchorAt = now;
   } else if (Math.abs(drift) > 350 && Math.abs(drift) <= 2500) {
     // Apply only moderate drift gradually, avoiding visible jumps.
@@ -468,8 +468,22 @@ async function loadLyrics(track) {
       throw new Error(`LRCLIB: HTTP ${response.status}`);
     }
     const result = await response.json();
+    const normalize = (value) => String(value || "").trim().toLowerCase()
+      .replace(/\\s+/g," ");
     const data = Array.isArray(result)
-      ? result.sort((a,b) => Math.abs((a.duration || 0) - duration) - Math.abs((b.duration || 0) - duration))[0]
+      ? result.sort((a,b) => {
+          const score = (item) => {
+            let value = 0;
+            if (normalize(item.trackName) === normalize(title)) value += 100;
+            if (normalize(item.artistName) === normalize(artist)) value += 80;
+            if (album && normalize(item.albumName) === normalize(album)) value += 40;
+            if (duration > 0 && Number(item.duration) > 0) {
+              value -= Math.min(60, Math.abs(Number(item.duration) - duration));
+            }
+            return value;
+          };
+          return score(b) - score(a);
+        })[0]
       : result;
     if (lyricsTrackKey !== mediaTrackIdentity(track)) return;
     if (!data) throw new Error("Текст не найден");
