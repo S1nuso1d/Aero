@@ -590,6 +590,7 @@ mod system_audio {
     ) -> Result<T, String> {
         unsafe {
             CoInitializeEx(None, COINIT_MULTITHREADED)
+                .ok()
                 .map_err(|error| format!("Не удалось инициализировать Windows Audio: {error}"))?;
 
             let result = (|| {
