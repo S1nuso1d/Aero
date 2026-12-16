@@ -616,16 +616,6 @@ $("media-volume").addEventListener("blur", () => { volumeDragging = false; });
 $("media-volume").disabled = true;
 $("media-volume-value").textContent = "—";
 
-function setInfoCollapsed(collapsed) {
-  const card = $("media-card");
-  const button = $("media-info-toggle");
-  card.classList.toggle("info-collapsed", collapsed);
-  button.setAttribute("aria-expanded", String(!collapsed));
-  button.setAttribute("aria-label", collapsed ? "Показать информацию о треке" : "Свернуть информацию о треке");
-  button.innerHTML = collapsed
-    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-}
 function setVolumeOpen(open) {
   const card = $("media-card");
   const button = $("media-volume-toggle");
@@ -633,13 +623,24 @@ function setVolumeOpen(open) {
   button.setAttribute("aria-expanded", String(open));
   button.setAttribute("aria-label", open ? "Скрыть регулировку громкости" : "Показать регулировку громкости");
 }
-let infoCollapsed = false;
-try { infoCollapsed = localStorage.getItem("aero.media.infoCollapsed") === "true"; } catch {}
-setInfoCollapsed(infoCollapsed);
-$("media-info-toggle").addEventListener("click", () => {
-  infoCollapsed = !$("media-card").classList.contains("info-collapsed");
-  setInfoCollapsed(infoCollapsed);
-  try { localStorage.setItem("aero.media.infoCollapsed", String(infoCollapsed)); } catch {}
+function setLyricsCollapsed(collapsed) {
+  const card = $("media-card");
+  const button = $("lyrics-toggle");
+  card.classList.toggle("lyrics-collapsed", collapsed);
+  button.setAttribute("aria-expanded", String(!collapsed));
+  button.setAttribute("aria-label", collapsed ? "Развернуть текст песни" : "Свернуть текст песни");
+  button.title = collapsed ? "Развернуть текст песни" : "Свернуть текст песни";
+  button.innerHTML = collapsed
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+let lyricsCollapsed = false;
+try { lyricsCollapsed = localStorage.getItem("aero.media.lyricsCollapsed") === "true"; } catch {}
+setLyricsCollapsed(lyricsCollapsed);
+$("lyrics-toggle").addEventListener("click", () => {
+  lyricsCollapsed = !$("media-card").classList.contains("lyrics-collapsed");
+  setLyricsCollapsed(lyricsCollapsed);
+  try { localStorage.setItem("aero.media.lyricsCollapsed", String(lyricsCollapsed)); } catch {}
 });
 setVolumeOpen(false);
 $("media-volume-toggle").addEventListener("click", () => {
