@@ -72,3 +72,67 @@ button,input{font:inherit}button{color:inherit;border:0;cursor:pointer}button:di
 .navigation{flex:0 0 300px}
 .topbar-title{text-align:left;margin-left:12px;white-space:nowrap}
 .topbar-right{margin-left:auto}
+
+
+/* Aero refinement: consistent typography, crisp line icons and deliberate motion */
+:root{--ease-out:cubic-bezier(.2,.75,.25,1);--ease-spring:cubic-bezier(.2,.85,.25,1)}
+button{ -webkit-tap-highlight-color:transparent; }
+button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white);outline-offset:3px}
+.nav-button,.window-action,.mini-controls button,.media-controls button,.tool-icon,.system-icon,.swatches button{transition:background .22s var(--ease-out),color .22s var(--ease-out),transform .22s var(--ease-spring),box-shadow .22s var(--ease-out),opacity .22s var(--ease-out)}
+.nav-button:hover,.window-action:hover{transform:translateY(-1px)}
+.nav-button:active,.window-action:active,.mini-controls button:active,.media-controls button:active{transform:scale(.92)}
+.topbar{height:42px;padding-bottom:7px}
+.topbar-title{font-size:15px;line-height:1.25;font-weight:650;letter-spacing:-.015em}
+.time{font-size:12px;letter-spacing:.025em}
+.greeting{height:42px;padding-bottom:8px}
+.greeting strong{font-size:18px;line-height:1.25;letter-spacing:-.025em}
+.greeting span{font-size:11px;line-height:1.4}
+.section-label{font-size:10px;letter-spacing:.13em;line-height:1.4}
+.system-tile{gap:5px}
+.system-icon{width:42px;height:42px}
+.system-tile b{font-size:10px;line-height:1.25;font-weight:650}
+.system-tile small{font-size:9px;line-height:1.25}
+.tools-grid button{gap:7px;min-width:0}
+.tools-grid b{font-size:9px;line-height:1.25;font-weight:600;letter-spacing:-.01em}
+.tool-icon{width:36px;height:36px;font-size:0}
+.tool-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mini-track-info strong{font-size:13px;line-height:1.3;letter-spacing:-.015em}
+.mini-track-info small{font-size:10px;line-height:1.35}
+.mini-controls{gap:24px;margin-top:10px}
+.mini-controls button{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;font-size:0}
+.mini-controls button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.media-title{font-size:17px;line-height:1.3;letter-spacing:-.025em}
+.media-artist{font-size:12px;line-height:1.4}
+.media-app{font-size:9px;line-height:1.4;letter-spacing:.12em}
+.media-controls button{display:grid;place-items:center}
+.media-controls button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.media-controls #media-toggle-large svg{width:22px;height:22px;fill:currentColor;stroke:none}
+.lyrics-heading{font-size:10px;letter-spacing:.13em;line-height:1.4}
+.lyrics-heading button{display:grid;place-items:center;transition:transform .22s var(--ease-out),background .22s}
+.lyrics-heading button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lyrics-line{font-size:15px;line-height:1.5;letter-spacing:-.01em;padding:8px 2px}
+.page-heading strong{font-size:20px;line-height:1.25;letter-spacing:-.025em}
+.page-heading span{font-size:12px;line-height:1.45}
+.setting-row b{font-size:13px;line-height:1.3}
+.setting-row small{font-size:11px;line-height:1.45}
+.secondary-button,.quit-button{font-size:11px;font-weight:600}
+.weather-card span:not(.weather-icon){font-size:10px;line-height:1.35}
+.weather-card small{font-size:9px;line-height:1.35}
+.bottom-status b,.bottom-status span{font-size:9px;line-height:1.3}
+.bottom-colors>.section-label{font-size:9px}
+.custom-color-heading{font-size:9px;line-height:1.4}
+.custom-color-panel button{font-size:10px;font-weight:600}
+.system-tile:hover .system-icon,.tool-icon:hover{transform:translateY(-2px) scale(1.04)}
+.music-widget,.music-player-card,.surface,.lyrics-card{transition:border-color .24s,box-shadow .24s,transform .24s var(--ease-out)}
+.music-widget:hover,.music-player-card:hover{box-shadow:0 12px 30px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.18)}
+#island.is-collapsed{width:260px!important;height:58px!important;padding:8px 12px;border-radius:22px}
+#island.is-collapsed .topbar{height:40px;padding:0;border:0;display:flex;justify-content:flex-end}
+#island.is-collapsed .navigation,#island.is-collapsed .topbar-title,#island.is-collapsed .topbar-status,#island.is-collapsed .time,#island.is-collapsed .screen{display:none!important}
+#island.is-collapsed .topbar-right{margin:0;gap:8px}
+#island.is-collapsed .window-action{width:36px;height:36px;border-radius:13px;background:rgba(255,255,255,.07)}
+#island.is-collapsed .window-action:hover{background:rgba(255,255,255,.14)}
+#island.is-collapsed .window-action svg{width:19px;height:19px}
+#island.is-collapsed .window-action:after{content:"AERO";font-size:9px;font-weight:750;letter-spacing:.16em;color:#a8a8b4;position:absolute;right:48px}
+#island.is-collapsed .window-action{position:relative}
+.lyrics-card.collapsed .lyrics-heading button svg{transform:rotate(180deg)}
+@media(prefers-reduced-motion:reduce){.screen{animation:none}}
