@@ -1,7 +1,7 @@
 const invoke = window.__TAURI__?.core?.invoke;
 const $ = (id) => document.getElementById(id);
 const island = $("island");
-const SIZE = { closed: [340, 64], open: [440, 188] };
+const SIZE = { closed: [340, 64], open: [440, 310] };
 
 function callTauri(command, args) {
   if (typeof invoke !== "function") {
@@ -143,6 +143,7 @@ function expand() {
   expanded = true;
   island.classList.add("open");
   void resizeWindow(SIZE.open);
+  startMediaPolling();
 }
 
 function collapse() {
@@ -150,6 +151,7 @@ function collapse() {
   closeTimer = window.setTimeout(() => {
     expanded = false;
     island.classList.remove("open");
+    stopMediaPolling();
 
     window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(() => {
@@ -207,6 +209,75 @@ $("auto").addEventListener("change", async (event) => {
 $("quit").addEventListener("click", () => {
   callTauri("quit_app").catch((error) => console.error("Не удалось закрыть приложение:", error));
 });
+
+
+/* ---------- Системный музыкальный плеер Windows ---------- */
+let mediaPoll = null;
+let mediaBusy = false;
+
+function setMediaControlsEnabled(enabled) {
+  ["media-prev", "media-toggle", "media-next"].forEach((id) => {
+    const button = $(id);
+    if (button) button.disabled = !enabled;
+  });
+}
+
+function renderMedia(state) {
+  const available = Boolean(state?.available);
+  $("media-title").textContent = available && state.title ? state.title : "Нет активного воспроизведения";
+  $("media-artist").textContent = available
+    ? (state.artist || "Неизвестный исполнитель")
+    : "Запусти музыку в приложении";
+  $("media-app").textContent = available ? (state.app || "Windows media session") : "Ожидание медиасессии Windows";
+  $("media-toggle").textContent = state?.playing ? "Ⅱ" : "▶";
+  $("media-toggle").setAttribute(
+    "aria-label",
+    state?.playing ? "Поставить на паузу" : "Продолжить воспроизведение"
+  );
+  setMediaControlsEnabled(available);
+}
+
+async function refreshMedia() {
+  if (mediaBusy) return;
+  mediaBusy = true;
+  try {
+    const state = await callTauri("get_media_state");
+    renderMedia(state);
+  } catch (error) {
+    $("media-title").textContent = "Плеер недоступен";
+    $("media-artist").textContent = "Не удалось получить медиасессию";
+    $("media-app").textContent = "";
+    setMediaControlsEnabled(false);
+    console.warn("Не удалось получить состояние плеера:", error);
+  } finally {
+    mediaBusy = false;
+  }
+}
+
+async function runMediaCommand(command) {
+  try {
+    await callTauri(command);
+    window.setTimeout(refreshMedia, 350);
+  } catch (error) {
+    console.warn("Команда музыкального плеера не выполнена:", error);
+    window.setTimeout(refreshMedia, 350);
+  }
+}
+
+function startMediaPolling() {
+  window.clearInterval(mediaPoll);
+  void refreshMedia();
+  mediaPoll = window.setInterval(refreshMedia, 3000);
+}
+
+function stopMediaPolling() {
+  window.clearInterval(mediaPoll);
+  mediaPoll = null;
+}
+
+$("media-prev").addEventListener("click", () => runMediaCommand("media_previous"));
+$("media-toggle").addEventListener("click", () => runMediaCommand("media_toggle_play_pause"));
+$("media-next").addEventListener("click", () => runMediaCommand("media_next"));
 
 /* ---------- Запуск ---------- */
 drawPanda(false);
