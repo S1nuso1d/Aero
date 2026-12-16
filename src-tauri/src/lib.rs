@@ -470,7 +470,7 @@ mod fullscreen {
     };
     use windows::Win32::System::Threading::GetCurrentProcessId;
     use windows::Win32::UI::Accessibility::{
-        SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK, WINEVENTPROC,
+        SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK,
         EVENT_SYSTEM_FOREGROUND, EVENT_OBJECT_LOCATIONCHANGE,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
@@ -550,7 +550,7 @@ mod fullscreen {
                 EVENT_SYSTEM_FOREGROUND,
                 EVENT_SYSTEM_FOREGROUND,
                 None,
-                Some(on_win_event as WINEVENTPROC.unwrap()),
+                Some(on_win_event),
                 0,
                 0,
                 WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
