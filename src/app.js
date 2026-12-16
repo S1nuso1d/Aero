@@ -1,7 +1,7 @@
 const invoke = window.__TAURI__?.core?.invoke;
 const $ = (id) => document.getElementById(id);
 const island = $("island");
-const SIZE = { closed: [260, 58], open: [760, 520], music: [760, 320] };
+const SIZE = { closed: [360, 58], open: [760, 520], music: [760, 320] };
 const runtime = new window.AeroRuntime();
 
 /* ---------- Векторная панда и мягкое моргание ---------- */
@@ -449,6 +449,22 @@ function renderMedia(state) {
   $("media-app").textContent = available ? formatMediaSource(state.app) : "Ожидание медиасессии Windows";
 
   const playing = Boolean(state?.playing);
+  const compact = $("compact-island");
+  compact?.classList.toggle("has-media", available && playing);
+  compact?.classList.toggle("has-media-paused", available && !playing);
+  $("compact-title").textContent = available && state.title ? state.title : "Нет активного трека";
+  $("compact-artist").textContent = available ? (state.artist || "Неизвестный исполнитель") : "Запусти музыку";
+  const compactCover = $("compact-cover");
+  const compactFallback = $("compact-cover-fallback");
+  if (state?.artwork_data_url) {
+    compactCover.src = state.artwork_data_url;
+    compactCover.classList.add("visible");
+    compactFallback.hidden = true;
+  } else {
+    compactCover.removeAttribute("src");
+    compactCover.classList.remove("visible");
+    compactFallback.hidden = false;
+  }
   $("media-toggle-large").innerHTML = playing
     ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM15 5v14h3V5z" fill="currentColor"/></svg>'
     : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
