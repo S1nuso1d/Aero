@@ -124,7 +124,7 @@ mod media {
         let source = source_app_id.to_lowercase();
         let process_hint = if source.contains("spotify") { "spotify" }
             else if source.contains("yandex") { "yandex" }
-            else if source.contains("msedge") || source.contains("microsoft-edge") { "msedge" }
+            else if source.contains("msedge") || source.contains("microsoftedge") || source.contains("microsoft-edge") { "msedge" }
             else if source.contains("chrome") || source.contains("google") { "chrome" }
             else if source.contains("firefox") { "firefox" }
             else if source.contains("brave") { "brave" }
