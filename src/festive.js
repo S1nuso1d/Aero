@@ -14,7 +14,7 @@
     if (["low", "normal", "high"].includes(saved.density)) cfg.density = saved.density;
   } catch {}
 
-  let fullscreen = false, paused = false, systemSuspended = false, stageOn = null;
+  let fullscreen = false, fullscreenKnown = false, paused = false, systemSuspended = false, stageOn = null;
   let demoTarget = null, firedFor = null, nyTimer = 0, lastNum = null;
   let fireworksActive = false, fireworksTimer = 0, stageRequest = 0;
   const call = (cmd, args) => (tauri?.core?.invoke ? tauri.core.invoke(cmd, args) : Promise.resolve());
@@ -118,7 +118,7 @@
     syncStage();
   }
   function syncStage() {
-    const want = cfg.festive && (cfg.snowDesktop || fireworksActive) && !effectsPaused();
+    const want = fullscreenKnown && cfg.festive && (cfg.snowDesktop || fireworksActive) && !effectsPaused();
     if (want === stageOn) return;
     const request = ++stageRequest;
     call("stage_visible", { visible: want }).then(() => {
@@ -193,7 +193,7 @@
   /* ---------- События приложения ---------- */
   const listen = tauri?.event?.listen;
   if (typeof listen === "function") {
-    listen("aero-fullscreen-changed", (e) => { fullscreen = Boolean(e.payload); publishPauseState(); }).catch(() => {});
+    listen("aero-fullscreen-changed", (e) => { fullscreen = Boolean(e.payload); fullscreenKnown = true; publishPauseState(); }).catch(() => {});
     listen("aero-pause-changed", (e) => { paused = Boolean(e.payload); publishPauseState(); }).catch(() => {});
     listen("aero-system-power", (e) => {
       systemSuspended = e.payload === "suspend";
@@ -202,7 +202,7 @@
   }
   document.addEventListener("visibilitychange", publishPauseState);
   call("get_fullscreen_state")
-    .then((v) => { fullscreen = Boolean(v); publishPauseState(); })
+    .then((v) => { fullscreen = Boolean(v); fullscreenKnown = true; publishPauseState(); })
     .catch((error) => console.warn("Не удалось определить полноэкранный режим для эффектов:", error));
 
   buildSettings();
