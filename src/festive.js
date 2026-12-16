@@ -17,7 +17,7 @@
   let fullscreen = false, paused = false, systemSuspended = false, stageOn = null;
   let demoTarget = null, firedFor = null, nyTimer = 0, lastNum = null;
   let fireworksActive = false, fireworksTimer = 0, stageRequest = 0;
-  const call = (cmd, args) => (tauri?.core?.invoke ? tauri.core.invoke(cmd, args).catch((e) => console.warn(cmd, e)) : Promise.resolve());
+  const call = (cmd, args) => (tauri?.core?.invoke ? tauri.core.invoke(cmd, args) : Promise.resolve());
   const emit = (name, payload) => { try { tauri?.event?.emit?.(name, payload)?.catch?.(() => {}); } catch {} };
 
   /* ---------- Гирлянда ---------- */
@@ -201,7 +201,9 @@
     }).catch(() => {});
   }
   document.addEventListener("visibilitychange", publishPauseState);
-  call("get_fullscreen_state").then((v) => { fullscreen = Boolean(v); publishPauseState(); });
+  call("get_fullscreen_state")
+    .then((v) => { fullscreen = Boolean(v); publishPauseState(); })
+    .catch((error) => console.warn("Не удалось определить полноэкранный режим для эффектов:", error));
 
   buildSettings();
   apply();
