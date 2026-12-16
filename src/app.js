@@ -302,8 +302,14 @@ function estimatedPositionMs() {
   return duration > 0 ? Math.min(duration, Math.max(0, estimate)) : Math.max(0, estimate);
 }
 
+function mediaTrackIdentity(state) {
+  return [state?.title,state?.artist,state?.album,state?.app]
+    .map((value) => String(value || "").trim().toLowerCase())
+    .join("|");
+}
+
 function syncPlaybackClock(state) {
-  const trackKey = [state?.title,state?.artist,state?.album,state?.app].join("|");
+  const trackKey = mediaTrackIdentity(state);
   const incoming = Math.max(0, Number(state?.position_ms) || 0);
   const playing = Boolean(state?.playing);
   const now = performance.now();
@@ -315,11 +321,15 @@ function syncPlaybackClock(state) {
   const trackChanged = trackKey !== positionTrackKey;
   const playbackChanged = playing !== positionAnchorPlaying;
 
-  // Keep the local playback clock continuous. Windows timeline snapshots arrive
-  // with variable latency, so tiny corrections on every poll make the seek bar jump.
-  if (trackChanged || !positionAnchorAt || playbackChanged || Math.abs(drift) > 1250) {
+  // A new SMTC track starts a fresh local clock. Do not let stale duration/timeline
+  // metadata create a second identity or repeatedly reset the elapsed-time display.
+  if (trackChanged || !positionAnchorAt || playbackChanged || Math.abs(drift) > 2500) {
     positionTrackKey = trackKey;
-    positionAnchorMs = incoming;
+    positionAnchorMs = trackChanged ? incoming : incoming;
+    positionAnchorAt = now;
+  } else if (Math.abs(drift) > 350 && Math.abs(drift) <= 2500) {
+    // Apply only moderate drift gradually, avoiding visible jumps.
+    positionAnchorMs = predicted + Math.max(-120, Math.min(120, drift * 0.12));
     positionAnchorAt = now;
   }
   positionAnchorPlaying = playing;
@@ -380,9 +390,13 @@ function renderMedia(state) {
   }
   setMediaControlsEnabled(available);
 
-  const key = [state?.title,state?.artist,state?.album,state?.duration_ms,state?.app].join("|");
+  const key = mediaTrackIdentity(state);
   if (available && key && key !== lyricsTrackKey) {
     lyricsTrackKey = key;
+    lyricsEntries = [];
+    lastLyricsIndex = -1;
+    $("lyrics-content").innerHTML = '<div class="lyrics-placeholder">Ищем текст новой композиции…</div>';
+    $("lyrics-status").textContent = "Поиск текста…";
     void loadLyrics(state);
   } else if (!available) {
     lyricsTrackKey = "";
@@ -457,7 +471,7 @@ async function loadLyrics(track) {
     const data = Array.isArray(result)
       ? result.sort((a,b) => Math.abs((a.duration || 0) - duration) - Math.abs((b.duration || 0) - duration))[0]
       : result;
-    if (lyricsTrackKey !== [track.title,track.artist,track.album,track.duration_ms,track.app].join("|")) return;
+    if (lyricsTrackKey !== mediaTrackIdentity(track)) return;
     if (!data) throw new Error("Текст не найден");
     const payload = {syncedLyrics:data.syncedLyrics || "",plainLyrics:data.plainLyrics || ""};
     cache[cacheKey] = payload;
@@ -469,7 +483,7 @@ async function loadLyrics(track) {
     applyLyrics(payload);
     $("lyrics-status").textContent = payload.syncedLyrics ? "Синхронный текст" : "Обычный текст";
   } catch (error) {
-    if (lyricsTrackKey !== [track.title,track.artist,track.album,track.duration_ms,track.app].join("|")) return;
+    if (lyricsTrackKey !== mediaTrackIdentity(track)) return;
     $("lyrics-status").textContent = "Недоступно";
     $("lyrics-content").innerHTML = '<div class="lyrics-placeholder"></div>';
     $("lyrics-content").firstElementChild.textContent = error.message || "Не удалось получить текст песни.";
