@@ -382,6 +382,8 @@ function renderMedia(state) {
   $("home-cover-fallback").hidden = hasArtwork;
   $("home-title").textContent = available && state.title ? state.title : "Нет активного трека";
   $("home-artist").textContent = available ? (state.artist || "Неизвестный исполнитель") : "Запусти музыку";
+  ["home-prev","home-toggle","home-next"].forEach((id) => { $(id).disabled = !available; });
+  $("home-toggle").textContent = playing ? "Ⅱ" : "▶";
 
   syncPlaybackClock(state);
   const duration = Math.max(0, Number(state?.duration_ms) || 0);
@@ -580,6 +582,7 @@ async function refreshMedia() {
     $("media-app").textContent = "";
     $("home-title").textContent = "Медиасессия недоступна";
     $("home-artist").textContent = "Проверь системный медиаплеер";
+    ["home-prev","home-toggle","home-next"].forEach((id) => { $(id).disabled = true; });
     setMediaControlsEnabled(false);
     console.warn("Не удалось получить состояние плеера:", error);
   } finally { mediaBusy = false; }
