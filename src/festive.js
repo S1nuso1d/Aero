@@ -4,7 +4,7 @@
   const island = $("island");
   const tauri = window.__TAURI__;
   const KEY = "aero.festive";
-  const DEFAULTS = { festive: true, snowDesktop: false, fireworks: true, countdown: true, density: "normal" };
+  const DEFAULTS = { festive: true, snowDesktop: true, fireworks: true, countdown: true, density: "normal" };
   const cfg = { ...DEFAULTS };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
