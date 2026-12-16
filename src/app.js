@@ -2,6 +2,7 @@ const invoke = window.__TAURI__?.core?.invoke;
 const $ = (id) => document.getElementById(id);
 const island = $("island");
 const SIZE = { closed: [260, 58], open: [760, 520], music: [760, 320] };
+const runtime = new window.AeroRuntime();
 
 /* ---------- Векторная панда и мягкое моргание ---------- */
 function drawPanda(blink = false) {
@@ -118,6 +119,10 @@ async function weather() {
 
 /* ---------- Hover Dynamic Island ---------- */
 let expanded = false;
+runtime.subscribe((state) => {
+  expanded = state.expanded;
+  island.dataset.mode = state.mode;
+});
 let closeTimer = null;
 let resizeRequest = 0;
 let activeView = "home";
@@ -146,7 +151,7 @@ function currentExpandedSize() {
 async function expandIsland() {
   window.clearTimeout(closeTimer);
   if (expanded) return;
-  expanded = true;
+  runtime.dispatch("EXPAND");
 
   // Сначала расширяем нативное окно, затем запускаем визуальную анимацию панели.
   await resizeWindow(currentExpandedSize());
@@ -163,7 +168,7 @@ function collapseIsland() {
   // Небольшая задержка позволяет спокойно перемещать курсор между элементами панели.
   closeTimer = window.setTimeout(() => {
     if (island.matches(":hover")) return;
-    expanded = false;
+    runtime.dispatch("COLLAPSE");
     island.classList.remove("is-expanded");
     island.classList.add("is-collapsed");
     stopMediaPolling();
@@ -178,6 +183,7 @@ function collapseIsland() {
 function showScreen(name) {
   const valid = ["home", "music", "tools", "settings"].includes(name) ? name : "home";
   activeView = valid;
+  runtime.dispatch("SCREEN_CHANGED", { screen: valid });
   document.querySelectorAll(".screen").forEach((screen) => {
     const isActive = screen.dataset.view === valid;
     screen.classList.toggle("active", isActive);
@@ -410,6 +416,10 @@ function formatTime(ms) {
 
 function renderMedia(state) {
   currentMedia = state;
+  runtime.dispatch("MEDIA_CHANGED", {
+    available: Boolean(state?.available),
+    playing: Boolean(state?.playing),
+  });
   const available = Boolean(state?.available);
   $("media-title").textContent = available && state.title ? state.title : "Нет активного воспроизведения";
   $("media-artist").textContent = available ? (state.artist || "Неизвестный исполнитель") : "Запусти музыку в приложении";
