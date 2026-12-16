@@ -4,7 +4,9 @@
   const PRIORITY = Object.freeze({
     SHUTDOWN: 100,
     SUSPEND: 90,
+    SYSTEM_SUSPEND: 89,
     RESUME: 85,
+    SYSTEM_RESUME: 84,
     FULLSCREEN: 80,
     MEDIA_CHANGED: 60,
     SCREEN_CHANGED: 40,
@@ -20,6 +22,8 @@
         mediaAvailable: false,
         mediaPlaying: false,
         fullscreen: false,
+        paused: false,
+        systemSuspended: false,
         suspended: false,
         mode: "idle",
       };
@@ -77,11 +81,18 @@
       switch (type) {
         case "SHUTDOWN":
         case "SUSPEND":
-          this.state.suspended = true;
+          this.state.paused = true;
           this.state.expanded = false;
           break;
         case "RESUME":
-          this.state.suspended = false;
+          this.state.paused = false;
+          break;
+        case "SYSTEM_SUSPEND":
+          this.state.systemSuspended = true;
+          this.state.expanded = false;
+          break;
+        case "SYSTEM_RESUME":
+          this.state.systemSuspended = false;
           break;
         case "FULLSCREEN":
           this.state.fullscreen = Boolean(payload.active);
@@ -106,6 +117,7 @@
           break;
       }
 
+      this.state.suspended = this.state.paused || this.state.systemSuspended;
       this.state.mode = this.state.suspended
         ? "suspended"
         : this.state.fullscreen
