@@ -539,12 +539,11 @@ mod fullscreen {
             return;
         }
 
-        if let Some(lock) = APP.get() {
-            if let Ok(guard) = lock.lock() {
-                if let Some(app) = guard.as_ref() {
-                    let _ = app.emit("aero-fullscreen-changed", active);
-                }
-            }
+        let app = APP
+            .get()
+            .and_then(|lock| lock.lock().ok().and_then(|guard| guard.clone()));
+        if let Some(app) = app {
+            let _ = app.emit("aero-fullscreen-changed", active);
         }
     }
 
