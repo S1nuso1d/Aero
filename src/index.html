@@ -3,18 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Visual Winda</title>
+  <title>Aero</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main id="island" aria-label="Информационный остров">
+  <main id="island" aria-label="Информационный остров Aero">
     <div class="bar">
       <div id="panda" class="panda" role="img" aria-label="Панда">
         <svg viewBox="0 0 12 10" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
-          <g fill="#23232c">
-            <path d="M0 0h3v2H0zM9 0h3v2H9zM2 2h2v2H2zM8 2h2v2H8z"/>
-            <path d="M3 4h2v2H3zM7 4h2v2H7zM5 6h2v1H5z"/>
-          </g>
+          <g fill="#23232c"><path d="M0 0h3v2H0zM9 0h3v2H9zM2 2h2v2H2zM8 2h2v2H8z"/></g>
           <path fill="#f4f4f7" d="M2 2h8v1h1v5H9v1H3V8H1V3h1z"/>
           <path fill="#23232c" d="M3 4h2v2H3zM7 4h2v2H7zM5 7h2v1H5z"/>
         </svg>
@@ -24,31 +21,57 @@
     </div>
     <section class="more" aria-label="Подробная информация">
       <div class="row">
-        <div>
-          <div id="bigdate" class="date"></div>
-          <div id="wdesc" class="desc">Загружаю погоду…</div>
-        </div>
+        <div><div id="bigdate" class="date"></div><div id="wdesc" class="desc">Загружаю погоду…</div></div>
         <div id="city" class="city"></div>
       </div>
-      <div class="row">
+      <div class="row settings-row">
         <div id="swatches" class="swatches" aria-label="Цвет акцента"></div>
         <label class="auto"><input id="auto" type="checkbox"> Автозапуск</label>
         <button id="quit" type="button">Выйти</button>
       </div>
+
       <section id="media-card" class="media-card" aria-label="Музыкальный плеер">
-        <div class="media-heading">СЕЙЧАС ИГРАЕТ</div>
-        <div class="media-main">
-          <div class="media-cover" aria-hidden="true">♫</div>
-          <div class="media-meta">
+        <div class="media-topline"><span class="media-kicker">NOW PLAYING</span><span id="media-app" class="media-app">Ожидание медиасессии</span></div>
+        <div class="media-hero">
+          <div class="media-cover-wrap">
+            <img id="media-cover" class="media-cover" alt="" draggable="false">
+            <div id="media-cover-fallback" class="media-cover-fallback" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M9 18V5l12-2v13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" stroke="currentColor" stroke-width="1.7"/><circle cx="18" cy="16" r="3" stroke="currentColor" stroke-width="1.7"/></svg>
+            </div>
+          </div>
+          <div class="media-info">
             <div id="media-title" class="media-title">Нет активного воспроизведения</div>
             <div id="media-artist" class="media-artist">Запусти музыку в приложении</div>
-            <div id="media-app" class="media-app"></div>
+            <div class="media-equalizer" id="media-equalizer" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+          </div>
+          <div class="media-compact-controls">
+            <button id="media-toggle" class="media-control media-play" type="button" aria-label="Воспроизвести или поставить на паузу" disabled>▶</button>
           </div>
         </div>
-        <div class="media-controls">
-          <button id="media-prev" class="media-control" type="button" aria-label="Предыдущий трек" disabled>‹</button>
-          <button id="media-toggle" class="media-control media-play" type="button" aria-label="Воспроизвести или поставить на паузу" disabled>▶</button>
-          <button id="media-next" class="media-control" type="button" aria-label="Следующий трек" disabled>›</button>
+
+        <div class="media-expanded">
+          <div class="media-timeline">
+            <input id="media-seek" class="media-range" type="range" min="0" max="1000" value="0" aria-label="Позиция воспроизведения" disabled>
+            <div class="media-time-row"><span id="media-current-time">0:00</span><span id="media-duration">0:00</span></div>
+          </div>
+          <div class="media-action-row">
+            <div class="media-controls">
+              <button id="media-prev" class="media-control" type="button" aria-label="Предыдущий трек" disabled>⏮</button>
+              <button id="media-toggle-large" class="media-control media-play-large" type="button" aria-label="Воспроизвести или поставить на паузу" disabled>▶</button>
+              <button id="media-next" class="media-control" type="button" aria-label="Следующий трек" disabled>⏭</button>
+            </div>
+            <div class="media-volume" title="Громкость текущего приложения">
+              <span class="volume-glyph">♫</span>
+              <input id="media-volume" class="media-range volume-range" type="range" min="0" max="100" value="100" aria-label="Громкость приложения" disabled>
+              <span id="media-volume-value">—</span>
+            </div>
+          </div>
+          <div class="lyrics-panel">
+            <div class="lyrics-heading"><span>ТЕКСТ ПЕСНИ</span><span id="lyrics-status">Поиск в LRCLIB</span></div>
+            <div id="lyrics-content" class="lyrics-content"><div class="lyrics-placeholder">Текст песни появится здесь</div></div>
+          </div>
         </div>
       </section>
     </section>
