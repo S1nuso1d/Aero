@@ -35,6 +35,22 @@
         <label class="auto"><input id="auto" type="checkbox"> Автозапуск</label>
         <button id="quit" type="button">Выйти</button>
       </div>
+      <section id="media-card" class="media-card" aria-label="Музыкальный плеер">
+        <div class="media-heading">СЕЙЧАС ИГРАЕТ</div>
+        <div class="media-main">
+          <div class="media-cover" aria-hidden="true">♫</div>
+          <div class="media-meta">
+            <div id="media-title" class="media-title">Нет активного воспроизведения</div>
+            <div id="media-artist" class="media-artist">Запусти музыку в приложении</div>
+            <div id="media-app" class="media-app"></div>
+          </div>
+        </div>
+        <div class="media-controls">
+          <button id="media-prev" class="media-control" type="button" aria-label="Предыдущий трек" disabled>‹</button>
+          <button id="media-toggle" class="media-control media-play" type="button" aria-label="Воспроизвести или поставить на паузу" disabled>▶</button>
+          <button id="media-next" class="media-control" type="button" aria-label="Следующий трек" disabled>›</button>
+        </div>
+      </section>
     </section>
   </main>
   <script src="app.js"></script>
