@@ -1,5 +1,5 @@
 use serde::Serialize;
-use tauri::{AppHandle, LogicalSize, Manager, PhysicalPosition, WebviewWindow};
+use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewWindow};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 
 /// Центрирует окно по горизонтали на основном мониторе с небольшим отступом сверху.
@@ -103,6 +103,7 @@ mod media {
         GlobalSystemMediaTransportControlsSessionMediaProperties,
         GlobalSystemMediaTransportControlsSessionPlaybackStatus,
     };
+    use windows::Foundation::TypedEventHandler;
     use windows::Storage::Streams::DataReader;
     use windows::Win32::Foundation::CloseHandle;
     use windows::Win32::Media::Audio::{
@@ -338,6 +339,75 @@ mod media {
         }
     }
 
+    pub fn monitor(app: AppHandle) -> Result<(), String> {
+        use std::sync::mpsc;
+
+        let _runtime = WinRtGuard::new()?;
+        let manager = GlobalSystemMediaTransportControlsSessionManager::RequestAsync()
+            .map_err(|error| error.to_string())?
+            .join()
+            .map_err(|error| error.to_string())?;
+        let (sender, receiver) = mpsc::channel::<bool>();
+
+        // true: current session/list changed; false: metadata, playback or timeline changed.
+        let current_sender = sender.clone();
+        manager.CurrentSessionChanged(TypedEventHandler::new(move |_, _| {
+            let _ = current_sender.send(true);
+            Ok(())
+        })).map_err(|error| error.to_string())?;
+
+        let sessions_sender = sender.clone();
+        manager.SessionsChanged(TypedEventHandler::new(move |_, _| {
+            let _ = sessions_sender.send(true);
+            Ok(())
+        })).map_err(|error| error.to_string())?;
+
+        loop {
+            let mut subscriptions = None;
+            if let Ok(session) = manager.GetCurrentSession() {
+                let media_sender = sender.clone();
+                let media_token = session.MediaPropertiesChanged(TypedEventHandler::new(move |_, _| {
+                    let _ = media_sender.send(false);
+                    Ok(())
+                })).map_err(|error| error.to_string())?;
+
+                let playback_sender = sender.clone();
+                let playback_token = session.PlaybackInfoChanged(TypedEventHandler::new(move |_, _| {
+                    let _ = playback_sender.send(false);
+                    Ok(())
+                })).map_err(|error| error.to_string())?;
+
+                let timeline_sender = sender.clone();
+                let timeline_token = session.TimelinePropertiesChanged(TypedEventHandler::new(move |_, _| {
+                    let _ = timeline_sender.send(false);
+                    Ok(())
+                })).map_err(|error| error.to_string())?;
+
+                subscriptions = Some((session, media_token, playback_token, timeline_token));
+            }
+
+            let snapshot = state().unwrap_or_else(|_| MediaState::unavailable());
+            let _ = app.emit("media-state-changed", snapshot);
+
+            loop {
+                match receiver.recv() {
+                    Ok(true) => break,
+                    Ok(false) => {
+                        let snapshot = state().unwrap_or_else(|_| MediaState::unavailable());
+                        let _ = app.emit("media-state-changed", snapshot);
+                    }
+                    Err(_) => return Ok(()),
+                }
+            }
+
+            if let Some((session, media_token, playback_token, timeline_token)) = subscriptions {
+                let _ = session.RemoveMediaPropertiesChanged(media_token);
+                let _ = session.RemovePlaybackInfoChanged(playback_token);
+                let _ = session.RemoveTimelinePropertiesChanged(timeline_token);
+            }
+        }
+    }
+
     pub fn seek(position_ms: i64) -> Result<(), String> {
         if position_ms < 0 {
             return Err("Позиция перемотки не может быть отрицательной".into());
@@ -379,6 +449,22 @@ mod media {
                 Err("Медиаприложение отклонило команду".into())
             }
         })
+    }
+}
+
+fn start_media_monitor(app: AppHandle) {
+    #[cfg(target_os = "windows")]
+    {
+        std::thread::spawn(move || {
+            if let Err(error) = media::monitor(app) {
+                eprintln!("Aero media event monitor stopped: {error}");
+            }
+        });
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = app;
     }
 }
 
@@ -498,6 +584,7 @@ pub fn run() {
             quit_app
         ])
         .setup(|app| {
+            start_media_monitor(app.handle().clone());
             if let Some(win) = app.get_webview_window("main") {
                 let _ = center_top(&win, 260.0);
                 win.show()?;
