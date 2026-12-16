@@ -613,3 +613,131 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 #island.is-collapsed .compact-island.has-media .compact-time {
   order:2;
 }
+
+/* ---------- Compact island: animated transition into music mode ---------- */
+#island.is-collapsed .compact-island {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr);
+  align-items:center;
+  justify-content:stretch;
+  gap:0;
+  overflow:hidden;
+  transition:
+    grid-template-columns .48s cubic-bezier(.22,.8,.2,1),
+    padding .34s cubic-bezier(.22,.8,.2,1),
+    background .28s ease;
+}
+#island.is-collapsed .compact-island:not(.has-media) .compact-panda {
+  grid-column:1;
+  grid-row:1;
+  justify-self:start;
+}
+#island.is-collapsed .compact-island:not(.has-media) .compact-time {
+  grid-column:2;
+  grid-row:1;
+  justify-self:center;
+  opacity:1;
+  transform:translateX(0);
+  z-index:2;
+  transition:
+    grid-column .48s cubic-bezier(.22,.8,.2,1),
+    opacity .2s ease,
+    transform .48s cubic-bezier(.22,.8,.2,1);
+}
+#island.is-collapsed .compact-island:not(.has-media) .compact-weather {
+  grid-column:3;
+  grid-row:1;
+  justify-self:end;
+  opacity:1;
+  transform:translateX(0);
+  visibility:visible;
+  transition:opacity .22s ease,transform .42s cubic-bezier(.22,.8,.2,1),visibility 0s;
+}
+#island.is-collapsed .compact-island .compact-track {
+  display:flex;
+  grid-column:2;
+  grid-row:1;
+  align-self:center;
+  justify-self:stretch;
+  width:100%;
+  max-width:none;
+  min-width:0;
+  height:100%;
+  max-height:100%;
+  margin:0;
+  padding:0;
+  overflow:hidden;
+  opacity:0;
+  visibility:hidden;
+  transform:translateY(13px) scale(.975);
+  transform-origin:center;
+  pointer-events:none;
+  transition:
+    opacity .24s ease,
+    transform .46s cubic-bezier(.22,.8,.2,1),
+    visibility 0s linear .46s;
+}
+#island.is-collapsed .compact-island.has-media {
+  grid-template-columns:36px minmax(0,1fr) 43px;
+  padding:0 18px;
+}
+#island.is-collapsed .compact-island.has-media .compact-panda {
+  grid-column:1;
+  grid-row:1;
+  justify-self:start;
+}
+#island.is-collapsed .compact-island.has-media .compact-track {
+  grid-column:2;
+  grid-row:1;
+  opacity:1;
+  visibility:visible;
+  transform:translateY(0) scale(1);
+  pointer-events:auto;
+  transition:
+    opacity .28s ease .04s,
+    transform .48s cubic-bezier(.22,.8,.2,1),
+    visibility 0s;
+}
+#island.is-collapsed .compact-island.has-media .compact-time {
+  grid-column:3;
+  grid-row:1;
+  justify-self:end;
+  min-width:43px;
+  text-align:right;
+  opacity:1;
+  transform:translateX(0);
+  z-index:2;
+}
+#island.is-collapsed .compact-island.has-media .compact-weather {
+  grid-column:3;
+  grid-row:1;
+  justify-self:end;
+  opacity:0;
+  visibility:hidden;
+  transform:translateX(9px);
+  pointer-events:none;
+  transition:opacity .18s ease,transform .42s cubic-bezier(.22,.8,.2,1),visibility 0s linear .22s;
+}
+#island.is-collapsed .compact-cover-wrap {
+  transform:scale(.92);
+  transition:transform .42s cubic-bezier(.22,.8,.2,1);
+}
+#island.is-collapsed .compact-island.has-media .compact-cover-wrap {
+  transform:scale(1);
+}
+@media(max-width:340px) {
+  #island.is-collapsed .compact-island.has-media .compact-time {display:none}
+}
+@media(prefers-reduced-motion:reduce) {
+  #island.is-collapsed .compact-island,
+  #island.is-collapsed .compact-island *,
+  #island.is-collapsed .compact-island .compact-track,
+  #island.is-collapsed .compact-island .compact-time,
+  #island.is-collapsed .compact-island .compact-weather {
+    transition:none!important;
+  }
+  #island.is-collapsed .compact-island .compact-track {
+    transform:none!important;
+  }
+}
