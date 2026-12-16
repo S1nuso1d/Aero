@@ -715,6 +715,38 @@ async function connectTrayEvents() {
   }
 }
 
+async function connectPowerEvents() {
+  const listen = window.__TAURI__?.event?.listen;
+  if (typeof listen !== "function") return;
+
+  try {
+    await listen("aero-system-power", async (event) => {
+      const action = event?.payload;
+      if (action === "suspend") {
+        runtime.dispatch("SYSTEM_SUSPEND");
+        window.clearTimeout(closeTimer);
+        island.classList.remove("is-expanded");
+        island.classList.add("is-collapsed");
+        stopMediaAnimations();
+        await callTauri("set_island_visible", { visible: false });
+        return;
+      }
+
+      if (action === "resume") {
+        runtime.dispatch("SYSTEM_RESUME");
+        const fullscreen = Boolean(await callTauri("get_fullscreen_state"));
+        runtime.dispatch("FULLSCREEN", { active: fullscreen });
+        const state = runtime.snapshot();
+        const visible = !state.suspended && !state.fullscreen;
+        await callTauri("set_island_visible", { visible });
+        if (visible) await resizeWindow(SIZE.closed);
+      }
+    });
+  } catch (error) {
+    console.warn("Не удалось подключить обработку сна Windows:", error);
+  }
+}
+
 async function connectFullscreenEvents() {
   const listen = window.__TAURI__?.event?.listen;
   if (typeof listen !== "function") return;
@@ -848,4 +880,5 @@ weather();
 void connectMediaEvents();
 void connectTrayEvents();
 void connectFullscreenEvents();
+void connectPowerEvents();
 window.setInterval(weather, 20 * 60 * 1000);
