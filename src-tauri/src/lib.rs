@@ -100,7 +100,7 @@ mod media {
     use tauri::{AppHandle, Emitter};
     use base64::engine::general_purpose::STANDARD as BASE64;
     use base64::Engine as _;
-    use std::sync::{Mutex, OnceLock};
+    use std::sync::{atomic::{AtomicPtr, Ordering}, Mutex, OnceLock};
     use windows::core::{GUID, Interface, PWSTR};
     use windows::Media::Control::{
         GlobalSystemMediaTransportControlsSession,
@@ -491,6 +491,7 @@ mod system_power {
     }
 
     static APP: OnceLock<Mutex<Option<AppHandle>>> = OnceLock::new();
+    static REGISTRATION: AtomicPtr<c_void> = AtomicPtr::new(std::ptr::null_mut());
 
     unsafe extern "system" fn on_power_event(
         _context: *const c_void,
@@ -514,26 +515,28 @@ mod system_power {
             .lock()
             .map_err(|_| "Не удалось сохранить обработчик питания Windows".to_string())? = Some(app);
 
-        let mut parameters = DeviceNotifySubscribeParameters {
+        let parameters = Box::new(DeviceNotifySubscribeParameters {
             callback: Some(on_power_event),
             context: std::ptr::null_mut(),
-        };
+        });
+        let parameters_ptr = Box::into_raw(parameters);
         let mut registration_handle = std::ptr::null_mut();
 
         let result = unsafe {
             PowerRegisterSuspendResumeNotification(
                 DEVICE_NOTIFY_CALLBACK_FLAG,
-                HANDLE(&mut parameters as *mut _ as *mut c_void),
+                HANDLE(parameters_ptr as *mut c_void),
                 &mut registration_handle,
             )
         };
 
         if result != 0 {
+            unsafe { drop(Box::from_raw(parameters_ptr)); }
             return Err(format!("Windows не зарегистрировала события сна/пробуждения (код {result})"));
         }
 
-        // Windows retains the registration for the lifetime of the process.
-        // The callback and subscription parameters are static-compatible.
+        // Keep the callback parameters and registration alive until process exit.
+        REGISTRATION.store(registration_handle, Ordering::Release);
         Ok(())
     }
 }
