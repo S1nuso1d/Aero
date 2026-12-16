@@ -64,6 +64,9 @@ struct MediaState {
     artist: String,
     app: String,
     playing: bool,
+    duration_ms: i64,
+    position_ms: i64,
+    can_seek: bool,
 }
 
 impl MediaState {
@@ -74,6 +77,9 @@ impl MediaState {
             artist: String::new(),
             app: String::new(),
             playing: false,
+            duration_ms: 0,
+            position_ms: 0,
+            can_seek: false,
         }
     }
 }
@@ -127,6 +133,27 @@ mod media {
                 .map_err(|error| error.to_string())?;
             let playback = session.GetPlaybackInfo().map_err(|error| error.to_string())?;
             let status = playback.PlaybackStatus().map_err(|error| error.to_string())?;
+            let timeline = session.GetTimelineProperties().ok();
+            let start = timeline.as_ref()
+                .and_then(|value| value.StartTime().ok())
+                .map(|value| value.Duration)
+                .unwrap_or(0);
+            let end = timeline.as_ref()
+                .and_then(|value| value.EndTime().ok())
+                .map(|value| value.Duration)
+                .unwrap_or(0);
+            let position = timeline.as_ref()
+                .and_then(|value| value.Position().ok())
+                .map(|value| value.Duration)
+                .unwrap_or(start);
+            let min_seek = timeline.as_ref()
+                .and_then(|value| value.MinSeekTime().ok())
+                .map(|value| value.Duration)
+                .unwrap_or(start);
+            let max_seek = timeline.as_ref()
+                .and_then(|value| value.MaxSeekTime().ok())
+                .map(|value| value.Duration)
+                .unwrap_or(end);
 
             Ok(MediaState {
                 available: true,
@@ -134,11 +161,36 @@ mod media {
                 artist: properties.Artist().map(|value| value.to_string()).unwrap_or_default(),
                 app: session.SourceAppUserModelId().map(|value| value.to_string()).unwrap_or_default(),
                 playing: status == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing,
+                duration_ms: ((end - start).max(0)) / 10_000,
+                position_ms: ((position - start).max(0)) / 10_000,
+                can_seek: max_seek > min_seek,
             })
         }) {
             Ok(state) => Ok(state),
             Err(_) => Ok(MediaState::unavailable()),
         }
+    }
+
+    pub fn seek(position_ms: i64) -> Result<(), String> {
+        if position_ms < 0 {
+            return Err("Позиция перемотки не может быть отрицательной".into());
+        }
+        with_current_session(|session| {
+            let timeline = session.GetTimelineProperties().map_err(|error| error.to_string())?;
+            let start = timeline.StartTime().map_err(|error| error.to_string())?.Duration;
+            let min = timeline.MinSeekTime().map_err(|error| error.to_string())?.Duration;
+            let max = timeline.MaxSeekTime().map_err(|error| error.to_string())?.Duration;
+            if max <= min {
+                return Err("Текущий плеер не поддерживает перемотку".into());
+            }
+            let requested = start.saturating_add(position_ms.saturating_mul(10_000));
+            let target = requested.clamp(min, max);
+            let accepted = session.TryChangePlaybackPositionAsync(target)
+                .map_err(|error| error.to_string())?
+                .join()
+                .map_err(|error| error.to_string())?;
+            if accepted { Ok(()) } else { Err("Плеер отклонил перемотку".into()) }
+        })
     }
 
     pub fn command(action: &str) -> Result<(), String> {
@@ -175,6 +227,22 @@ fn get_media_state() -> Result<MediaState, String> {
     #[cfg(not(target_os = "windows"))]
     {
         Ok(MediaState::unavailable())
+    }
+}
+
+#[tauri::command]
+fn media_seek(position_ms: i64) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        return std::thread::spawn(move || media::seek(position_ms))
+            .join()
+            .map_err(|_| "Поток перемотки завершился аварийно".to_string())?;
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = position_ms;
+        Err("Перемотка доступна только в Windows".into())
     }
 }
 
@@ -239,6 +307,7 @@ pub fn run() {
             get_autostart,
             set_autostart,
             get_media_state,
+            media_seek,
             media_toggle_play_pause,
             media_next,
             media_previous,
