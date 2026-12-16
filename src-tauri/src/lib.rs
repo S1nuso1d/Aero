@@ -581,33 +581,42 @@ mod system_audio {
         eMultimedia, eRender, Endpoints::IAudioEndpointVolume, IMMDeviceEnumerator,
         MMDeviceEnumerator,
     };
-    use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED};
+    use windows::Win32::System::Com::{
+        CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED,
+    };
 
-    fn endpoint_volume() -> Result<IAudioEndpointVolume, String> {
+    fn with_endpoint<T>(
+        action: impl FnOnce(&IAudioEndpointVolume) -> Result<T, String>,
+    ) -> Result<T, String> {
         unsafe {
             CoInitializeEx(None, COINIT_MULTITHREADED)
                 .map_err(|error| format!("Не удалось инициализировать Windows Audio: {error}"))?;
+
             let result = (|| {
                 let enumerator: IMMDeviceEnumerator = CoCreateInstance(
                     &MMDeviceEnumerator,
                     None,
                     CLSCTX_ALL,
-                ).map_err(|error| error.to_string())?;
+                )
+                .map_err(|error| error.to_string())?;
                 let device = enumerator
                     .GetDefaultAudioEndpoint(eRender, eMultimedia)
                     .map_err(|error| error.to_string())?;
-                device
+                let endpoint = device
                     .Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None)
-                    .map_err(|error| error.to_string())
+                    .map_err(|error| error.to_string())?;
+                action(&endpoint)
             })();
+
             CoUninitialize();
             result
         }
     }
 
     pub fn get_volume() -> Result<f32, String> {
-        let endpoint = endpoint_volume()?;
-        unsafe { endpoint.GetMasterVolumeLevelScalar().map_err(|error| error.to_string()) }
+        with_endpoint(|endpoint| unsafe {
+            endpoint.GetMasterVolumeLevelScalar().map_err(|error| error.to_string())
+        })
     }
 
     pub fn set_volume(volume: f32) -> Result<(), String> {
@@ -615,12 +624,11 @@ mod system_audio {
             return Err("Громкость должна быть числом от 0 до 1".into());
         }
         let normalized = volume.clamp(0.0, 1.0);
-        let endpoint = endpoint_volume()?;
-        unsafe {
+        with_endpoint(|endpoint| unsafe {
             endpoint
                 .SetMasterVolumeLevelScalar(normalized, std::ptr::null())
                 .map_err(|error| error.to_string())
-        }
+        })
     }
 }
 
