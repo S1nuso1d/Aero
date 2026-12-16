@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Visual Winda",
+  "productName": "Aero",
   "version": "0.1.0",
   "identifier": "app.visualwinda",
   "build": { "frontendDist": "../src" },
@@ -9,9 +9,9 @@
     "windows": [
       {
         "label": "main",
-        "title": "Visual Winda",
-        "width": 340,
-        "height": 64,
+        "title": "Aero",
+        "width": 760,
+        "height": 520,
         "decorations": false,
         "transparent": true,
         "alwaysOnTop": true,
