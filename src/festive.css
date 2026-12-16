@@ -86,3 +86,18 @@
 @media (prefers-reduced-motion:reduce){
   #panda *,.garland i,.ny-num,.ny-final .ny-label,.screen-enter *{animation:none!important}
 }
+
+/* Full pause for decorative animation while fullscreen, suspended or hidden. */
+.aero-effects-paused #panda *,
+.aero-effects-paused .garland i,
+.aero-effects-paused .ny-num,
+.aero-effects-paused .ny-final .ny-label {
+  animation-play-state: paused !important;
+}
+.ny-final { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  #panda *, .garland i, .ny-num, .ny-final .ny-label {
+    animation: none !important;
+    transition: none !important;
+  }
+}
