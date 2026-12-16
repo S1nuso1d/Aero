@@ -524,7 +524,7 @@ function renderMedia(state) {
     lyricsTrackKey = "";
     lyricsEntries = [];
     $("lyrics-status").textContent = "Нет трека";
-    $("lyrics-content").innerHTML = '<div class="lyrics-placeholder">Запусти музыку — Aero попробует найти текст песни</div>';
+    $("lyrics-content").innerHTML = '<div class="lyrics-placeholder">Запусти музыку, чтобы Aero нашёл строки композиции</div>';
   }
 }
 
