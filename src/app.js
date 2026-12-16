@@ -228,7 +228,7 @@ function formatMediaSource(source) {
   if (id.includes("yandex") && id.includes("music")) return "Яндекс Музыка";
   if (id.includes("spotify")) return "Spotify";
   if (id.includes("youtube")) return "YouTube Music";
-  if (id.includes("msedge") || id.includes("microsoft-edge")) return "Microsoft Edge";
+  if (id.includes("msedge") || id.includes("microsoftedge") || id.includes("microsoft-edge")) return "Microsoft Edge";
   if (id.includes("chrome")) return "Google Chrome";
   if (id.includes("firefox")) return "Mozilla Firefox";
   if (id.includes("yandex")) return "Яндекс Браузер";
