@@ -508,3 +508,53 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   .compact-island,.compact-panda,.compact-time,.compact-weather,.compact-track,
   .compact-cover-wrap img{transition:none!important}
 }
+
+
+/* ---------- Compact music pill: stable single-row alignment ---------- */
+#island.is-collapsed .compact-island.has-media {
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  justify-content:flex-start;
+  gap:10px;
+  padding:0 16px;
+  overflow:hidden;
+}
+#island.is-collapsed .compact-island.has-media .compact-panda {
+  display:grid;
+  flex:0 0 36px;
+  align-self:center;
+  margin:0;
+}
+#island.is-collapsed .compact-island.has-media .compact-track {
+  display:flex;
+  flex:1 1 auto;
+  width:auto;
+  max-width:none;
+  min-width:0;
+  height:100%;
+  align-self:center;
+  align-items:center;
+  margin:0;
+  overflow:hidden;
+}
+#island.is-collapsed .compact-island.has-media .compact-track-info {
+  flex:1 1 auto;
+  min-width:0;
+  align-self:center;
+}
+#island.is-collapsed .compact-island.has-media .compact-time {
+  display:block;
+  flex:0 0 43px;
+  align-self:center;
+  margin:0 0 0 auto;
+  padding:0;
+  line-height:1;
+  text-align:right;
+}
+#island.is-collapsed .compact-island.has-media .compact-weather {
+  display:none;
+}
+@media(max-width:340px) {
+  #island.is-collapsed .compact-island.has-media .compact-time {display:none}
+}
