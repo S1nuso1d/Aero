@@ -196,6 +196,7 @@
   if (typeof listen === "function") {
     listen("aero-fullscreen-changed", (e) => { fullscreen = Boolean(e.payload); fullscreenKnown = true; publishPauseState(); }).catch(() => {});
     listen("aero-pause-changed", (e) => { paused = Boolean(e.payload); publishPauseState(); }).catch(() => {});
+    listen("aero-open-settings", () => { paused = false; publishPauseState(); }).catch(() => {});
     listen("aero-system-power", (e) => {
       systemSuspended = e.payload === "suspend";
       publishPauseState();
