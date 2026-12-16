@@ -112,6 +112,70 @@ mod media {
         }
     }
 
+    fn audio_session_volume(source_app_id: &str) -> Option<ISimpleAudioVolume> {
+        let source = source_app_id.to_lowercase();
+        let process_hint = if source.contains("spotify") { "spotify" }
+            else if source.contains("yandex") { "yandex" }
+            else if source.contains("msedge") || source.contains("microsoft-edge") { "msedge" }
+            else if source.contains("chrome") || source.contains("google") { "chrome" }
+            else if source.contains("firefox") { "firefox" }
+            else if source.contains("brave") { "brave" }
+            else if source.contains("opera") { "opera" }
+            else if source.contains("vlc") { "vlc" }
+            else if source.contains("aimp") { "aimp" }
+            else if source.contains("foobar") { "foobar" }
+            else if source.contains("musicbee") { "musicbee" }
+            else { return None };
+
+        unsafe {
+            let device_enumerator: IMMDeviceEnumerator =
+                CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
+            let device = device_enumerator.GetDefaultAudioEndpoint(eRender, eMultimedia).ok()?;
+            let manager: IAudioSessionManager2 = device.Activate(CLSCTX_ALL, None).ok()?;
+            let sessions = manager.GetSessionEnumerator().ok()?;
+            let count = sessions.GetCount().ok()?;
+
+            for index in 0..count {
+                let session = sessions.GetSession(index).ok()?;
+                let control = session.cast::<IAudioSessionControl2>().ok()?;
+                let process_id = control.GetProcessId().ok()?;
+                if process_id == 0 { continue; }
+
+                let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process_id).ok()?;
+                let mut path = vec![0u16; 32_768];
+                let mut length = path.len() as u32;
+                let query_result = QueryFullProcessImageNameW(
+                    process,
+                    PROCESS_NAME_WIN32,
+                    PWSTR(path.as_mut_ptr()),
+                    &mut length,
+                );
+                let _ = CloseHandle(process);
+                if query_result.is_err() { continue; }
+
+                let executable = String::from_utf16_lossy(&path[..length as usize]).to_lowercase();
+                if executable.contains(process_hint) {
+                    if let Ok(volume) = control.cast::<ISimpleAudioVolume>() {
+                        return Some(volume);
+                    }
+                }
+            }
+        }
+        None
+    }
+
+    pub fn set_volume(source_app_id: &str, level: f32) -> Result<(), String> {
+        if !level.is_finite() {
+            return Err("Громкость должна быть числом".into());
+        }
+        let level = level.clamp(0.0, 1.0);
+        let volume = audio_session_volume(source_app_id)
+            .ok_or_else(|| "Не удалось сопоставить медиаплеер с отдельной аудиосессией Windows".to_string())?;
+        let event_context = GUID::from_u128(0);
+        unsafe { volume.SetMasterVolume(level, &event_context) }
+            .map_err(|error| error.to_string())
+    }
+
     fn with_current_session<T>(
         action: impl FnOnce(&GlobalSystemMediaTransportControlsSession) -> Result<T, String>,
     ) -> Result<T, String> {
@@ -172,6 +236,7 @@ mod media {
                 position_ms: ((position - start).max(0)) / 10_000,
                 can_seek: max_seek > min_seek,
                 artwork_data_url: artwork,
+                volume: audio_session_volume(&app).and_then(|value| unsafe { value.GetMasterVolume().ok() }),
             })
         }) {
             Ok(state) => Ok(state),
@@ -235,6 +300,28 @@ fn get_media_state() -> Result<MediaState, String> {
     #[cfg(not(target_os = "windows"))]
     {
         Ok(MediaState::unavailable())
+    }
+}
+
+#[tauri::command]
+fn media_set_volume(volume: f32) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        return std::thread::spawn(move || {
+            let app_id = media::state()?.app;
+            if app_id.is_empty() {
+                return Err("Нет активной медиасессии".to_string());
+            }
+            media::set_volume(&app_id, volume)
+        })
+        .join()
+        .map_err(|_| "Поток управления громкостью завершился аварийно".to_string())?;
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = volume;
+        Err("Громкость приложения доступна только в Windows".into())
     }
 }
 
@@ -315,6 +402,7 @@ pub fn run() {
             get_autostart,
             set_autostart,
             get_media_state,
+            media_set_volume,
             media_seek,
             media_toggle_play_pause,
             media_next,
