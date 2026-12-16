@@ -1,7 +1,7 @@
 const invoke = window.__TAURI__?.core?.invoke;
 const $ = (id) => document.getElementById(id);
 const island = $("island");
-const SIZE = { closed: [760, 520], open: [760, 520], music: [760, 320] };
+const SIZE = { closed: [260, 58], open: [760, 520], music: [760, 320] };
 
 function callTauri(command, args) {
   if (typeof invoke !== "function") {
@@ -121,7 +121,7 @@ async function weather() {
 }
 
 /* ---------- Раскрытие острова ---------- */
-let expanded = false;
+let expanded = true;
 let closeTimer = null;
 let resizeTimer = null;
 let resizeRequest = 0;
@@ -161,7 +161,7 @@ function collapse() {
   }, 220);
 }
 
-// Persistent two-screen window: no hover-to-expand behavior.
+// The window can collapse to a compact island and expand back to the current screen.
 expanded = true;
 function showScreen(name) {
   const valid = ["home", "music", "tools", "settings"].includes(name) ? name : "home";
@@ -169,14 +169,25 @@ function showScreen(name) {
   document.querySelectorAll(".nav-button").forEach((button) => button.classList.toggle("active", button.dataset.screen === valid));
   const titles = { home: "Главная", music: "Музыка", tools: "Инструменты", settings: "Настройки" };
   $("screen-title").textContent = titles[valid];
+  if (!expanded) setExpanded(true);
   void resizeWindow(valid === "music" ? SIZE.music : SIZE.open);
   if (valid === "music") { startMediaPolling(); requestAnimationFrame(() => updateLyricsHighlight()); }
 }
 document.querySelectorAll("[data-screen]").forEach((button) => button.addEventListener("click", () => showScreen(button.dataset.screen)));
-$("window-minimize")?.addEventListener("click", () => {
-  const current = window.__TAURI__?.window?.getCurrentWindow?.();
-  current?.minimize?.().catch((error) => console.warn("Не удалось свернуть Aero:", error));
-});
+function setExpanded(value) {
+  expanded = Boolean(value);
+  island.classList.toggle("is-collapsed", !expanded);
+  $("window-minimize").setAttribute("aria-label", expanded ? "Свернуть Aero" : "Развернуть Aero");
+  $("window-minimize").title = expanded ? "Свернуть" : "Развернуть";
+  $("window-minimize").innerHTML = expanded
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>';
+  void resizeWindow(expanded
+    ? (document.querySelector("#screen-music").classList.contains("active") ? SIZE.music : SIZE.open)
+    : SIZE.closed);
+  if (expanded) startMediaPolling();
+}
+$("window-minimize")?.addEventListener("click", () => setExpanded(!expanded));
 
 /* ---------- Цвет акцента, автозапуск и выход ---------- */
 const SWATCHES = ["#ffc83d", "#6aa8ff", "#b784ff", "#47d18c", "#ff6b8b", "#ff8a3d"];
