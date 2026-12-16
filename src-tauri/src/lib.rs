@@ -473,10 +473,10 @@ mod fullscreen {
         SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
-        DispatchMessageW, GetForegroundWindow, GetMessageW, GetWindowRect,
+        DispatchMessageW, GetForegroundWindow, GetMessageW, GetWindowLongW, GetWindowRect,
         GetWindowThreadProcessId, IsWindowVisible, MSG, TranslateMessage,
-        EVENT_SYSTEM_FOREGROUND, EVENT_OBJECT_LOCATIONCHANGE,
-        WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
+        EVENT_SYSTEM_FOREGROUND, EVENT_OBJECT_LOCATIONCHANGE, GWL_STYLE,
+        WS_CAPTION, WS_THICKFRAME, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
     };
 
     static APP: OnceLock<Mutex<Option<AppHandle>>> = OnceLock::new();
@@ -492,6 +492,13 @@ mod fullscreen {
             let mut process_id = 0;
             GetWindowThreadProcessId(hwnd, Some(&mut process_id));
             if process_id == GetCurrentProcessId() {
+                return false;
+            }
+
+            // A maximized regular app also fills most of the screen. Require a
+            // borderless window so normal maximized windows do not pause Aero.
+            let style = GetWindowLongW(hwnd, GWL_STYLE) as u32;
+            if style & (WS_CAPTION.0 | WS_THICKFRAME.0) != 0 {
                 return false;
             }
 
