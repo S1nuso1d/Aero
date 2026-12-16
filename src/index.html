@@ -7,7 +7,14 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main id="island" class="aero-window" aria-label="Aero">
+  <main id="island" class="aero-window is-collapsed" aria-label="Aero">
+    <div id="compact-island" class="compact-island" aria-label="Aero: время и погода">
+      <span id="panda" class="compact-panda" aria-label="Панда"></span>
+      <span id="compact-time" class="compact-time">--:--</span>
+      <span class="compact-divider" aria-hidden="true"></span>
+      <span id="compact-weather-icon" class="compact-weather-icon" aria-hidden="true"></span>
+      <span id="compact-temp" class="compact-temp">--°</span>
+    </div>
     <header class="topbar">
       <nav class="navigation" aria-label="Навигация">
         <button class="nav-button active" data-screen="home" aria-label="Главная" title="Главная"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></button>
@@ -20,7 +27,7 @@
         <button class="nav-button" data-screen="settings" aria-label="Настройки" title="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4L5.3 15a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1L9 7.4h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1-.1 2Z"/></svg></button>
       </nav>
       <div class="topbar-title" id="screen-title">Главная</div>
-      <div class="topbar-right"><span class="topbar-status" aria-label="Aero запущен"><i></i></span><span id="time" class="time">19:42</span><button id="window-minimize" class="window-action" aria-label="Свернуть Aero" title="Свернуть"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></div>
+      <div class="topbar-right"><span class="topbar-status" aria-label="Aero запущен"><i></i></span><span id="time" class="time">19:42</span></div>
     </header>
 
     <section class="screen active" id="screen-home" data-view="home">
