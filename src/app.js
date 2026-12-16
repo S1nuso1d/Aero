@@ -330,7 +330,7 @@ function renderMedia(state) {
   $("media-seek").disabled = !available || duration <= 0 || state?.can_seek === false;
   const volumeAvailable = available && typeof state?.volume === "number" && Number.isFinite(state.volume);
   $("media-volume").disabled = !volumeAvailable;
-  if (volumeAvailable && !volumeDragging) {
+  if (volumeAvailable && !volumeDragging && !volumePumpRunning && volumePendingValue === null) {
     $("media-volume").value = Math.round(Number(state.volume) * 100);
     $("media-volume-value").textContent = `${Math.round(Number(state.volume) * 100)}%`;
   } else if (!volumeAvailable) {
