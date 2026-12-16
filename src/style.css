@@ -136,3 +136,9 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 #island.is-collapsed .window-action{position:relative}
 .lyrics-card.collapsed .lyrics-heading button svg{transform:rotate(180deg)}
 @media(prefers-reduced-motion:reduce){.screen{animation:none}}
+
+#island.aero-window{transition:width .28s var(--ease-spring),height .28s var(--ease-spring),border-radius .28s var(--ease-out),padding .28s var(--ease-out)}
+.tool-placeholder>svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tool-placeholder{font-size:0}
+.tool-placeholder b{font-size:12px}
+#island.is-collapsed{transition:width .28s var(--ease-spring),height .28s var(--ease-spring),border-radius .28s var(--ease-out),padding .28s var(--ease-out)}
