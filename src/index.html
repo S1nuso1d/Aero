@@ -9,13 +9,8 @@
 <body>
   <main id="island" aria-label="Информационный остров Aero">
     <div class="bar">
-      <div id="panda" class="panda" role="img" aria-label="Панда">
-        <svg viewBox="0 0 12 10" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
-          <g fill="#23232c"><path d="M0 0h3v2H0zM9 0h3v2H9zM2 2h2v2H2zM8 2h2v2H8z"/></g>
-          <path fill="#f4f4f7" d="M2 2h8v1h1v5H9v1H3V8H1V3h1z"/>
-          <path fill="#23232c" d="M3 4h2v2H3zM7 4h2v2H7zM5 7h2v1H5z"/>
-        </svg>
-      </div>
+      <div class="bar-side bar-left">
+      <div id="time" class="time">--:--</div>
       <div id="compact-media" class="compact-media" hidden aria-label="Текущий трек">
         <span class="compact-cover-wrap">
           <img id="compact-cover" class="compact-cover" alt="" draggable="false">
@@ -25,8 +20,17 @@
         </span>
         <div id="compact-equalizer" class="compact-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       </div>
-      <div id="time" class="time">--:--</div>
+      </div>
+      <div id="panda" class="panda" role="img" aria-label="Панда">
+        <svg viewBox="0 0 12 10" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
+          <g fill="#23232c"><path d="M0 0h3v2H0zM9 0h3v2H9zM2 2h2v2H2zM8 2h2v2H8z"/></g>
+          <path fill="#f4f4f7" d="M2 2h8v1h1v5H9v1H3V8H1V3h1z"/>
+          <path fill="#23232c" d="M3 4h2v2H3zM7 4h2v2H7zM5 7h2v1H5z"/>
+        </svg>
+      </div>
+      <div class="bar-side bar-right">
       <div class="weather"><span id="wicon"></span><span id="temp">--°</span></div>
+      </div>
     </div>
     <section class="more" aria-label="Подробная информация">
       <div class="row">
@@ -78,7 +82,11 @@
               <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
             </div>
           </div>
-          
+            <div class="media-controls">
+              <button id="media-prev" class="media-control" type="button" aria-label="Предыдущий трек" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M19 6v12L8 12z" fill="currentColor"/></svg></button>
+              <button id="media-toggle-large" class="media-control media-play-large" type="button" aria-label="Воспроизвести или поставить на паузу" disabled>▶</button>
+              <button id="media-next" class="media-control" type="button" aria-label="Следующий трек" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 6v12l11-6z" fill="currentColor"/></svg></button>
+            </div>
         </div>
 
         <div class="media-expanded">
@@ -87,11 +95,7 @@
             <div class="media-time-row"><span id="media-current-time">0:00</span><span id="media-duration">0:00</span></div>
           </div>
           <div class="media-action-row">
-            <div class="media-controls">
-              <button id="media-prev" class="media-control" type="button" aria-label="Предыдущий трек" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M19 6v12L8 12z" fill="currentColor"/></svg></button>
-              <button id="media-toggle-large" class="media-control media-play-large" type="button" aria-label="Воспроизвести или поставить на паузу" disabled>▶</button>
-              <button id="media-next" class="media-control" type="button" aria-label="Следующий трек" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 6v12l11-6z" fill="currentColor"/></svg></button>
-            </div>
+
             <div class="media-volume-group">
               <button id="media-volume-toggle" class="media-disclosure volume-disclosure" type="button" aria-label="Показать регулировку громкости" aria-expanded="false" title="Показать регулировку громкости">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
