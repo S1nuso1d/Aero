@@ -249,17 +249,23 @@ mod media {
         None
     }
 
-    pub fn set_volume(source_app_id: &str, level: f32) -> Result<(), String> {
-        let _runtime = WinRtGuard::new()?;
+    pub fn set_current_volume(level: f32) -> Result<(), String> {
         if !level.is_finite() {
             return Err("Громкость должна быть числом".into());
         }
         let level = level.clamp(0.0, 1.0);
-        let volume = audio_session_volume(source_app_id)
-            .ok_or_else(|| "Не удалось сопоставить медиаплеер с отдельной аудиосессией Windows".to_string())?;
-        let event_context = GUID::from_u128(0);
-        unsafe { volume.SetMasterVolume(level, &event_context) }
-            .map_err(|error| error.to_string())
+        with_current_session(|session| {
+            let source_app_id = session
+                .SourceAppUserModelId()
+                .map_err(|error| error.to_string())?
+                .to_string();
+            let volume = audio_session_volume(&source_app_id).ok_or_else(|| {
+                "Не удалось сопоставить медиаплеер с отдельной аудиосессией Windows".to_string()
+            })?;
+            let event_context = GUID::from_u128(0);
+            unsafe { volume.SetMasterVolume(level, &event_context) }
+                .map_err(|error| error.to_string())
+        })
     }
 
     fn with_current_session<T>(
@@ -395,13 +401,7 @@ fn get_media_state() -> Result<MediaState, String> {
 fn media_set_volume(volume: f32) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
-        return std::thread::spawn(move || {
-            let app_id = media::state()?.app;
-            if app_id.is_empty() {
-                return Err("Нет активной медиасессии".to_string());
-            }
-            media::set_volume(&app_id, volume)
-        })
+        return std::thread::spawn(move || media::set_current_volume(volume))
         .join()
         .map_err(|_| "Поток управления громкостью завершился аварийно".to_string())?;
     }
