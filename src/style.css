@@ -65,3 +65,10 @@ button,input{font:inherit}button{color:inherit;border:0;cursor:pointer}button:di
 .widget-open{display:none!important}
 .feature-note{display:none!important}
 @media(max-height:360px){#island.aero-window{height:320px}}
+
+
+/* Header follows the reference: icon rail, title immediately after it, status at right */
+.topbar{display:flex;justify-content:flex-start;align-items:center}
+.navigation{flex:0 0 300px}
+.topbar-title{text-align:left;margin-left:12px;white-space:nowrap}
+.topbar-right{margin-left:auto}
