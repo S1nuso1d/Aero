@@ -693,13 +693,7 @@ $("media-volume").addEventListener("blur", () => { volumeDragging = false; });
 $("media-volume").disabled = true;
 $("media-volume-value").textContent = "—";
 
-function setVolumeOpen(open) {
-  const card = $("media-card");
-  const button = $("media-volume-toggle");
-  card.classList.toggle("volume-open", open);
-  button.setAttribute("aria-expanded", String(open));
-  button.setAttribute("aria-label", open ? "Скрыть регулировку громкости" : "Показать регулировку громкости");
-}
+
 function setLyricsCollapsed(collapsed) {
   const card = document.querySelector(".lyrics-card");
   const button = $("lyrics-toggle");
@@ -717,10 +711,7 @@ $("lyrics-toggle").addEventListener("click", () => {
   setLyricsCollapsed(lyricsCollapsed);
   try { localStorage.setItem("aero.media.lyricsCollapsed", String(lyricsCollapsed)); } catch {}
 });
-setVolumeOpen(false);
-$("media-volume-toggle").addEventListener("click", () => {
-  setVolumeOpen(!$("media-card").classList.contains("volume-open"));
-});
+
 
 /* ---------- Запуск ---------- */
 drawPanda(false);
