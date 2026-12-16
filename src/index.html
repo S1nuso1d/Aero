@@ -7,121 +7,74 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main id="island" aria-label="Информационный остров Aero">
-    <div class="bar">
-      <div class="bar-side bar-left">
-      <div id="panda" class="panda" role="img" aria-label="Панда">
-        <svg viewBox="0 0 12 10" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
-          <g fill="#23232c"><path d="M0 0h3v2H0zM9 0h3v2H9zM2 2h2v2H2zM8 2h2v2H8z"/></g>
-          <path fill="#f4f4f7" d="M2 2h8v1h1v5H9v1H3V8H1V3h1z"/>
-          <path fill="#23232c" d="M3 4h2v2H3zM7 4h2v2H7zM5 7h2v1H5z"/>
-        </svg>
-      </div>
-      <div id="compact-media" class="compact-media" hidden aria-label="Текущий трек">
-        <span class="compact-cover-wrap">
-          <img id="compact-cover" class="compact-cover" alt="" draggable="false">
-          <span id="compact-cover-fallback" class="compact-cover-fallback" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none"><path d="M9 18V5l12-2v13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" stroke="currentColor" stroke-width="1.7"/><circle cx="18" cy="16" r="3" stroke="currentColor" stroke-width="1.7"/></svg>
-          </span>
-        </span>
-        <div id="compact-equalizer" class="compact-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      </div>
-      </div>
-      <div id="time" class="time bar-center">--:--</div>
-      <div class="bar-side bar-right">
-      <div class="weather"><span id="wicon"></span><span id="temp">--°</span></div>
-      </div>
-    </div>
-    <section class="more" aria-label="Подробная информация">
-      <div class="row">
-        <div><div id="bigdate" class="date"></div><div id="wdesc" class="desc">Загружаю погоду…</div></div>
-        <div id="city" class="city"></div>
-      </div>
-      <div class="row settings-row">
-        <div class="accent-picker">
-          <div id="swatches" class="swatches" aria-label="Готовые цвета"></div>
-          <button id="custom-color-toggle" class="custom-color-toggle" type="button" aria-label="Выбрать собственный цвет" aria-expanded="false" title="Свой цвет">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.4-3.4 1.6 1.6 0 0 1 1.1-2.7H18a3 3 0 0 0 3-3c0-5-4-8.9-9-8.9Z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="7.5" cy="10" r="1" fill="currentColor"/><circle cx="11" cy="6.8" r="1" fill="currentColor"/><circle cx="16" cy="8" r="1" fill="currentColor"/></svg>
-          </button>
-          <div id="custom-color-panel" class="custom-color-panel" hidden>
-            <div class="custom-color-heading"><span>СВОЙ ЦВЕТ</span><span id="custom-color-value">#FFC83D</span></div>
-            <div class="custom-color-control">
-              <input id="custom-color" type="color" value="#ffc83d" aria-label="Выбрать цвет акцента">
-              <div><strong>Цвет акцента</strong><small>Выбери оттенок для Aero</small></div>
-            </div>
-            <button id="custom-color-apply" class="custom-color-apply" type="button">Применить цвет</button>
+  <main id="island" class="aero-window" aria-label="Aero">
+    <header class="topbar">
+      <nav class="navigation" aria-label="Навигация">
+        <button class="nav-button active" data-screen="home" aria-label="Главная" title="Главная"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></button>
+        <button class="nav-button" data-screen="music" aria-label="Музыка" title="Музыка"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button>
+        <button class="nav-button" data-screen="tools" aria-label="Инструменты" title="Инструменты"><svg viewBox="0 0 24 24"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg></button>
+        <button class="nav-button" data-screen="settings" aria-label="Настройки" title="Настройки"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M10 6h4"/></svg></button>
+      </nav>
+      <div class="topbar-title" id="screen-title">Главная</div>
+      <div class="topbar-right"><span class="topbar-status" aria-label="Aero запущен"><i></i></span><span id="time" class="time">19:42</span><button id="window-minimize" class="window-action" aria-label="Свернуть"><svg viewBox="0 0 24 24"><path d="m7 14 5-5 5 5"/></svg></button></div>
+    </header>
+
+    <section class="screen active" id="screen-home" data-view="home">
+      <div class="greeting"><div><strong>Привет!</strong><span id="greeting-date">Добрый вечер</span></div><button class="text-action" data-screen="settings"><svg viewBox="0 0 24 24"><path d="m14 5 5 5M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16z"/></svg>Настроить</button></div>
+      <div class="home-grid">
+        <section class="surface controls-card">
+          <div class="section-label">УПРАВЛЕНИЕ</div>
+          <div class="system-grid">
+            <button class="system-tile is-on" disabled><span class="system-icon blue"><svg viewBox="0 0 24 24"><path d="M5 9a11 11 0 0 1 14 0M8 12a6.5 6.5 0 0 1 8 0m-5 4h2"/><circle cx="12" cy="19" r="1" fill="currentColor"/></svg></span><b>Wi-Fi</b><small>Дом. сеть</small></button>
+            <button class="system-tile is-on" disabled><span class="system-icon blue"><svg viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg></span><b>Bluetooth</b><small>Вкл.</small></button>
+            <button class="system-tile" disabled><span class="system-icon neutral"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5M8 10.5h5"/></svg></span><b>VPN</b><small>Выкл.</small></button>
+            <button class="system-tile is-on" disabled><span class="system-icon violet"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg></span><b>Тёмная тема</b><small>Вкл.</small></button>
+            <button class="system-tile" disabled><span class="system-icon neutral"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 8-8 7 7 0 0 1-8 8Z"/></svg></span><b>Не беспокоить</b><small>Выкл.</small></button>
+            <button class="system-tile is-on" disabled><span class="system-icon orange"><svg viewBox="0 0 24 24"><path d="M12 3v10m-4-4a6 6 0 1 0 8 0"/></svg></span><b>Микрофон</b><small>Вкл.</small></button>
+            <button class="system-tile" disabled><span class="system-icon neutral"><svg viewBox="0 0 24 24"><path d="M12 3v9m-6.4-6a9 9 0 1 0 12.8 0"/></svg></span><b>Питание</b><small>Сеть</small></button>
+            <button class="system-tile" disabled><span class="system-icon neutral"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M8 21h8m-4-4v4"/></svg></span><b>Ожидание</b><small>Экран</small></button>
           </div>
+          <div class="volume-strip"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Zm12-1a5 5 0 0 1 0 6"/></svg><div class="fake-track"><i></i></div><span>85%</span><button class="device-select"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/></svg>Наушники <span>⌄</span></button></div>
+          <p class="feature-note">Системные переключатели появятся после подключения Windows API.</p>
+        </section>
+        <div class="home-side">
+          <section class="music-widget">
+            <div class="section-label">СЕЙЧАС ИГРАЕТ</div>
+            <div class="mini-track">
+              <div class="mini-cover-wrap"><img id="home-cover" alt=""><span id="home-cover-fallback">♫</span></div>
+              <div class="mini-track-info"><strong id="home-title">Нет активного трека</strong><small id="home-artist">Запусти музыку</small></div>
+            </div>
+            <div class="mini-controls"><button id="home-prev" aria-label="Предыдущий трек">|◀</button><button id="home-toggle" aria-label="Пауза или воспроизведение">Ⅱ</button><button id="home-next" aria-label="Следующий трек">▶|</button></div>
+            <button class="widget-open" data-screen="music" aria-label="Открыть плеер">Открыть плеер <span>↗</span></button>
+          </section>
+          <section class="surface weather-card"><span id="wicon" class="weather-icon"></span><div><strong id="temp">--°</strong><span id="wdesc">Загружаю погоду…</span><small id="city"></small></div></section>
         </div>
-        <label class="auto-setting" for="auto">
-          <span class="setting-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M4.2 7.2l2.1 2.1m11.4 5.4 2.1 2.1M3 12h3m12 0h3M4.2 16.8l2.1-2.1m11.4-5.4 2.1-2.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></span>
-          <span class="setting-copy"><strong>Автозапуск</strong><small>При входе в Windows</small></span>
-          <input id="auto" class="setting-switch" type="checkbox">
-        </label>
-        <button id="quit" class="quit-button" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m5-4 4-4-4-4m4 4H9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span>Выход</span>
-        </button>
       </div>
-
-      <section id="media-card" class="media-card" aria-label="Музыкальный плеер">
-        <div class="media-hero">
-          <div class="media-cover-wrap">
-            <img id="media-cover" class="media-cover" alt="" draggable="false">
-            <div id="media-cover-fallback" class="media-cover-fallback" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none"><path d="M9 18V5l12-2v13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" stroke="currentColor" stroke-width="1.7"/><circle cx="18" cy="16" r="3" stroke="currentColor" stroke-width="1.7"/></svg>
-            </div>
-          </div>
-          <div class="media-info">
-            <div id="media-title" class="media-title">Нет активного воспроизведения</div>
-            <div id="media-artist" class="media-artist">Запусти музыку в приложении</div>
-            <span id="media-app" class="media-app">Ожидание медиасессии</span>
-            <div class="media-equalizer" id="media-equalizer" aria-hidden="true">
-              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-            </div>
-          </div>
-          <div class="media-controls">
-              <button id="media-prev" class="media-control" type="button" aria-label="Предыдущий трек" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M19 6v12L8 12z" fill="currentColor"/></svg></button>
-              <button id="media-toggle-large" class="media-control media-play-large" type="button" aria-label="Воспроизвести или поставить на паузу" disabled>▶</button>
-              <button id="media-next" class="media-control" type="button" aria-label="Следующий трек" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 6v12l11-6z" fill="currentColor"/></svg></button>
-          </div>
-          <div class="media-utility-controls" aria-label="Дополнительные действия">
-            <button id="lyrics-toggle" class="media-utility-button" type="button" aria-label="Свернуть текст песни" aria-expanded="true" title="Свернуть текст песни">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7M18 10v8m-3-3 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </button>
-            <button id="media-volume-toggle" class="media-utility-button" type="button" aria-label="Показать регулировку громкости" aria-expanded="false" title="Показать регулировку громкости">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-            </button>
-          </div>
-        </div>
-
-        <div class="media-expanded">
-          <div class="media-timeline">
-            <input id="media-seek" class="media-range" type="range" min="0" max="1000" value="0" aria-label="Позиция воспроизведения" disabled>
-            <div class="media-time-row"><span id="media-current-time">0:00</span><span id="media-duration">0:00</span></div>
-          </div>
-          <div class="media-action-row">
-
-            <div class="media-volume-group">
-              <div class="media-volume" title="Громкость текущего приложения">
-                <span class="volume-glyph">♫</span>
-                <input id="media-volume" class="media-range volume-range" type="range" min="0" max="100" value="100" aria-label="Громкость приложения" disabled>
-                <span id="media-volume-value">—</span>
-              </div>
-            </div>
-          </div>
-          <div class="lyrics-panel">
-          <div class="lyrics-heading">
-            <span>ТЕКСТ ПЕСНИ</span>
-            <div class="lyrics-heading-actions">
-              <span id="lyrics-status">Поиск текста…</span>
-
-            </div>
-          </div>
-            <div id="lyrics-content" class="lyrics-content"><div class="lyrics-placeholder">Текст песни появится здесь</div></div>
-          </div>
-        </div>
-      </section>
+      <section class="surface tools-card"><div class="section-label">ИНСТРУМЕНТЫ</div><div class="tools-grid">
+        <button><span class="tool-icon tint-blue">⌗</span><b>Область</b></button><button><span class="tool-icon tint-purple">↗</span><b>Весь экран</b></button><button><span class="tool-icon tint-yellow">Aa</span><b>Текст</b></button><button><span class="tool-icon tint-red">▣</span><b>Запись</b></button><button><span class="tool-icon tint-green">▯</span><b>Телефон</b></button><button><span class="tool-icon tint-pink">♢</span><b>Пипетка</b></button><button><span class="tool-icon tint-cyan">⌁</span><b>Чистый текст</b></button><button><span class="tool-icon tint-gray">⌕</span><b>Поиск</b></button>
+      </div></section>
+      <footer class="bottom-bar"><div class="bottom-status"><b>БУФЕР</b><span>Скопировано · <span id="clipboard-time">19:42</span></span><button disabled>Все ›</button></div><div class="bottom-colors"><span class="section-label">ТЕМА</span><div id="swatches" class="swatches"></div><button id="custom-color-toggle" class="custom-color-toggle" aria-label="Свой цвет" aria-expanded="false">＋</button><div id="custom-color-panel" class="custom-color-panel" hidden><div class="custom-color-heading"><span>СВОЙ ЦВЕТ</span><span id="custom-color-value">#FFC83D</span></div><input id="custom-color" type="color" value="#ffc83d"><button id="custom-color-apply">Применить</button></div></div></footer>
     </section>
+
+    <section class="screen" id="screen-music" data-view="music">
+      <div class="music-layout">
+        <section id="media-card" class="music-player-card">
+          <div class="section-label">МУЗЫКАЛЬНЫЙ ПЛЕЕР <span id="media-app">ОЖИДАНИЕ</span></div>
+          <div class="player-cover-wrap"><img id="media-cover" alt="" draggable="false"><div id="media-cover-fallback">♫</div></div>
+          <div id="media-title" class="media-title">Нет активного воспроизведения</div>
+          <div id="media-artist" class="media-artist">Запусти музыку в приложении</div>
+          <div class="media-equalizer" id="media-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="media-timeline"><input id="media-seek" type="range" min="0" max="1000" value="0" aria-label="Позиция воспроизведения" disabled><div class="media-time-row"><span id="media-current-time">0:00</span><span id="media-duration">0:00</span></div></div>
+          <div class="media-controls"><button id="media-prev" aria-label="Предыдущий трек" disabled>Ⅰ◀</button><button id="media-toggle-large" aria-label="Воспроизвести или поставить на паузу" disabled>▶</button><button id="media-next" aria-label="Следующий трек" disabled>▶Ⅰ</button></div>
+          <div class="media-volume-row"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/></svg><input id="media-volume" type="range" min="0" max="100" value="100" aria-label="Громкость приложения" disabled><span id="media-volume-value">—</span></div>
+        </section>
+        <section class="lyrics-card"><div class="lyrics-heading"><span>ТЕКСТ ПЕСНИ</span><span id="lyrics-status">Ожидание трека</span><button id="lyrics-toggle" aria-label="Свернуть текст песни" aria-expanded="true" title="Свернуть текст песни">⌃</button></div><div id="lyrics-content" class="lyrics-content"><div class="lyrics-placeholder">Текст песни появится здесь</div></div></section>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-tools" data-view="tools"><div class="page-heading"><strong>Инструменты</strong><span>Быстрый доступ к возможностям Aero</span></div><div class="tools-page-grid"><div class="surface tool-placeholder">⌗<b>Область экрана</b><small>Скоро</small></div><div class="surface tool-placeholder">↗<b>Снимок экрана</b><small>Скоро</small></div><div class="surface tool-placeholder">Aa<b>Текстовый помощник</b><small>Скоро</small></div><div class="surface tool-placeholder">⌕<b>Поиск</b><small>Скоро</small></div></div></section>
+
+    <section class="screen" id="screen-settings" data-view="settings"><div class="page-heading"><strong>Настройки</strong><span>Персонализация и поведение Aero</span></div><div class="settings-page"><section class="surface setting-row"><div><b>Автозапуск</b><small>Запускать Aero при входе в Windows</small></div><input id="auto" type="checkbox" class="setting-switch"></section><section class="surface setting-row"><div><b>Оформление</b><small>Выбери цвет акцента внизу главного экрана</small></div><button data-screen="home" class="secondary-button">К оформлению</button></section><section class="surface setting-row"><div><b>Завершение работы</b><small>Закрыть Aero</small></div><button id="quit" class="quit-button">Выход</button></section></div></section>
   </main>
   <script src="app.js"></script>
 </body>
