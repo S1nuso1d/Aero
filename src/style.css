@@ -875,3 +875,49 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
     transition:none!important;
   }
 }
+
+/* ---------- Stable mini-player exit: animate vertically in a fixed slot ---------- */
+#island.is-collapsed .compact-island .compact-track {
+  position:absolute!important;
+  left:64px!important;
+  right:64px!important;
+  top:50%!important;
+  grid-column:auto!important;
+  grid-row:auto!important;
+  justify-self:auto!important;
+  align-self:auto!important;
+  width:auto!important;
+  max-width:none!important;
+  height:34px!important;
+  max-height:34px!important;
+  margin:0!important;
+  padding:0!important;
+  transform:translateY(calc(-50% + 13px)) scale(.975)!important;
+  transform-origin:center;
+  z-index:1;
+  transition:
+    opacity .48s ease,
+    transform .68s cubic-bezier(.16,1,.3,1),
+    visibility 0s linear .68s!important;
+}
+#island.is-collapsed .compact-island.has-media .compact-track {
+  transform:translateY(-50%) scale(1)!important;
+  visibility:visible;
+  opacity:1;
+  transition:
+    opacity .48s ease .08s,
+    transform .68s cubic-bezier(.16,1,.3,1),
+    visibility 0s!important;
+}
+#island.is-collapsed .compact-island .compact-track-info {
+  min-width:0;
+  width:100%;
+}
+#island.is-collapsed .compact-island .compact-time {
+  z-index:3;
+}
+@media(prefers-reduced-motion:reduce) {
+  #island.is-collapsed .compact-island .compact-track {
+    transition:none!important;
+  }
+}
