@@ -368,7 +368,8 @@ async function loadLyrics(track) {
     if (!response.ok) {
       if (response.status === 404) throw new Error("Текст не найден");
       if (response.status === 429 || response.status === 503) {
-        const retryAfter = Math.max(30, Number(response.headers.get("Retry-After") || 60));
+        const retryHeader = Number.parseInt(response.headers.get("Retry-After") || "60", 10);
+        const retryAfter = Number.isFinite(retryHeader) ? Math.max(30, retryHeader) : 60;
         localStorage.setItem("aero.lrclib.blockedUntil", String(Date.now() + retryAfter * 1000));
         throw new Error(`LRCLIB просит подождать ${retryAfter} сек.`);
       }
@@ -392,7 +393,8 @@ async function loadLyrics(track) {
   } catch (error) {
     if (lyricsTrackKey !== [track.title,track.artist,track.album,track.duration_ms,track.app].join("|")) return;
     $("lyrics-status").textContent = "Недоступно";
-    $("lyrics-content").innerHTML = `<div class="lyrics-placeholder">${error.message === "Текст не найден" ? "Для этого трека текст пока не найден" : "Не удалось получить текст. Проверь подключение к интернету."}</div>`;
+    $("lyrics-content").innerHTML = '<div class="lyrics-placeholder"></div>';
+    $("lyrics-content").firstElementChild.textContent = error.message || "Не удалось получить текст песни.";
   }
 }
 
