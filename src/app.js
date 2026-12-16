@@ -157,7 +157,7 @@ async function expandIsland() {
   await resizeWindow(currentExpandedSize());
   island.classList.remove("is-collapsed");
   island.classList.add("is-expanded");
-  startMediaPolling();
+  startMediaUpdates();
   if (activeView === "music") requestAnimationFrame(updateLyricsHighlight);
 }
 
@@ -171,7 +171,7 @@ function collapseIsland() {
     runtime.dispatch("COLLAPSE");
     island.classList.remove("is-expanded");
     island.classList.add("is-collapsed");
-    stopMediaPolling();
+    stopMediaAnimations();
 
     // Сначала завершается CSS-анимация овала, затем уменьшается само окно Windows.
     window.setTimeout(() => {
@@ -203,8 +203,9 @@ function showScreen(name) {
   else void resizeWindow(currentExpandedSize());
 
   if (valid === "music") {
-    startMediaPolling();
-    requestAnimationFrame(updateLyricsHighlight);
+    startMediaUpdates();
+  } else {
+    stopMediaAnimations();
   }
 }
 
@@ -322,7 +323,6 @@ $("quit").addEventListener("click", () => {
 
 
 /* ---------- Музыкальный модуль Aero ---------- */
-let mediaPoll = null;
 let mediaBusy = false;
 let currentMedia = null;
 let lyricsTrackKey = "";
@@ -662,30 +662,47 @@ async function runMediaCommand(command, args) {
   window.setTimeout(refreshMedia,250);
 }
 
+let mediaEventsReady = false;
+
 function lyricsAnimationFrame() {
+  if (!expanded || activeView !== "music") {
+    lyricsFrame = null;
+    return;
+  }
   updateLyricsHighlight();
   lyricsFrame = window.requestAnimationFrame(lyricsAnimationFrame);
 }
-function startMediaPolling() {
-  // Keep the compact island artwork and track metadata fresh even while collapsed.
-  if (mediaPoll === null) {
-    void refreshMedia();
-    mediaPoll = window.setInterval(() => {
-      if (!seekPending && !seekDragging) void refreshMedia();
-    },1800);
-  }
 
-  // Lyrics highlighting is visual work and only runs while the panel is expanded.
-  if (lyricsFrame === null) {
+function startMediaUpdates() {
+  // Metadata is delivered by native Windows events; only lyrics need a visual frame loop.
+  if (!mediaEventsReady) void refreshMedia();
+  if (expanded && activeView === "music" && lyricsFrame === null) {
     lyricsFrame = window.requestAnimationFrame(lyricsAnimationFrame);
   }
 }
-function stopMediaPolling() {
-  // Do not stop native metadata polling: the compact cover must follow track changes.
+
+function stopMediaAnimations() {
   if (lyricsFrame !== null) window.cancelAnimationFrame(lyricsFrame);
   lyricsFrame = null;
 }
 
+async function connectMediaEvents() {
+  const listen = window.__TAURI__?.event?.listen;
+  if (typeof listen === "function") {
+    try {
+      await listen("media-state-changed", (event) => {
+        if (event?.payload) renderMedia(event.payload);
+      });
+      mediaEventsReady = true;
+    } catch (error) {
+      console.warn("Не удалось подключить события Windows Media Session:", error);
+    }
+  } else {
+    console.warn("События Tauri недоступны; медиаданные будут обновляться только по запросу.");
+  }
+  // Initial snapshot closes the race between native monitor startup and JS listener registration.
+  await refreshMedia();
+}
 async function seekMedia(value) {
   if (!currentMedia?.duration_ms) return;
   seekPending = true;
@@ -770,5 +787,5 @@ drawPanda(false);
 blinkLoop();
 tick();
 weather();
-startMediaPolling();
+void connectMediaEvents();
 window.setInterval(weather, 20 * 60 * 1000);
