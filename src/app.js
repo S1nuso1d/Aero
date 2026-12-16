@@ -288,7 +288,7 @@ function renderMedia(state) {
     $("media-seek").value = duration > 0 ? Math.round(position / duration * 1000) : 0;
   }
   $("media-seek").disabled = !available || duration <= 0 || state?.can_seek === false;
-  const volumeAvailable = available && Number.isFinite(Number(state?.volume));
+  const volumeAvailable = available && typeof state?.volume === "number" && Number.isFinite(state.volume);
   $("media-volume").disabled = !volumeAvailable;
   if (volumeAvailable) {
     $("media-volume").value = Math.round(Number(state.volume) * 100);
@@ -298,7 +298,7 @@ function renderMedia(state) {
   }
   setMediaControlsEnabled(available);
 
-  const key = [state?.title,state?.artist,state?.app].join("|");
+  const key = [state?.title,state?.artist,state?.album,state?.duration_ms,state?.app].join("|");
   if (available && key && key !== lyricsTrackKey) {
     lyricsTrackKey = key;
     void loadLyrics(state);
@@ -333,7 +333,9 @@ async function loadLyrics(track) {
   const title = String(track?.title || "").trim();
   const artist = String(track?.artist || "").trim();
   if (!title || !artist) return;
-  const cacheKey = [title,artist,Math.round((Number(track.duration_ms)||0)/1000)].join("::").toLowerCase();
+  const album = String(track?.album || "").trim();
+  const duration = Math.round((Number(track.duration_ms)||0)/1000);
+  const cacheKey = [title,artist,album,duration].join("::").toLowerCase();
   $("lyrics-status").textContent = "Поиск в LRCLIB…";
   $("lyrics-content").innerHTML = '<div class="lyrics-placeholder">Ищем синхронизированный текст…</div>';
   const cache = lyricsCacheRead();
@@ -343,18 +345,37 @@ async function loadLyrics(track) {
     return;
   }
   try {
-    const params = new URLSearchParams({track_name:title,artist_name:artist});
-    const duration = Math.round((Number(track.duration_ms)||0)/1000);
-    if (duration > 0) params.set("duration",String(duration));
-    const response = await fetch(`https://lrclib.net/api/get?${params.toString()}`, {
-      headers: {"Lrclib-Client":"Aero/0.1.0 (desktop music widget)"}
-    });
+    const headers = {"Lrclib-Client":"Aero/0.1.0 (https://github.com/S1nuso1d/Aero)"};
+    let endpoint;
+    if (album && duration > 0) {
+      const params = new URLSearchParams({
+        track_name:title, artist_name:artist, album_name:album, duration:String(duration)
+      });
+      endpoint = `https://lrclib.net/api/get?${params.toString()}`;
+    } else {
+      const params = new URLSearchParams({track_name:title,artist_name:artist});
+      endpoint = `https://lrclib.net/api/search?${params.toString()}`;
+    }
+    const blockedUntil = Number(localStorage.getItem("aero.lrclib.blockedUntil") || 0);
+    if (Date.now() < blockedUntil) {
+      throw new Error("LRCLIB временно ограничил запросы. Попробуй позже.");
+    }
+    const response = await fetch(endpoint, {headers});
     if (!response.ok) {
       if (response.status === 404) throw new Error("Текст не найден");
+      if (response.status === 429 || response.status === 503) {
+        const retryAfter = Math.max(30, Number(response.headers.get("Retry-After") || 60));
+        localStorage.setItem("aero.lrclib.blockedUntil", String(Date.now() + retryAfter * 1000));
+        throw new Error(`LRCLIB просит подождать ${retryAfter} сек.`);
+      }
       throw new Error(`LRCLIB: HTTP ${response.status}`);
     }
-    const data = await response.json();
-    if (lyricsTrackKey !== [track.title,track.artist,track.app].join("|")) return;
+    const result = await response.json();
+    const data = Array.isArray(result)
+      ? result.sort((a,b) => Math.abs((a.duration || 0) - duration) - Math.abs((b.duration || 0) - duration))[0]
+      : result;
+    if (lyricsTrackKey !== [track.title,track.artist,track.album,track.duration_ms,track.app].join("|")) return;
+    if (!data) throw new Error("Текст не найден");
     const payload = {syncedLyrics:data.syncedLyrics || "",plainLyrics:data.plainLyrics || ""};
     cache[cacheKey] = payload;
     const cacheKeys = Object.keys(cache);
@@ -365,7 +386,7 @@ async function loadLyrics(track) {
     applyLyrics(payload);
     $("lyrics-status").textContent = payload.syncedLyrics ? "LRCLIB · синхронизировано" : "LRCLIB · без синхронизации";
   } catch (error) {
-    if (lyricsTrackKey !== [track.title,track.artist,track.app].join("|")) return;
+    if (lyricsTrackKey !== [track.title,track.artist,track.album,track.duration_ms,track.app].join("|")) return;
     $("lyrics-status").textContent = "Недоступно";
     $("lyrics-content").innerHTML = `<div class="lyrics-placeholder">${error.message === "Текст не найден" ? "Для этого трека текст пока не найден" : "Не удалось получить текст. Проверь подключение к интернету."}</div>`;
   }
