@@ -63,9 +63,6 @@
         <div class="media-topline">
           <span class="media-kicker">NOW PLAYING</span>
           <span id="media-app" class="media-app">Ожидание медиасессии</span>
-          <button id="media-info-toggle" class="media-disclosure" type="button" aria-label="Свернуть информацию о треке" aria-expanded="true" title="Свернуть информацию о треке">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
         </div>
         <div class="media-hero">
           <div class="media-cover-wrap">
@@ -107,7 +104,15 @@
             </div>
           </div>
           <div class="lyrics-panel">
-            <div class="lyrics-heading"><span>ТЕКСТ ПЕСНИ</span><span id="lyrics-status">Поиск текста…</span></div>
+          <div class="lyrics-heading">
+            <span>ТЕКСТ ПЕСНИ</span>
+            <div class="lyrics-heading-actions">
+              <span id="lyrics-status">Поиск текста…</span>
+              <button id="lyrics-toggle" class="lyrics-disclosure" type="button" aria-label="Свернуть текст песни" aria-expanded="true" title="Свернуть текст песни">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+          </div>
             <div id="lyrics-content" class="lyrics-content"><div class="lyrics-placeholder">Текст песни появится здесь</div></div>
           </div>
         </div>
