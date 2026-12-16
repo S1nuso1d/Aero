@@ -6,10 +6,17 @@
   const KEY = "aero.festive";
   const DEFAULTS = { festive: true, snowDesktop: false, fireworks: true, countdown: true, density: "normal" };
   const cfg = { ...DEFAULTS };
-  try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch {}
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+    for (const key of ["festive", "snowDesktop", "fireworks", "countdown"]) {
+      if (typeof saved[key] === "boolean") cfg[key] = saved[key];
+    }
+    if (["low", "normal", "high"].includes(saved.density)) cfg.density = saved.density;
+  } catch {}
 
-  let fullscreen = false, paused = false, stageOn = null;
+  let fullscreen = false, paused = false, systemSuspended = false, stageOn = null;
   let demoTarget = null, firedFor = null, nyTimer = 0, lastNum = null;
+  let fireworksActive = false, fireworksTimer = 0, stageRequest = 0;
   const call = (cmd, args) => (tauri?.core?.invoke ? tauri.core.invoke(cmd, args).catch((e) => console.warn(cmd, e)) : Promise.resolve());
   const emit = (name, payload) => { try { tauri?.event?.emit?.(name, payload)?.catch?.(() => {}); } catch {} };
 
@@ -56,9 +63,15 @@
     return `${m}:${String(s % 60).padStart(2, "0")}`;
   }
   function fireFireworks(seconds) {
-    if (!cfg.festive || !cfg.fireworks) return;
+    if (!cfg.festive || !cfg.fireworks || effectsPaused()) return;
+    fireworksActive = true;
     syncStage();
     window.setTimeout(() => emit("aero-festive", { type: "fireworks", seconds }), 450);
+    window.clearTimeout(fireworksTimer);
+    fireworksTimer = window.setTimeout(() => {
+      fireworksActive = false;
+      syncStage();
+    }, (Math.max(1, Number(seconds) || 25) + 8) * 1000);
   }
   function renderNY() {
     const s = nyState(Date.now());
@@ -95,17 +108,34 @@
   }
 
   /* ---------- Слой поверх рабочего стола (снег, салют) ---------- */
+  function effectsPaused() {
+    return fullscreen || paused || systemSuspended || document.hidden;
+  }
+  function publishPauseState() {
+    const blocked = effectsPaused();
+    document.documentElement.classList.toggle("aero-effects-paused", blocked);
+    window.dispatchEvent(new CustomEvent("aero-effects-paused", { detail: blocked }));
+    syncStage();
+  }
   function syncStage() {
-    const want = cfg.festive && (cfg.snowDesktop || cfg.fireworks) && !fullscreen && !paused;
+    const want = cfg.festive && (cfg.snowDesktop || fireworksActive) && !effectsPaused();
     if (want === stageOn) return;
-    stageOn = want;
-    call("stage_visible", { visible: want });
+    const request = ++stageRequest;
+    call("stage_visible", { visible: want }).then(() => {
+      if (request === stageRequest) stageOn = want;
+    }).catch(() => {
+      if (request === stageRequest) stageOn = null;
+    });
   }
 
   function apply() {
     island.classList.toggle("festive-on", cfg.festive);
     $("panda")?.classList.toggle("festive", cfg.festive);
-    syncStage();
+    if (!cfg.festive || !cfg.fireworks) {
+      fireworksActive = false;
+      window.clearTimeout(fireworksTimer);
+    }
+    publishPauseState();
     renderNY();
   }
   function save() {
@@ -163,10 +193,15 @@
   /* ---------- События приложения ---------- */
   const listen = tauri?.event?.listen;
   if (typeof listen === "function") {
-    listen("aero-fullscreen-changed", (e) => { fullscreen = Boolean(e.payload); syncStage(); }).catch(() => {});
-    listen("aero-pause-changed", (e) => { paused = Boolean(e.payload); syncStage(); }).catch(() => {});
+    listen("aero-fullscreen-changed", (e) => { fullscreen = Boolean(e.payload); publishPauseState(); }).catch(() => {});
+    listen("aero-pause-changed", (e) => { paused = Boolean(e.payload); publishPauseState(); }).catch(() => {});
+    listen("aero-system-power", (e) => {
+      systemSuspended = e.payload === "suspend";
+      publishPauseState();
+    }).catch(() => {});
   }
-  call("get_fullscreen_state").then((v) => { fullscreen = Boolean(v); syncStage(); });
+  document.addEventListener("visibilitychange", publishPauseState);
+  call("get_fullscreen_state").then((v) => { fullscreen = Boolean(v); publishPauseState(); });
 
   buildSettings();
   apply();
