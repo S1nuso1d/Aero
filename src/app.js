@@ -1,7 +1,7 @@
 const invoke = window.__TAURI__?.core?.invoke;
 const $ = (id) => document.getElementById(id);
 const island = $("island");
-const SIZE = { closed: [340, 64], open: [440, 310] };
+const SIZE = { closed: [340, 64], open: [520, 650] };
 
 function callTauri(command, args) {
   if (typeof invoke !== "function") {
@@ -211,23 +211,19 @@ $("quit").addEventListener("click", () => {
 });
 
 
-/* ---------- Системный музыкальный плеер Windows ---------- */
+/* ---------- Музыкальный модуль Aero ---------- */
 let mediaPoll = null;
 let mediaBusy = false;
-
-function setMediaControlsEnabled(enabled) {
-  ["media-prev", "media-toggle", "media-next"].forEach((id) => {
-    const button = $(id);
-    if (button) button.disabled = !enabled;
-  });
-}
+let currentMedia = null;
+let lyricsTrackKey = "";
+let lyricsEntries = [];
+let lyricsCache = {};
+let seekPending = false;
+let lastLyricsIndex = -1;
 
 function formatMediaSource(source) {
   const id = String(source || "").toLowerCase();
-
-  if (id.includes("yandex") && id.includes("music")) {
-    return "Яндекс Музыка";
-  }
+  if (id.includes("yandex") && id.includes("music")) return "Яндекс Музыка";
   if (id.includes("spotify")) return "Spotify";
   if (id.includes("youtube")) return "YouTube Music";
   if (id.includes("msedge") || id.includes("microsoft-edge")) return "Microsoft Edge";
@@ -240,24 +236,162 @@ function formatMediaSource(source) {
   if (id.includes("aimp")) return "AIMP";
   if (id.includes("foobar")) return "foobar2000";
   if (id.includes("musicbee")) return "MusicBee";
-  if (id.includes("winamp")) return "Winamp";
-
   return source || "Windows media session";
 }
 
+function setMediaControlsEnabled(enabled) {
+  ["media-prev","media-toggle","media-toggle-large","media-next"].forEach((id) => {
+    const button = $(id);
+    if (button) button.disabled = !enabled;
+  });
+  $("media-seek").disabled = !enabled || !(currentMedia?.duration_ms > 0);
+}
+
+function formatTime(ms) {
+  const total = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2,"0")}`;
+}
+
 function renderMedia(state) {
+  currentMedia = state;
   const available = Boolean(state?.available);
   $("media-title").textContent = available && state.title ? state.title : "Нет активного воспроизведения";
-  $("media-artist").textContent = available
-    ? (state.artist || "Неизвестный исполнитель")
-    : "Запусти музыку в приложении";
+  $("media-artist").textContent = available ? (state.artist || "Неизвестный исполнитель") : "Запусти музыку в приложении";
   $("media-app").textContent = available ? formatMediaSource(state.app) : "Ожидание медиасессии Windows";
-  $("media-toggle").textContent = state?.playing ? "Ⅱ" : "▶";
-  $("media-toggle").setAttribute(
-    "aria-label",
-    state?.playing ? "Поставить на паузу" : "Продолжить воспроизведение"
-  );
+
+  const playing = Boolean(state?.playing);
+  ["media-toggle","media-toggle-large"].forEach((id) => {
+    $(id).textContent = playing ? "Ⅱ" : "▶";
+    $(id).setAttribute("aria-label", playing ? "Поставить на паузу" : "Продолжить воспроизведение");
+  });
+  $("media-equalizer").classList.toggle("active", available && playing);
+
+  if (state?.artwork_data_url) {
+    $("media-cover").src = state.artwork_data_url;
+    $("media-cover").classList.add("visible");
+    $("media-cover-fallback").hidden = true;
+  } else {
+    $("media-cover").removeAttribute("src");
+    $("media-cover").classList.remove("visible");
+    $("media-cover-fallback").hidden = false;
+  }
+
+  const duration = Math.max(0, Number(state?.duration_ms) || 0);
+  const position = Math.max(0, Number(state?.position_ms) || 0);
+  $("media-duration").textContent = formatTime(duration);
+  $("media-current-time").textContent = formatTime(position);
+  if (!seekPending) {
+    $("media-seek").value = duration > 0 ? Math.round(position / duration * 1000) : 0;
+  }
+  $("media-seek").disabled = !available || duration <= 0 || state?.can_seek === false;
   setMediaControlsEnabled(available);
+
+  const key = [state?.title,state?.artist,state?.app].join("|");
+  if (available && key && key !== lyricsTrackKey) {
+    lyricsTrackKey = key;
+    void loadLyrics(state);
+  } else if (!available) {
+    lyricsTrackKey = "";
+    lyricsEntries = [];
+    $("lyrics-status").textContent = "Нет трека";
+    $("lyrics-content").innerHTML = '<div class="lyrics-placeholder">Запусти музыку — Aero попробует найти текст песни</div>';
+  }
+}
+
+function parseLrc(value) {
+  const result = [];
+  for (const raw of String(value || "").split(/\r?\n/)) {
+    const match = raw.match(/^\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]\s*(.*)$/);
+    if (!match) continue;
+    const fraction = (match[3] || "0").padEnd(3,"0").slice(0,3);
+    const time = (Number(match[1]) * 60 + Number(match[2])) * 1000 + Number(fraction);
+    result.push({ time, text: match[4] || "♪" });
+  }
+  return result.sort((a,b) => a.time - b.time);
+}
+
+function lyricsCacheRead() {
+  try { return JSON.parse(localStorage.getItem("aero.lyrics.v1") || "{}"); } catch { return {}; }
+}
+function lyricsCacheWrite(cache) {
+  try { localStorage.setItem("aero.lyrics.v1", JSON.stringify(cache)); } catch (error) { console.warn("Не удалось сохранить кэш текстов:", error); }
+}
+
+async function loadLyrics(track) {
+  const title = String(track?.title || "").trim();
+  const artist = String(track?.artist || "").trim();
+  if (!title || !artist) return;
+  const cacheKey = [title,artist,Math.round((Number(track.duration_ms)||0)/1000)].join("::").toLowerCase();
+  $("lyrics-status").textContent = "Поиск в LRCLIB…";
+  $("lyrics-content").innerHTML = '<div class="lyrics-placeholder">Ищем синхронизированный текст…</div>';
+  const cache = lyricsCacheRead();
+  if (cache[cacheKey]) {
+    applyLyrics(cache[cacheKey]);
+    $("lyrics-status").textContent = "Локальный кэш";
+    return;
+  }
+  try {
+    const params = new URLSearchParams({track_name:title,artist_name:artist});
+    const duration = Math.round((Number(track.duration_ms)||0)/1000);
+    if (duration > 0) params.set("duration",String(duration));
+    const response = await fetch(`https://lrclib.net/api/get?${params.toString()}`, {
+      headers: {"Lrclib-Client":"Aero/0.1.0 (desktop music widget)"}
+    });
+    if (!response.ok) {
+      if (response.status === 404) throw new Error("Текст не найден");
+      throw new Error(`LRCLIB: HTTP ${response.status}`);
+    }
+    const data = await response.json();
+    if (lyricsTrackKey !== [track.title,track.artist,track.app].join("|")) return;
+    const payload = {syncedLyrics:data.syncedLyrics || "",plainLyrics:data.plainLyrics || ""};
+    cache[cacheKey] = payload;
+    lyricsCacheWrite(cache);
+    applyLyrics(payload);
+    $("lyrics-status").textContent = payload.syncedLyrics ? "LRCLIB · синхронизировано" : "LRCLIB · без синхронизации";
+  } catch (error) {
+    if (lyricsTrackKey !== [track.title,track.artist,track.app].join("|")) return;
+    $("lyrics-status").textContent = "Недоступно";
+    $("lyrics-content").innerHTML = `<div class="lyrics-placeholder">${error.message === "Текст не найден" ? "Для этого трека текст пока не найден" : "Не удалось получить текст. Проверь подключение к интернету."}</div>`;
+  }
+}
+
+function applyLyrics(payload) {
+  lyricsEntries = parseLrc(payload?.syncedLyrics);
+  lastLyricsIndex = -1;
+  if (lyricsEntries.length) {
+    $("lyrics-content").innerHTML = lyricsEntries.map((line,index) =>
+      `<div class="lyrics-line" data-index="${index}">${escapeHtml(line.text)}</div>`
+    ).join("");
+  } else if (payload?.plainLyrics) {
+    $("lyrics-content").innerHTML = String(payload.plainLyrics).split(/\r?\n/)
+      .map((line) => `<div class="lyrics-line">${escapeHtml(line)}</div>`).join("");
+  } else {
+    $("lyrics-content").innerHTML = '<div class="lyrics-placeholder">Инструментальная композиция или текст не найден</div>';
+  }
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[char]);
+}
+
+function updateLyricsHighlight() {
+  if (!lyricsEntries.length || !currentMedia) return;
+  const position = Number(currentMedia.position_ms) || 0;
+  let index = -1;
+  for (let i=0;i<lyricsEntries.length;i++) {
+    if (lyricsEntries[i].time <= position) index = i;
+    else break;
+  }
+  if (index === lastLyricsIndex) return;
+  lastLyricsIndex = index;
+  document.querySelectorAll(".lyrics-line.active").forEach((node) => node.classList.remove("active"));
+  const active = index >= 0 ? document.querySelector(`.lyrics-line[data-index="${index}"]`) : null;
+  if (active) {
+    active.classList.add("active");
+    active.scrollIntoView({block:"center",behavior:"smooth"});
+  }
 }
 
 async function refreshMedia() {
@@ -267,40 +401,51 @@ async function refreshMedia() {
     const state = await callTauri("get_media_state");
     renderMedia(state);
   } catch (error) {
-    $("media-title").textContent = "Плеер недоступен";
-    $("media-artist").textContent = "Не удалось получить медиасессию";
+    $("media-title").textContent = "Медиасессия недоступна";
+    $("media-artist").textContent = "Не удалось получить состояние плеера";
     $("media-app").textContent = "";
     setMediaControlsEnabled(false);
     console.warn("Не удалось получить состояние плеера:", error);
-  } finally {
-    mediaBusy = false;
-  }
+  } finally { mediaBusy = false; }
 }
 
-async function runMediaCommand(command) {
-  try {
-    await callTauri(command);
-    window.setTimeout(refreshMedia, 350);
-  } catch (error) {
-    console.warn("Команда музыкального плеера не выполнена:", error);
-    window.setTimeout(refreshMedia, 350);
-  }
+async function runMediaCommand(command, args) {
+  try { await callTauri(command,args); }
+  catch (error) { console.warn("Команда плеера не выполнена:",error); }
+  window.setTimeout(refreshMedia,250);
 }
 
 function startMediaPolling() {
   window.clearInterval(mediaPoll);
   void refreshMedia();
-  mediaPoll = window.setInterval(refreshMedia, 3000);
+  mediaPoll = window.setInterval(async () => {
+    if (seekPending) return;
+    await refreshMedia();
+    updateLyricsHighlight();
+  },1000);
 }
+function stopMediaPolling() { window.clearInterval(mediaPoll); mediaPoll = null; }
 
-function stopMediaPolling() {
-  window.clearInterval(mediaPoll);
-  mediaPoll = null;
+async function seekMedia(value) {
+  if (!currentMedia?.duration_ms) return;
+  seekPending = true;
+  const position = Math.round(Number(value) / 1000 * currentMedia.duration_ms);
+  $("media-current-time").textContent = formatTime(position);
+  try { await callTauri("media_seek",{positionMs:position}); }
+  catch (error) { console.warn("Перемотка недоступна:",error); }
+  window.setTimeout(() => { seekPending = false; void refreshMedia(); },350);
 }
 
 $("media-prev").addEventListener("click", () => runMediaCommand("media_previous"));
 $("media-toggle").addEventListener("click", () => runMediaCommand("media_toggle_play_pause"));
+$("media-toggle-large").addEventListener("click", () => runMediaCommand("media_toggle_play_pause"));
 $("media-next").addEventListener("click", () => runMediaCommand("media_next"));
+$("media-seek").addEventListener("change", (event) => seekMedia(event.currentTarget.value));
+
+/* Per-app volume is intentionally kept disabled until the SMTC session can be
+   mapped to the matching Core Audio session; never fall back to master volume. */
+$("media-volume").disabled = true;
+$("media-volume-value").textContent = "—";
 
 /* ---------- Запуск ---------- */
 drawPanda(false);
