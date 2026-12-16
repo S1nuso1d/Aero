@@ -256,3 +256,24 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   #screen-home .tools-card{flex-basis:104px;height:104px}
   #screen-home .bottom-bar{flex-basis:46px;height:46px}
 }
+
+
+/* ---------- Date, screen transitions and interactive music card ---------- */
+.topbar-heading{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0}
+.topbar-heading .topbar-title{line-height:1.15}
+.topbar-date{font-size:9px;line-height:1.2;font-weight:500;letter-spacing:.015em;color:var(--muted);text-transform:capitalize;white-space:nowrap}
+#screen-home.active{box-sizing:border-box;padding:14px;min-height:0}
+.music-widget{cursor:pointer;outline:none}
+.music-widget:focus-visible{box-shadow:0 0 0 2px rgba(255,255,255,.72),0 12px 30px rgba(0,0,0,.24)}
+.music-widget:active{transform:scale(.992)}
+.screen.active.screen-enter{animation:screen-enter .34s cubic-bezier(.2,.82,.22,1) both}
+@keyframes screen-enter{
+  from{opacity:0;transform:translateY(9px) scale(.988);filter:blur(2px)}
+  to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}
+}
+.lyrics-heading{justify-content:space-between}
+.lyrics-heading button{display:none!important}
+@media(prefers-reduced-motion:reduce){
+  .screen.active.screen-enter{animation:none}
+  .music-widget:active{transform:none}
+}
