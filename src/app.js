@@ -1,7 +1,7 @@
 const invoke = window.__TAURI__?.core?.invoke;
 const $ = (id) => document.getElementById(id);
 const island = $("island");
-const SIZE = { closed: [760, 520], open: [760, 520] };
+const SIZE = { closed: [760, 520], open: [760, 520], music: [760, 320] };
 
 function callTauri(command, args) {
   if (typeof invoke !== "function") {
@@ -169,6 +169,7 @@ function showScreen(name) {
   document.querySelectorAll(".nav-button").forEach((button) => button.classList.toggle("active", button.dataset.screen === valid));
   const titles = { home: "Главная", music: "Музыка", tools: "Инструменты", settings: "Настройки" };
   $("screen-title").textContent = titles[valid];
+  void resizeWindow(valid === "music" ? SIZE.music : SIZE.open);
   if (valid === "music") { startMediaPolling(); requestAnimationFrame(() => updateLyricsHighlight()); }
 }
 document.querySelectorAll("[data-screen]").forEach((button) => button.addEventListener("click", () => showScreen(button.dataset.screen)));
@@ -710,7 +711,7 @@ let lyricsCollapsed = false;
 try { lyricsCollapsed = localStorage.getItem("aero.media.lyricsCollapsed") === "true"; } catch {}
 setLyricsCollapsed(lyricsCollapsed);
 $("lyrics-toggle").addEventListener("click", () => {
-  lyricsCollapsed = !$("media-card").classList.contains("lyrics-collapsed");
+  lyricsCollapsed = !lyricsCollapsed;
   setLyricsCollapsed(lyricsCollapsed);
   try { localStorage.setItem("aero.media.lyricsCollapsed", String(lyricsCollapsed)); } catch {}
 });
