@@ -22,6 +22,22 @@
         "shadow": false,
         "focus": false,
         "visible": false
+      },
+      {
+        "label": "stage",
+        "title": "Aero Stage",
+        "url": "stage.html",
+        "width": 800,
+        "height": 600,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": false,
+        "focus": false,
+        "focusable": false,
+        "visible": false
       }
     ],
     "security": {
