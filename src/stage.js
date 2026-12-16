@@ -23,7 +23,9 @@
     for (const c of [snowC, fxC]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const n = Math.round((W * H) / (1920 * 1080) * 95 * (DENS[cfg.density] || 1));
+    const n = cfg.festive && cfg.snowDesktop
+      ? Math.min(260, Math.round((W * H) / (1920 * 1080) * 95 * (DENS[cfg.density] || 1)))
+      : 0;
     flakes = Array.from({ length: n }, () => {
       const z = 0.35 + Math.random() * 0.65;
       return { x: Math.random() * W, y: Math.random() * H, z, s: 3 + z * 7, vy: 0.8 + z * 1.9, a: 0.3 + z * 0.65, ph: Math.random() * 6.28 };
@@ -49,6 +51,7 @@
   function startFireworks(sec) {
     if (!cfg.festive || !cfg.fireworks) return;
     fxC.style.display = "block";
+    fxStep.finale = false;
     fxActive = true; fxUntil = performance.now() + sec * 1000; nextLaunch = 0;
     ensureLoop();
   }
@@ -117,9 +120,10 @@
 
   window.addEventListener("resize", () => { resize(); ensureLoop(); });
   window.addEventListener("storage", () => {
-    const old = cfg.density;
+    const oldDensity = cfg.density;
+    const oldSnow = cfg.snowDesktop;
     cfg = read();
-    if (old !== cfg.density) resize();
+    if (oldDensity !== cfg.density || oldSnow !== cfg.snowDesktop) resize();
     if (!cfg.festive || !cfg.fireworks) {
       fxActive = false; rockets = []; parts = []; fxC.style.display = "none";
     }
