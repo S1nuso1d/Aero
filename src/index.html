@@ -10,7 +10,13 @@
   <main id="island" aria-label="Информационный остров Aero">
     <div class="bar">
       <div class="bar-side bar-left">
-      <div id="time" class="time">--:--</div>
+      <div id="panda" class="panda" role="img" aria-label="Панда">
+        <svg viewBox="0 0 12 10" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
+          <g fill="#23232c"><path d="M0 0h3v2H0zM9 0h3v2H9zM2 2h2v2H2zM8 2h2v2H8z"/></g>
+          <path fill="#f4f4f7" d="M2 2h8v1h1v5H9v1H3V8H1V3h1z"/>
+          <path fill="#23232c" d="M3 4h2v2H3zM7 4h2v2H7zM5 7h2v1H5z"/>
+        </svg>
+      </div>
       <div id="compact-media" class="compact-media" hidden aria-label="Текущий трек">
         <span class="compact-cover-wrap">
           <img id="compact-cover" class="compact-cover" alt="" draggable="false">
@@ -21,13 +27,7 @@
         <div id="compact-equalizer" class="compact-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       </div>
       </div>
-      <div id="panda" class="panda" role="img" aria-label="Панда">
-        <svg viewBox="0 0 12 10" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
-          <g fill="#23232c"><path d="M0 0h3v2H0zM9 0h3v2H9zM2 2h2v2H2zM8 2h2v2H8z"/></g>
-          <path fill="#f4f4f7" d="M2 2h8v1h1v5H9v1H3V8H1V3h1z"/>
-          <path fill="#23232c" d="M3 4h2v2H3zM7 4h2v2H7zM5 7h2v1H5z"/>
-        </svg>
-      </div>
+      <div id="time" class="time bar-center">--:--</div>
       <div class="bar-side bar-right">
       <div class="weather"><span id="wicon"></span><span id="temp">--°</span></div>
       </div>
