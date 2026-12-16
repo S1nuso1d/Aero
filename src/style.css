@@ -277,3 +277,76 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   .screen.active.screen-enter{animation:none}
   .music-widget:active{transform:none}
 }
+
+
+/* ---------- Music lyrics visibility toggle ---------- */
+.media-player-card{isolation:isolate}
+.media-lyrics-toggle{
+  position:absolute;
+  z-index:3;
+  top:10px;
+  right:11px;
+  width:31px;
+  height:31px;
+  display:grid;
+  place-items:center;
+  border:1px solid rgba(255,255,255,.13);
+  border-radius:10px;
+  background:rgba(17,22,43,.22);
+  color:rgba(255,255,255,.72);
+  backdrop-filter:blur(8px);
+  transition:background .22s ease,color .22s ease,border-color .22s ease,transform .22s ease,box-shadow .22s ease;
+}
+.media-lyrics-toggle svg{
+  width:18px;
+  height:18px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.65;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.media-lyrics-toggle:hover{
+  background:rgba(255,255,255,.17);
+  color:#fff;
+  border-color:rgba(255,255,255,.25);
+  transform:translateY(-1px);
+}
+.media-lyrics-toggle.is-active{
+  color:#fff;
+  background:rgba(255,255,255,.19);
+  border-color:rgba(255,255,255,.25);
+  box-shadow:0 3px 12px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.12);
+}
+.media-equalizer{right:53px!important}
+.music-layout{
+  grid-template-columns:minmax(0,1.2fr) minmax(0,.98fr);
+  transition:grid-template-columns .38s cubic-bezier(.2,.82,.22,1),gap .38s cubic-bezier(.2,.82,.22,1);
+}
+.music-layout .lyrics-card{
+  min-width:0;
+  opacity:1;
+  transform:translateX(0);
+  transition:opacity .2s ease,transform .38s cubic-bezier(.2,.82,.22,1),padding .38s ease,border-width .38s ease,visibility 0s;
+}
+.music-layout.lyrics-hidden{
+  grid-template-columns:minmax(0,1fr) minmax(0,0fr);
+  gap:0;
+}
+.music-layout.lyrics-hidden .lyrics-card{
+  opacity:0;
+  visibility:hidden;
+  transform:translateX(14px);
+  padding-left:0;
+  padding-right:0;
+  border-left-width:0;
+  border-right-width:0;
+  pointer-events:none;
+  transition:opacity .18s ease,transform .38s cubic-bezier(.2,.82,.22,1),padding .38s ease,border-width .38s ease,visibility 0s linear .38s;
+}
+.music-layout.lyrics-hidden .music-player-card{
+  width:100%;
+}
+@media(prefers-reduced-motion:reduce){
+  .music-layout,.music-layout .lyrics-card,.media-lyrics-toggle{transition:none!important}
+}
