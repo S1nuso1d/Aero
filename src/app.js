@@ -1,114 +1,216 @@
-const { invoke } = window.__TAURI__.core;
+const invoke = window.__TAURI__?.core?.invoke;
 const $ = (id) => document.getElementById(id);
 const island = $("island");
 const SIZE = { closed: [340, 64], open: [440, 188] };
 
-/* ---------- Панда (пиксель-арт) ---------- */
+function callTauri(command, args) {
+  if (typeof invoke !== "function") {
+    return Promise.reject(new Error("Tauri API недоступен"));
+  }
+  return invoke(command, args);
+}
+
+/* ---------- Панда и моргание ---------- */
 const PANDA = [
   "KK........KK", "KKK......KKK", ".WWWWWWWWWW.", "WWWWWWWWWWWW",
   "WWKKWWWWKKWW", "WWKKWWWWKKWW", "WWWWWKKWWWWW", "WWWWWWWWWWWW",
   ".WWWWWWWWWW.", "..WWWWWWWW..",
 ];
 const COLORS = { K: "#23232c", W: "#f4f4f7" };
-function drawPanda(blink) {
-  let r = "";
-  PANDA.forEach((row, y) => [...row].forEach((c, x) => {
-    if (c === ".") return;
-    if (blink && y === 5 && c === "K") c = "W";
-    r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${COLORS[c]}"/>`;
-  }));
-  $("panda").innerHTML = `<svg viewBox="0 0 12 10">${r}</svg>`;
+
+function drawPanda(blink = false) {
+  const panda = $("panda");
+  if (!panda) return;
+
+  let pixels = "";
+  PANDA.forEach((row, y) => {
+    [...row].forEach((pixel, x) => {
+      if (pixel === ".") return;
+      const color = blink && y === 5 && pixel === "K" ? "W" : pixel;
+      pixels += `<rect x="${x}" y="${y}" width="1" height="1" fill="${COLORS[color]}"/>`;
+    });
+  });
+  panda.innerHTML = `<svg viewBox="0 0 12 10" role="img" aria-label="Панда" focusable="false">${pixels}</svg>`;
 }
+
 function blinkLoop() {
-  setTimeout(() => { drawPanda(true); setTimeout(() => { drawPanda(false); blinkLoop(); }, 140); }, 3500 + Math.random() * 4000);
+  window.setTimeout(() => {
+    drawPanda(true);
+    window.setTimeout(() => {
+      drawPanda(false);
+      blinkLoop();
+    }, 140);
+  }, 3500 + Math.random() * 4000);
 }
 
-/* ---------- Время (обновление раз в минуту) ---------- */
+/* ---------- Время ---------- */
 function tick() {
-  const d = new Date();
-  $("time").textContent = d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
-  $("bigdate").textContent = d.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" });
-  setTimeout(tick, (60 - d.getSeconds()) * 1000 - d.getMilliseconds() + 50);
+  const date = new Date();
+  $("time").textContent = date.toLocaleTimeString("ru-RU", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  $("bigdate").textContent = date.toLocaleDateString("ru-RU", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  window.setTimeout(tick, (60 - date.getSeconds()) * 1000 - date.getMilliseconds() + 50);
 }
 
-/* ---------- Погода (Open-Meteo, раз в 20 минут) ---------- */
+/* ---------- Погода Open-Meteo ---------- */
 const ICONS = {
   sun: '<svg viewBox="0 0 24 24" fill="none" stroke="#ffc83d" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4" fill="#ffc83d"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   cloud: '<svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 9.5a4.25 4.25 0 0 1 0 8.5Z" fill="#c9cad6"/></svg>',
   rain: '<svg viewBox="0 0 24 24"><path d="M7 15a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 6.5a4.25 4.25 0 0 1 0 8.5Z" fill="#c9cad6"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3" stroke="#6aa8ff" stroke-width="2" stroke-linecap="round"/></svg>',
   snow: '<svg viewBox="0 0 24 24"><path d="M7 15a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 6.5a4.25 4.25 0 0 1 0 8.5Z" fill="#c9cad6"/><g fill="#fff"><circle cx="8" cy="19" r="1.4"/><circle cx="12" cy="21" r="1.4"/><circle cx="16" cy="19" r="1.4"/></g></svg>',
 };
+
 function describe(code) {
   if (code === 0) return ["sun", "Ясно"];
   if (code <= 2) return ["sun", "Малооблачно"];
   if (code === 3) return ["cloud", "Пасмурно"];
   if (code === 45 || code === 48) return ["cloud", "Туман"];
-  if (code >= 51 && code <= 67 || code >= 80 && code <= 82) return ["rain", "Дождь"];
-  if (code >= 71 && code <= 77 || code === 85 || code === 86) return ["snow", "Снег"];
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return ["rain", "Дождь"];
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return ["snow", "Снег"];
   if (code >= 95) return ["rain", "Гроза"];
   return ["cloud", "Облачно"];
 }
+
 async function location() {
-  try { const c = JSON.parse(localStorage.getItem("loc")); if (c) return c; } catch {}
-  let loc = { lat: 51.66, lon: 39.2, city: "Воронеж" };
   try {
-    const r = await (await fetch("https://ipwho.is/?lang=ru")).json();
-    if (r.success) loc = { lat: r.latitude, lon: r.longitude, city: r.city };
+    const cached = JSON.parse(localStorage.getItem("loc"));
+    if (cached && Number.isFinite(cached.lat) && Number.isFinite(cached.lon)) return cached;
   } catch {}
-  try { localStorage.setItem("loc", JSON.stringify(loc)); } catch {}
-  return loc;
+
+  let result = { lat: 51.66, lon: 39.2, city: "Воронеж" };
+  try {
+    const response = await fetch("https://ipwho.is/?lang=ru");
+    if (!response.ok) throw new Error(`Геолокация: HTTP ${response.status}`);
+    const data = await response.json();
+    if (data.success && Number.isFinite(data.latitude) && Number.isFinite(data.longitude)) {
+      result = { lat: data.latitude, lon: data.longitude, city: data.city || "Ваш город" };
+    }
+  } catch (error) {
+    console.warn("Не удалось определить местоположение:", error);
+  }
+
+  try { localStorage.setItem("loc", JSON.stringify(result)); } catch {}
+  return result;
 }
+
 async function weather() {
   try {
     const { lat, lon, city } = await location();
-    const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code&timezone=auto`;
-    const c = (await (await fetch(u)).json()).current;
-    const [icon, text] = describe(c.weather_code);
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code&timezone=auto`;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Погода: HTTP ${response.status}`);
+    const current = (await response.json()).current;
+    if (!current) throw new Error("Сервис не вернул текущую погоду");
+
+    const [icon, description] = describe(current.weather_code);
     $("wicon").innerHTML = ICONS[icon];
-    $("temp").textContent = `${Math.round(c.temperature_2m)}°`;
-    $("wdesc").textContent = `${text}, ощущается как ${Math.round(c.apparent_temperature)}°`;
+    $("temp").textContent = `${Math.round(current.temperature_2m)}°`;
+    $("wdesc").textContent = `${description}, ощущается как ${Math.round(current.apparent_temperature)}°`;
     $("city").textContent = city;
-  } catch { $("wdesc").textContent = "Нет связи с погодой"; }
+  } catch (error) {
+    $("wdesc").textContent = "Нет связи с погодой";
+    console.warn("Не удалось обновить погоду:", error);
+  }
 }
 
 /* ---------- Раскрытие острова ---------- */
-let open = false, closeTimer = null, resizeTimer = null;
-async function expand() {
-  clearTimeout(closeTimer); clearTimeout(resizeTimer);
-  if (open) return;
-  open = true;
-  await invoke("resize_island", { w: SIZE.open[0], h: SIZE.open[1] });
+let expanded = false;
+let closeTimer = null;
+let resizeTimer = null;
+let resizeRequest = 0;
+
+async function resizeWindow(size) {
+  const request = ++resizeRequest;
+  try {
+    await callTauri("resize_island", { w: size[0], h: size[1] });
+  } catch (error) {
+    console.error("Не удалось изменить размер острова:", error);
+  }
+  return request === resizeRequest;
+}
+
+function expand() {
+  window.clearTimeout(closeTimer);
+  window.clearTimeout(resizeTimer);
+  if (expanded) return;
+
+  expanded = true;
   island.classList.add("open");
+  void resizeWindow(SIZE.open);
 }
+
 function collapse() {
-  clearTimeout(closeTimer);
-  closeTimer = setTimeout(() => {
-    open = false;
+  window.clearTimeout(closeTimer);
+  closeTimer = window.setTimeout(() => {
+    expanded = false;
     island.classList.remove("open");
-    resizeTimer = setTimeout(() => { if (!open) invoke("resize_island", { w: SIZE.closed[0], h: SIZE.closed[1] }); }, 420);
-  }, 250);
-}
-document.addEventListener("mouseenter", expand);
-document.addEventListener("mouseleave", collapse);
-island.addEventListener("mouseenter", expand);
 
-/* ---------- Цвет акцента, автозапуск, выход ---------- */
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => {
+      if (!expanded) void resizeWindow(SIZE.closed);
+    }, 400);
+  }, 220);
+}
+
+island.addEventListener("pointerenter", expand);
+island.addEventListener("pointerleave", collapse);
+
+/* ---------- Цвет акцента, автозапуск и выход ---------- */
 const SWATCHES = ["#ffc83d", "#6aa8ff", "#b784ff", "#47d18c", "#ff6b8b", "#ff8a3d"];
-function setAccent(c) {
-  document.documentElement.style.setProperty("--accent", c);
-  try { localStorage.setItem("accent", c); } catch {}
-  document.querySelectorAll("#swatches button").forEach((b) => b.classList.toggle("on", b.dataset.c === c));
+
+function setAccent(color) {
+  document.documentElement.style.setProperty("--accent", color);
+  try { localStorage.setItem("accent", color); } catch {}
+  document.querySelectorAll("#swatches button").forEach((button) => {
+    button.classList.toggle("on", button.dataset.c === color);
+  });
 }
-SWATCHES.forEach((c) => {
-  const b = document.createElement("button");
-  b.type = "button"; b.dataset.c = c; b.style.setProperty("--c", c); b.title = c;
-  b.addEventListener("click", () => setAccent(c));
-  $("swatches").appendChild(b);
+
+SWATCHES.forEach((color) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.dataset.c = color;
+  button.style.setProperty("--c", color);
+  button.title = color;
+  button.setAttribute("aria-label", `Цвет акцента ${color}`);
+  button.addEventListener("click", () => setAccent(color));
+  $("swatches").appendChild(button);
 });
-setAccent(localStorage.getItem("accent") || SWATCHES[0]);
 
-invoke("get_autostart").then((v) => ($("auto").checked = v)).catch(() => {});
-$("auto").addEventListener("change", (e) => invoke("set_autostart", { enabled: e.target.checked }).catch(() => (e.target.checked = !e.target.checked)));
-$("quit").addEventListener("click", () => invoke("quit_app"));
+let savedAccent = SWATCHES[0];
+try { savedAccent = localStorage.getItem("accent") || SWATCHES[0]; } catch {}
+setAccent(SWATCHES.includes(savedAccent) ? savedAccent : SWATCHES[0]);
 
-drawPanda(false); blinkLoop(); tick(); weather(); setInterval(weather, 20 * 60 * 1000);
+callTauri("get_autostart")
+  .then((enabled) => { $("auto").checked = Boolean(enabled); })
+  .catch((error) => console.warn("Не удалось проверить автозапуск:", error));
+
+$("auto").addEventListener("change", async (event) => {
+  const checkbox = event.currentTarget;
+  checkbox.disabled = true;
+  try {
+    await callTauri("set_autostart", { enabled: checkbox.checked });
+  } catch (error) {
+    checkbox.checked = !checkbox.checked;
+    console.error("Не удалось изменить автозапуск:", error);
+  } finally {
+    checkbox.disabled = false;
+  }
+});
+
+$("quit").addEventListener("click", () => {
+  callTauri("quit_app").catch((error) => console.error("Не удалось закрыть приложение:", error));
+});
+
+/* ---------- Запуск ---------- */
+drawPanda(false);
+blinkLoop();
+tick();
+weather();
+window.setInterval(weather, 20 * 60 * 1000);
