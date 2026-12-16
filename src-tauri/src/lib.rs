@@ -576,6 +576,95 @@ mod system_power {
 }
 
 #[cfg(target_os = "windows")]
+mod system_audio {
+    use windows::Win32::Media::Audio::{
+        eMultimedia, eRender, Endpoints::IAudioEndpointVolume, IMMDeviceEnumerator,
+        MMDeviceEnumerator,
+    };
+    use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED};
+
+    fn endpoint_volume() -> Result<IAudioEndpointVolume, String> {
+        unsafe {
+            CoInitializeEx(None, COINIT_MULTITHREADED)
+                .map_err(|error| format!("Не удалось инициализировать Windows Audio: {error}"))?;
+            let result = (|| {
+                let enumerator: IMMDeviceEnumerator = CoCreateInstance(
+                    &MMDeviceEnumerator,
+                    None,
+                    CLSCTX_ALL,
+                ).map_err(|error| error.to_string())?;
+                let device = enumerator
+                    .GetDefaultAudioEndpoint(eRender, eMultimedia)
+                    .map_err(|error| error.to_string())?;
+                device
+                    .Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None)
+                    .map_err(|error| error.to_string())
+            })();
+            CoUninitialize();
+            result
+        }
+    }
+
+    pub fn get_volume() -> Result<f32, String> {
+        let endpoint = endpoint_volume()?;
+        unsafe { endpoint.GetMasterVolumeLevelScalar().map_err(|error| error.to_string()) }
+    }
+
+    pub fn set_volume(volume: f32) -> Result<(), String> {
+        if !volume.is_finite() {
+            return Err("Громкость должна быть числом от 0 до 1".into());
+        }
+        let normalized = volume.clamp(0.0, 1.0);
+        let endpoint = endpoint_volume()?;
+        unsafe {
+            endpoint
+                .SetMasterVolumeLevelScalar(normalized, std::ptr::null())
+                .map_err(|error| error.to_string())
+        }
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+mod system_audio {
+    pub fn get_volume() -> Result<f32, String> {
+        Err("Системная громкость доступна только в Windows".into())
+    }
+    pub fn set_volume(_volume: f32) -> Result<(), String> {
+        Err("Системная громкость доступна только в Windows".into())
+    }
+}
+
+#[tauri::command]
+fn get_system_volume() -> Result<f32, String> {
+    std::thread::spawn(system_audio::get_volume)
+        .join()
+        .map_err(|_| "Поток чтения системной громкости завершился аварийно".to_string())?
+}
+
+#[tauri::command]
+fn set_system_volume(volume: f32) -> Result<(), String> {
+    std::thread::spawn(move || system_audio::set_volume(volume))
+        .join()
+        .map_err(|_| "Поток изменения системной громкости завершился аварийно".to_string())?
+}
+
+#[tauri::command]
+fn open_sound_settings() -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("explorer.exe")
+            .arg("ms-settings:sound")
+            .spawn()
+            .map_err(|error| error.to_string())?;
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Err("Настройки звука Windows доступны только в Windows".into())
+    }
+}
+
+#[cfg(target_os = "windows")]
 mod fullscreen {
     use std::sync::{
         atomic::{AtomicBool, Ordering},
@@ -898,6 +987,9 @@ pub fn run() {
             resize_island,
             set_island_visible,
             get_fullscreen_state,
+            get_system_volume,
+            set_system_volume,
+            open_sound_settings,
             get_autostart,
             set_autostart,
             get_media_state,
