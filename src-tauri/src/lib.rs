@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::Serialize;\nuse base64::engine::general_purpose::STANDARD as BASE64;\nuse base64::Engine as _;
 use tauri::{AppHandle, LogicalSize, Manager, PhysicalPosition, WebviewWindow};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 
@@ -155,15 +155,23 @@ mod media {
                 .map(|value| value.Duration)
                 .unwrap_or(end);
 
+            let title = properties.Title().map(|value| value.to_string()).unwrap_or_default();
+            let artist = properties.Artist().map(|value| value.to_string()).unwrap_or_default();
+            let album = properties.AlbumTitle().map(|value| value.to_string()).unwrap_or_default();
+            let app = session.SourceAppUserModelId().map(|value| value.to_string()).unwrap_or_default();
+            let cache_key = format!("{title}|{artist}|{album}|{app}");
+            let artwork = artwork_data_url(&properties, &cache_key);
+
             Ok(MediaState {
                 available: true,
-                title: properties.Title().map(|value| value.to_string()).unwrap_or_default(),
-                artist: properties.Artist().map(|value| value.to_string()).unwrap_or_default(),
-                app: session.SourceAppUserModelId().map(|value| value.to_string()).unwrap_or_default(),
+                title,
+                artist,
+                app,
                 playing: status == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing,
                 duration_ms: ((end - start).max(0)) / 10_000,
                 position_ms: ((position - start).max(0)) / 10_000,
                 can_seek: max_seek > min_seek,
+                artwork_data_url: artwork,
             })
         }) {
             Ok(state) => Ok(state),
