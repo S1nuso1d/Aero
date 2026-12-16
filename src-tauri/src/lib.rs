@@ -1,6 +1,4 @@
 use serde::Serialize;
-use base64::engine::general_purpose::STANDARD as BASE64;
-use base64::Engine as _;
 use tauri::{AppHandle, LogicalSize, Manager, PhysicalPosition, WebviewWindow};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 
