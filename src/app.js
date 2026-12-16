@@ -872,6 +872,65 @@ $("media-volume").disabled = true;
 $("media-volume-value").textContent = "—";
 
 
+/* ---------- Системная громкость Windows ---------- */
+let systemVolumeDragging = false;
+let systemVolumeTimer = null;
+
+function renderSystemVolume(value) {
+  const slider = $("system-volume");
+  const label = $("system-volume-value");
+  if (!slider || !label || !Number.isFinite(Number(value))) return;
+  const normalized = Math.max(0, Math.min(100, Math.round(Number(value))));
+  slider.value = String(normalized);
+  slider.style.setProperty("--volume-progress", `${normalized}%`);
+  label.textContent = `${normalized}%`;
+}
+
+async function refreshSystemVolume() {
+  try {
+    const value = await callTauri("get_system_volume");
+    renderSystemVolume(Number(value) * 100);
+    $("system-volume").disabled = false;
+  } catch (error) {
+    $("system-volume").disabled = true;
+    $("system-volume-value").textContent = "—";
+    console.warn("Системная громкость Windows недоступна:", error);
+  }
+}
+
+async function applySystemVolume(value) {
+  try {
+    await callTauri("set_system_volume", { volume: Math.max(0, Math.min(1, Number(value) / 100)) });
+  } catch (error) {
+    console.warn("Не удалось изменить системную громкость:", error);
+    $("system-volume-value").textContent = "Ошибка";
+  }
+}
+
+$("system-volume").addEventListener("input", (event) => {
+  systemVolumeDragging = true;
+  const value = Number(event.currentTarget.value);
+  renderSystemVolume(value);
+  window.clearTimeout(systemVolumeTimer);
+  systemVolumeTimer = window.setTimeout(() => { void applySystemVolume(value); }, 70);
+});
+
+$("system-volume").addEventListener("change", (event) => {
+  systemVolumeDragging = false;
+  window.clearTimeout(systemVolumeTimer);
+  void applySystemVolume(Number(event.currentTarget.value));
+});
+
+$("system-volume").addEventListener("blur", () => { systemVolumeDragging = false; });
+$("device-select").addEventListener("click", async () => {
+  try {
+    await callTauri("open_sound_settings");
+  } catch (error) {
+    console.warn("Не удалось открыть настройки звука Windows:", error);
+  }
+});
+void refreshSystemVolume();
+
 /* ---------- Запуск ---------- */
 drawPanda(false);
 blinkLoop();
