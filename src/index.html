@@ -17,7 +17,12 @@
         </svg>
       </div>
       <div id="compact-media" class="compact-media" hidden aria-label="Текущий трек">
-        <img id="compact-cover" class="compact-cover" alt="" draggable="false">
+        <span class="compact-cover-wrap">
+          <img id="compact-cover" class="compact-cover" alt="" draggable="false">
+          <span id="compact-cover-fallback" class="compact-cover-fallback" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M9 18V5l12-2v13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" stroke="currentColor" stroke-width="1.7"/><circle cx="18" cy="16" r="3" stroke="currentColor" stroke-width="1.7"/></svg>
+          </span>
+        </span>
         <div id="compact-equalizer" class="compact-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       </div>
       <div id="time" class="time">--:--</div>
@@ -35,7 +40,13 @@
       </div>
 
       <section id="media-card" class="media-card" aria-label="Музыкальный плеер">
-        <div class="media-topline"><span class="media-kicker">NOW PLAYING</span><span id="media-app" class="media-app">Ожидание медиасессии</span></div>
+        <div class="media-topline">
+          <span class="media-kicker">NOW PLAYING</span>
+          <span id="media-app" class="media-app">Ожидание медиасессии</span>
+          <button id="media-info-toggle" class="media-disclosure" type="button" aria-label="Свернуть информацию о треке" aria-expanded="true" title="Свернуть информацию о треке">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
         <div class="media-hero">
           <div class="media-cover-wrap">
             <img id="media-cover" class="media-cover" alt="" draggable="false">
@@ -50,9 +61,7 @@
               <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
             </div>
           </div>
-          <div class="media-compact-controls">
-            <button id="media-toggle" class="media-control media-play" type="button" aria-label="Воспроизвести или поставить на паузу" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button>
-          </div>
+          
         </div>
 
         <div class="media-expanded">
@@ -66,14 +75,19 @@
               <button id="media-toggle-large" class="media-control media-play-large" type="button" aria-label="Воспроизвести или поставить на паузу" disabled>▶</button>
               <button id="media-next" class="media-control" type="button" aria-label="Следующий трек" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 6v12l11-6z" fill="currentColor"/></svg></button>
             </div>
-            <div class="media-volume" title="Громкость текущего приложения">
-              <span class="volume-glyph">♫</span>
-              <input id="media-volume" class="media-range volume-range" type="range" min="0" max="100" value="100" aria-label="Громкость приложения" disabled>
-              <span id="media-volume-value">—</span>
+            <div class="media-volume-group">
+              <button id="media-volume-toggle" class="media-disclosure volume-disclosure" type="button" aria-label="Показать регулировку громкости" aria-expanded="false" title="Показать регулировку громкости">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              </button>
+              <div class="media-volume" title="Громкость текущего приложения">
+                <span class="volume-glyph">♫</span>
+                <input id="media-volume" class="media-range volume-range" type="range" min="0" max="100" value="100" aria-label="Громкость приложения" disabled>
+                <span id="media-volume-value">—</span>
+              </div>
             </div>
           </div>
           <div class="lyrics-panel">
-            <div class="lyrics-heading"><span>ТЕКСТ ПЕСНИ</span><span id="lyrics-status">Поиск в LRCLIB</span></div>
+            <div class="lyrics-heading"><span>ТЕКСТ ПЕСНИ</span><span id="lyrics-status">Поиск текста…</span></div>
             <div id="lyrics-content" class="lyrics-content"><div class="lyrics-placeholder">Текст песни появится здесь</div></div>
           </div>
         </div>
