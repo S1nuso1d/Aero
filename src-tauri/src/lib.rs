@@ -601,7 +601,7 @@ pub fn run() {
                 &[&settings_item, &pause_item, &resume_item, &separator, &quit_item],
             )?;
 
-            TrayIconBuilder::new()
+            let mut tray_builder = TrayIconBuilder::new()
                 .menu(&menu)
                 .tooltip("Aero")
                 .on_menu_event(|app, event| match event.id() {
@@ -614,14 +614,23 @@ pub fn run() {
                     }
                     "pause" => {
                         let _ = app.emit("aero-pause-changed", true);
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.hide();
+                        }
                     }
                     "resume" => {
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.show();
+                        }
                         let _ = app.emit("aero-pause-changed", false);
                     }
                     "quit" => app.exit(0),
                     _ => {}
-                })
-                .build(app)?;
+                });
+            if let Some(icon) = app.default_window_icon() {
+                tray_builder = tray_builder.icon(icon.clone());
+            }
+            tray_builder.build(app)?;
 
             if let Some(win) = app.get_webview_window("main") {
                 let _ = center_top(&win, 260.0);
