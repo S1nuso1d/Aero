@@ -95,7 +95,6 @@ mod media {
     impl WinRtGuard {
         fn new() -> Result<Self, String> {
             unsafe { RoInitialize(RO_INIT_MULTITHREADED) }
-                .ok()
                 .map_err(|error| format!("Не удалось инициализировать Windows Runtime: {error}"))?;
             Ok(Self)
         }
@@ -111,20 +110,21 @@ mod media {
         action: impl FnOnce(&GlobalSystemMediaTransportControlsSession) -> Result<T, String>,
     ) -> Result<T, String> {
         let _runtime = WinRtGuard::new()?;
-        let manager = futures::executor::block_on(async {
-            GlobalSystemMediaTransportControlsSessionManager::RequestAsync()?.await
-        })
-        .map_err(|error: windows::core::Error| error.to_string())?;
+        let manager = GlobalSystemMediaTransportControlsSessionManager::RequestAsync()
+            .map_err(|error| error.to_string())?
+            .join()
+            .map_err(|error| error.to_string())?;
         let session = manager.GetCurrentSession().map_err(|error| error.to_string())?;
         action(&session)
     }
 
     pub fn state() -> Result<MediaState, String> {
         match with_current_session(|session| {
-            let properties = futures::executor::block_on(async {
-                session.TryGetMediaPropertiesAsync()?.await
-            })
-            .map_err(|error: windows::core::Error| error.to_string())?;
+            let properties = session
+                .TryGetMediaPropertiesAsync()
+                .map_err(|error| error.to_string())?
+                .join()
+                .map_err(|error| error.to_string())?;
             let playback = session.GetPlaybackInfo().map_err(|error| error.to_string())?;
             let status = playback.PlaybackStatus().map_err(|error| error.to_string())?;
 
@@ -151,7 +151,8 @@ mod media {
             }
             .map_err(|error| error.to_string())?;
 
-            let accepted = futures::executor::block_on(operation)
+            let accepted = operation
+                .join()
                 .map_err(|error| error.to_string())?;
             if accepted {
                 Ok(())
