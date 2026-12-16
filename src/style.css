@@ -30,6 +30,14 @@ button, input { font: inherit; }
 .bar { height:62px; display:flex; align-items:center; justify-content:space-between; padding:0 22px; }
 .time { font-size:20px; font-weight:650; letter-spacing:.02em; font-variant-numeric:tabular-nums; }
 .weather { display:flex; align-items:center; gap:6px; min-width:64px; justify-content:flex-end; font-size:18px; font-weight:600; }
+.compact-media { display:flex; flex:0 0 52px; width:52px; height:36px; align-items:center; gap:7px; overflow:hidden; }
+.compact-media[hidden] { display:none; }
+.compact-cover { width:32px; height:32px; flex:0 0 32px; object-fit:cover; border-radius:9px; background:linear-gradient(145deg,#33384c,#171a26); box-shadow:0 3px 9px rgba(0,0,0,.35); }
+.compact-equalizer { height:18px; display:flex; align-items:center; gap:2px; }
+.compact-equalizer i { display:block; width:2px; height:4px; border-radius:3px; background:var(--accent); opacity:.5; }
+.compact-equalizer.active i { opacity:1; animation:eq .65s ease-in-out infinite alternate; }
+.compact-equalizer i:nth-child(2n) { animation-delay:-.24s; }
+.compact-equalizer i:nth-child(3n) { animation-delay:-.43s; }
 .weather svg { display:block; width:22px; height:22px; }
 .panda { display:flex; flex:0 0 34px; align-items:center; justify-content:center; width:34px; height:30px; }
 .panda svg { display:block; width:34px; height:30px; shape-rendering:crispEdges; }
