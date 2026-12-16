@@ -26,7 +26,7 @@
         <button class="nav-button" aria-label="Приложения" title="Приложения"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></button>
         <button class="nav-button" data-screen="settings" aria-label="Настройки" title="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4L5.3 15a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1L9 7.4h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1-.1 2Z"/></svg></button>
       </nav>
-      <div class="topbar-title" id="screen-title">Главная</div>
+      <div class="topbar-heading"><div class="topbar-title" id="screen-title">Главная</div><span id="bigdate" class="topbar-date"></span></div>
       <div class="topbar-right"><span class="topbar-status" aria-label="Aero запущен"><i></i></span><span id="time" class="time">19:42</span></div>
     </header>
 
@@ -47,7 +47,7 @@
           <div class="volume-strip"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Zm12-1a5 5 0 0 1 0 6"/></svg><div class="fake-track"><i></i></div><span>85%</span><button class="device-select"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/></svg>Наушники <span>⌄</span></button></div>
         </section>
         <div class="home-side">
-          <section class="music-widget">
+          <section class="music-widget" id="music-widget" role="button" tabindex="0" aria-label="Открыть экран музыки">
             <div class="section-label">СЕЙЧАС ИГРАЕТ</div>
             <div class="mini-track">
               <div class="mini-cover-wrap"><img id="home-cover" alt="" hidden><span id="home-cover-fallback"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span></div>
@@ -80,7 +80,7 @@
           <div class="media-volume-row"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/></svg><input id="media-volume" type="range" min="0" max="100" value="100" aria-label="Громкость приложения" disabled><span id="media-volume-value">—</span></div>
           <div class="media-equalizer" id="media-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         </section>
-        <section class="lyrics-card"><div class="lyrics-heading"><span>ТЕКСТ ПЕСНИ</span><span id="lyrics-status">Ожидание трека</span><button id="lyrics-toggle" aria-label="Свернуть текст песни" aria-expanded="true" title="Свернуть текст песни"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button></div><div id="lyrics-content" class="lyrics-content"><div class="lyrics-placeholder">Текст песни появится здесь</div></div></section>
+        <section class="lyrics-card"><div class="lyrics-heading"><span>ТЕКСТ ПЕСНИ</span><span id="lyrics-status">Ожидание трека</span></div><div id="lyrics-content" class="lyrics-content"><div class="lyrics-placeholder">Текст песни появится здесь</div></div></section>
       </div>
     </section>
 
