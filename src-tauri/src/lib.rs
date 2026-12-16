@@ -136,12 +136,23 @@ mod media {
             let count = sessions.GetCount().ok()?;
 
             for index in 0..count {
-                let session = sessions.GetSession(index).ok()?;
-                let control = session.cast::<IAudioSessionControl2>().ok()?;
-                let process_id = control.GetProcessId().ok()?;
-                if process_id == 0 { continue; }
+                let session = match sessions.GetSession(index) {
+                    Ok(value) => value,
+                    Err(_) => continue,
+                };
+                let control = match session.cast::<IAudioSessionControl2>() {
+                    Ok(value) => value,
+                    Err(_) => continue,
+                };
+                let process_id = match control.GetProcessId() {
+                    Ok(value) if value != 0 => value,
+                    _ => continue,
+                };
 
-                let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process_id).ok()?;
+                let process = match OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process_id) {
+                    Ok(value) => value,
+                    Err(_) => continue,
+                };
                 let mut path = vec![0u16; 32_768];
                 let mut length = path.len() as u32;
                 let query_result = QueryFullProcessImageNameW(
