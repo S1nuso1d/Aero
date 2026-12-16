@@ -1,0 +1,88 @@
+
+/* ===== Aero: маскоты, праздничный слой, полировка ===== */
+
+/* --- Маскот: движение (только transform/opacity) --- */
+#panda{position:relative;z-index:8;cursor:pointer}
+#panda svg{overflow:visible}
+#panda .m-body,#panda .m-ear,#panda .m-eyes,#panda .m-zzz,#panda .m-hat{transform-box:fill-box;transform-origin:50% 100%}
+#panda .eye{transform-box:fill-box;transform-origin:50% 50%;transition:transform .09s ease}
+#panda.blink .eye,#panda.sleeping .eye{transform:scaleY(.08)}
+#panda .m-zzz{opacity:0}
+#panda.sleeping .m-zzz{animation:m-zzz 2.6s ease-in-out infinite}
+#panda .m-hat{display:none}
+#panda.festive .m-hat{display:inline;animation:m-hat 3.4s ease-in-out infinite;transform-origin:30% 90%}
+@keyframes m-zzz{0%{transform:translate(0,3px);opacity:0}30%{opacity:1}100%{transform:translate(3px,-6px);opacity:0}}
+@keyframes m-hat{0%,100%{transform:rotate(0)}50%{transform:rotate(-2.5deg)}}
+#panda.act-wiggle .m-ear{animation:m-ear .55s ease-in-out 2}
+#panda.act-wiggle .m-ear.r{animation-delay:.08s}
+#panda.act-look-l .m-eyes{transform:translateX(-1.2px);transition:transform .25s}
+#panda.act-look-r .m-eyes{transform:translateX(1.2px);transition:transform .25s}
+#panda .m-eyes{transition:transform .35s}
+#panda.act-tilt .m-body{animation:m-tilt 1.2s ease-in-out}
+#panda.act-hop .m-body,#panda.act-hello .m-body{animation:m-hop .75s cubic-bezier(.3,.8,.3,1)}
+#panda.act-poke .m-body{animation:m-poke .5s cubic-bezier(.2,.9,.3,1.4)}
+#panda.dancing .m-body{animation:m-bob .62s ease-in-out infinite alternate}
+@keyframes m-ear{0%,100%{transform:rotate(0)}30%{transform:rotate(-14deg)}70%{transform:rotate(10deg)}}
+@keyframes m-tilt{0%,100%{transform:rotate(0)}35%,65%{transform:rotate(-7deg)}}
+@keyframes m-hop{0%,100%{transform:translateY(0) scale(1,1)}20%{transform:translateY(0) scale(1.08,.9)}50%{transform:translateY(-4px) scale(.96,1.05)}80%{transform:translateY(0) scale(1.04,.95)}}
+@keyframes m-poke{0%{transform:scale(1)}40%{transform:scale(1.18,.82)}100%{transform:scale(1)}}
+@keyframes m-bob{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-2px) rotate(4deg)}}
+
+/* --- Гирлянда --- */
+.garland{display:none;position:absolute;top:1px;height:14px;pointer-events:none;z-index:9;justify-content:space-between}
+.garland:before{content:"";position:absolute;left:-6px;right:-6px;top:0;height:1.5px;border-radius:2px;background:linear-gradient(90deg,transparent,#34483a 10%,#34483a 90%,transparent)}
+.garland i{position:relative;display:block;width:5px;height:6px;margin-top:var(--len);border-radius:50% 50% 55% 55%;background:var(--c);animation:bulb 2.6s ease-in-out infinite var(--d)}
+.garland i:before{content:"";position:absolute;left:2px;top:calc(var(--len) * -1);width:1px;height:var(--len);background:#34483a}
+.garland i:after{content:"";position:absolute;inset:-5px;border-radius:50%;background:radial-gradient(circle,var(--c),transparent 66%);opacity:.5}
+@keyframes bulb{0%,100%{opacity:1}50%{opacity:.35}}
+.garland i:nth-child(3n){animation-duration:1.9s}.garland i:nth-child(4n+1){animation-duration:3.3s}
+#island.festive-on.is-expanded .g-full{display:flex;left:22px;right:22px}
+#island.festive-on.is-collapsed .g-compact{display:flex;left:34px;right:34px;top:2px}
+
+/* --- Отсчёт --- */
+.ny-chip{margin-left:10px;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:650;color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);font-variant-numeric:tabular-nums;white-space:nowrap}
+.topbar-heading{display:flex;align-items:center;flex-wrap:nowrap}
+.ny-final{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;gap:12px;padding-left:56px;border-radius:999px;background:linear-gradient(145deg,rgba(29,29,37,.99),rgba(15,15,20,.99));opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+#island.ny-live .ny-final{opacity:1;visibility:visible}
+.ny-num{min-width:36px;text-align:center;font-size:27px;font-weight:760;color:var(--accent);font-variant-numeric:tabular-nums}
+.ny-num.pop{animation:ny-pop .45s cubic-bezier(.2,.9,.25,1.3)}
+.ny-label{max-width:72px;font-size:12px;line-height:1.15;color:#c9c9d4}
+.ny-final.party .ny-num{display:none}
+.ny-final.party{padding-left:48px}
+.ny-final.party .ny-label{max-width:none;font-size:16px;font-weight:720;color:#fff;animation:ny-glow 1.2s ease-in-out infinite alternate}
+@keyframes ny-pop{0%{transform:scale(1.55);opacity:.2}100%{transform:scale(1);opacity:1}}
+@keyframes ny-glow{from{opacity:.75}to{opacity:1}}
+
+/* --- Настройки: маскоты и новые строки --- */
+#screen-settings .settings-page{max-height:440px;overflow-y:auto;padding-right:6px;scrollbar-width:thin;scrollbar-color:#3a3a45 transparent}
+#screen-settings .setting-row{min-height:54px}
+.mascot-picker{display:flex;gap:8px}
+.mascot-chip{width:44px;height:40px;padding:4px;border-radius:12px;background:#262630;border:1px solid transparent;transition:transform .2s var(--ease-out),background .2s,border-color .2s}
+.mascot-chip svg{width:100%;height:100%;overflow:visible}
+.mascot-chip:hover{transform:translateY(-2px);background:#2e2e3a}
+.mascot-chip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,#262630)}
+.btn-row{display:flex;gap:8px}
+.festive-select{background:#30303a;color:var(--text);border:0;border-radius:9px;padding:7px 10px;font-size:12px}
+.setting-switch{transition:background .2s,border-color .2s}
+
+/* --- Полировка: появление, наведение, градиентная рамка --- */
+@keyframes rise{from{opacity:0;transform:translateY(9px) scale(.985)}to{opacity:1;transform:none}}
+.screen-enter .surface,.screen-enter .music-widget,.screen-enter .bottom-bar{animation:rise .46s var(--ease-out) both}
+.screen-enter .system-tile,.screen-enter .tools-grid button{animation:rise .42s var(--ease-out) both;animation-delay:calc(var(--i,0) * 32ms + 40ms)}
+.screen-enter .system-tile:nth-child(1){--i:0}.screen-enter .system-tile:nth-child(2){--i:1}.screen-enter .system-tile:nth-child(3){--i:2}.screen-enter .system-tile:nth-child(4){--i:3}.screen-enter .system-tile:nth-child(5){--i:4}.screen-enter .system-tile:nth-child(6){--i:5}.screen-enter .system-tile:nth-child(7){--i:6}.screen-enter .system-tile:nth-child(8){--i:7}.screen-enter .tools-grid button:nth-child(1){--i:3}.screen-enter .tools-grid button:nth-child(2){--i:4}.screen-enter .tools-grid button:nth-child(3){--i:5}.screen-enter .tools-grid button:nth-child(4){--i:6}.screen-enter .tools-grid button:nth-child(5){--i:7}.screen-enter .tools-grid button:nth-child(6){--i:8}.screen-enter .tools-grid button:nth-child(7){--i:9}.screen-enter .tools-grid button:nth-child(8){--i:10}
+.system-tile,.tools-grid button,.music-widget,.weather-card{transition:transform .22s var(--ease-out),background .22s,box-shadow .22s,filter .22s}
+.system-tile:not(:disabled):hover,.tools-grid button:hover{transform:translateY(-2px)}
+.system-tile:not(:disabled):active,.tools-grid button:active,.music-widget:active{transform:scale(.96)}
+.music-widget:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent)}
+.tools-grid button:hover .tool-icon{box-shadow:0 0 18px -2px currentColor}
+.mini-controls button,.media-controls button{transition:transform .18s var(--ease-out),background .18s}
+.mini-controls button:active,.media-controls button:active{transform:scale(.9)}
+#island.is-expanded:after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:5;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 42%,transparent),transparent 32%,transparent 68%,color-mix(in srgb,var(--accent) 24%,transparent));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.compact-island{transition:box-shadow .4s ease}
+#island.is-collapsed .compact-island.has-media{box-shadow:0 8px 28px rgba(0,0,0,.42),0 0 24px -6px var(--accent),inset 0 1px 0 rgba(255,255,255,.07)}
+
+@media (prefers-reduced-motion:reduce){
+  #panda *,.garland i,.ny-num,.ny-final .ny-label,.screen-enter *{animation:none!important}
+}
