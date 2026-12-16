@@ -82,7 +82,6 @@
           break;
         case "RESUME":
           this.state.suspended = false;
-          this.state.fullscreen = false;
           break;
         case "FULLSCREEN":
           this.state.fullscreen = Boolean(payload.active);
