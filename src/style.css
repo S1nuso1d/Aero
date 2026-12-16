@@ -741,3 +741,20 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
     transform:none!important;
   }
 }
+
+/* Keep the clock in one animated layer while its anchor moves across the pill. */
+#island.is-collapsed .compact-island .compact-time {
+  position:absolute;
+  left:50%;
+  right:auto;
+  transform:translateX(-50%);
+  transition:left .48s cubic-bezier(.22,.8,.2,1),right .48s cubic-bezier(.22,.8,.2,1),transform .48s cubic-bezier(.22,.8,.2,1),opacity .2s ease;
+}
+#island.is-collapsed .compact-island.has-media .compact-time {
+  left:auto;
+  right:18px;
+  transform:translateX(0);
+}
+@media(max-width:340px) {
+  #island.is-collapsed .compact-island.has-media .compact-time {display:none}
+}
