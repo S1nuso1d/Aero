@@ -52,6 +52,7 @@ function tick() {
     hour: "2-digit",
     minute: "2-digit",
   });
+  if ($("compact-time")) $("compact-time").textContent = date.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
   const dateLabel = date.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" });
   if ($("bigdate")) $("bigdate").textContent = dateLabel;
   if ($("greeting-date")) $("greeting-date").textContent = dateLabel + " · " + (date.getHours() < 12 ? "Доброе утро" : date.getHours() < 18 ? "Добрый день" : "Добрый вечер");
@@ -112,6 +113,8 @@ async function weather() {
     const [icon, description] = describe(current.weather_code);
     $("wicon").innerHTML = ICONS[icon];
     $("temp").textContent = `${Math.round(current.temperature_2m)}°`;
+    if ($("compact-weather-icon")) $("compact-weather-icon").innerHTML = ICONS[icon];
+    if ($("compact-temp")) $("compact-temp").textContent = `${Math.round(current.temperature_2m)}°`;
     $("wdesc").textContent = `${description}, ощущается как ${Math.round(current.apparent_temperature)}°`;
     $("city").textContent = city;
   } catch (error) {
@@ -120,11 +123,18 @@ async function weather() {
   }
 }
 
-/* ---------- Раскрытие острова ---------- */
-let expanded = true;
+/* ---------- Hover Dynamic Island ---------- */
+let expanded = false;
 let closeTimer = null;
-let resizeTimer = null;
 let resizeRequest = 0;
+let activeView = "home";
+
+function callTauri(command, args) {
+  if (typeof invoke !== "function") {
+    return Promise.reject(new Error("Tauri API недоступен"));
+  }
+  return invoke(command, args);
+}
 
 async function resizeWindow(size) {
   const request = ++resizeRequest;
@@ -136,58 +146,75 @@ async function resizeWindow(size) {
   return request === resizeRequest;
 }
 
-function expand() {
-  window.clearTimeout(closeTimer);
-  window.clearTimeout(resizeTimer);
-  if (expanded) return;
-
-  expanded = true;
-  island.classList.add("open");
-  void resizeWindow(SIZE.open);
-  startMediaPolling();
+function currentExpandedSize() {
+  return activeView === "music" ? SIZE.music : SIZE.open;
 }
 
-function collapse() {
+async function expandIsland() {
   window.clearTimeout(closeTimer);
+  if (expanded) return;
+  expanded = true;
+
+  // Сначала расширяем нативное окно, затем запускаем визуальную анимацию панели.
+  await resizeWindow(currentExpandedSize());
+  island.classList.remove("is-collapsed");
+  island.classList.add("is-expanded");
+  startMediaPolling();
+  if (activeView === "music") requestAnimationFrame(updateLyricsHighlight);
+}
+
+function collapseIsland() {
+  window.clearTimeout(closeTimer);
+  if (!expanded) return;
+
+  // Небольшая задержка позволяет спокойно перемещать курсор между элементами панели.
   closeTimer = window.setTimeout(() => {
+    if (island.matches(":hover")) return;
     expanded = false;
-    island.classList.remove("open");
+    island.classList.remove("is-expanded");
+    island.classList.add("is-collapsed");
     stopMediaPolling();
 
-    window.clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(() => {
-      if (!expanded) void resizeWindow(SIZE.closed);
-    }, 400);
-  }, 220);
+    // Сначала завершается CSS-анимация овала, затем уменьшается само окно Windows.
+    window.setTimeout(() => {
+      if (!expanded && !island.matches(":hover")) void resizeWindow(SIZE.closed);
+    }, 330);
+  }, 240);
 }
 
-// The window can collapse to a compact island and expand back to the current screen.
-expanded = true;
 function showScreen(name) {
   const valid = ["home", "music", "tools", "settings"].includes(name) ? name : "home";
+  activeView = valid;
   document.querySelectorAll(".screen").forEach((screen) => screen.classList.toggle("active", screen.dataset.view === valid));
   document.querySelectorAll(".nav-button").forEach((button) => button.classList.toggle("active", button.dataset.screen === valid));
   const titles = { home: "Главная", music: "Музыка", tools: "Инструменты", settings: "Настройки" };
   $("screen-title").textContent = titles[valid];
-  if (!expanded) setExpanded(true);
-  void resizeWindow(valid === "music" ? SIZE.music : SIZE.open);
-  if (valid === "music") { startMediaPolling(); requestAnimationFrame(() => updateLyricsHighlight()); }
+
+  if (!expanded) void expandIsland();
+  else void resizeWindow(currentExpandedSize());
+
+  if (valid === "music") {
+    startMediaPolling();
+    requestAnimationFrame(updateLyricsHighlight);
+  }
 }
-document.querySelectorAll("[data-screen]").forEach((button) => button.addEventListener("click", () => showScreen(button.dataset.screen)));
-function setExpanded(value) {
-  expanded = Boolean(value);
-  island.classList.toggle("is-collapsed", !expanded);
-  $("window-minimize").setAttribute("aria-label", expanded ? "Свернуть Aero" : "Развернуть Aero");
-  $("window-minimize").title = expanded ? "Свернуть" : "Развернуть";
-  $("window-minimize").innerHTML = expanded
-    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>'
-    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>';
-  void resizeWindow(expanded
-    ? (document.querySelector("#screen-music").classList.contains("active") ? SIZE.music : SIZE.open)
-    : SIZE.closed);
-  if (expanded) startMediaPolling();
-}
-$("window-minimize")?.addEventListener("click", () => setExpanded(!expanded));
+
+document.querySelectorAll("[data-screen]").forEach((button) => {
+  button.addEventListener("click", () => showScreen(button.dataset.screen));
+});
+
+// Вся поверхность острова является зоной наведения: отдельной кнопки сворачивания нет.
+island.addEventListener("pointerenter", () => {
+  if (closeTimer !== null) window.clearTimeout(closeTimer);
+  void expandIsland();
+});
+island.addEventListener("pointerleave", collapseIsland);
+
+// При первом запуске окно сразу принимает компактный размер.
+requestAnimationFrame(() => {
+  island.classList.add("is-collapsed");
+  void resizeWindow(SIZE.closed);
+});
 
 /* ---------- Цвет акцента, автозапуск и выход ---------- */
 const SWATCHES = ["#ffc83d", "#6aa8ff", "#b784ff", "#47d18c", "#ff6b8b", "#ff8a3d"];
