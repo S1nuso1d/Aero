@@ -64,11 +64,14 @@ struct MediaState {
     available: bool,
     title: String,
     artist: String,
+    album: String,
     app: String,
     playing: bool,
     duration_ms: i64,
     position_ms: i64,
     can_seek: bool,
+    artwork_data_url: Option<String>,
+    volume: Option<f32>,
 }
 
 impl MediaState {
@@ -77,11 +80,14 @@ impl MediaState {
             available: false,
             title: String::new(),
             artist: String::new(),
+            album: String::new(),
             app: String::new(),
             playing: false,
             duration_ms: 0,
             position_ms: 0,
             can_seek: false,
+            artwork_data_url: None,
+            volume: None,
         }
     }
 }
@@ -238,18 +244,20 @@ mod media {
             let app = session.SourceAppUserModelId().map(|value| value.to_string()).unwrap_or_default();
             let cache_key = format!("{title}|{artist}|{album}|{app}");
             let artwork = artwork_data_url(&properties, &cache_key);
+            let volume = audio_session_volume(&app).and_then(|value| unsafe { value.GetMasterVolume().ok() });
 
             Ok(MediaState {
                 available: true,
                 title,
                 artist,
+                album,
                 app,
                 playing: status == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing,
                 duration_ms: ((end - start).max(0)) / 10_000,
                 position_ms: ((position - start).max(0)) / 10_000,
                 can_seek: max_seek > min_seek,
                 artwork_data_url: artwork,
-                volume: audio_session_volume(&app).and_then(|value| unsafe { value.GetMasterVolume().ok() }),
+                volume,
             })
         }) {
             Ok(state) => Ok(state),
