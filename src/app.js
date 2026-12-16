@@ -930,6 +930,9 @@ $("device-select").addEventListener("click", async () => {
   }
 });
 void refreshSystemVolume();
+window.addEventListener("focus", () => {
+  if (!systemVolumeDragging) void refreshSystemVolume();
+});
 
 /* ---------- Запуск ---------- */
 drawPanda(false);
