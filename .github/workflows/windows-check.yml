@@ -1,0 +1,29 @@
+name: Windows build check
+
+on:
+  push:
+    branches:
+      - main
+      - feature/media-player-experience
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Check JavaScript syntax
+        run: node --check src/app.js
+      - name: Check Rust formatting
+        run: cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
+      - name: Check Windows Rust build
+        run: cargo check --manifest-path src-tauri/Cargo.toml
