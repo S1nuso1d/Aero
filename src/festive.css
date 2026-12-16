@@ -88,7 +88,7 @@
 }
 
 /* Full pause for decorative animation while fullscreen, suspended or hidden. */
-.aero-effects-paused #panda *,
+.aero-effects-paused #island *,
 .aero-effects-paused .garland i,
 .aero-effects-paused .ny-num,
 .aero-effects-paused .ny-final .ny-label {
