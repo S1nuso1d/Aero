@@ -499,7 +499,7 @@ pub fn run() {
         ])
         .setup(|app| {
             if let Some(win) = app.get_webview_window("main") {
-                let _ = center_top(&win, 340.0);
+                let _ = center_top(&win, 760.0);
                 win.show()?;
             }
             Ok(())
