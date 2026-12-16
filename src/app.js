@@ -288,6 +288,14 @@ function renderMedia(state) {
     $("media-seek").value = duration > 0 ? Math.round(position / duration * 1000) : 0;
   }
   $("media-seek").disabled = !available || duration <= 0 || state?.can_seek === false;
+  const volumeAvailable = available && Number.isFinite(Number(state?.volume));
+  $("media-volume").disabled = !volumeAvailable;
+  if (volumeAvailable) {
+    $("media-volume").value = Math.round(Number(state.volume) * 100);
+    $("media-volume-value").textContent = `${Math.round(Number(state.volume) * 100)}%`;
+  } else {
+    $("media-volume-value").textContent = "—";
+  }
   setMediaControlsEnabled(available);
 
   const key = [state?.title,state?.artist,state?.app].join("|");
@@ -449,9 +457,20 @@ $("media-toggle").addEventListener("click", () => runMediaCommand("media_toggle_
 $("media-toggle-large").addEventListener("click", () => runMediaCommand("media_toggle_play_pause"));
 $("media-next").addEventListener("click", () => runMediaCommand("media_next"));
 $("media-seek").addEventListener("change", (event) => seekMedia(event.currentTarget.value));
+$("media-volume").addEventListener("input", (event) => {
+  $("media-volume-value").textContent = `${event.currentTarget.value}%`;
+});
+$("media-volume").addEventListener("change", async (event) => {
+  const value = Number(event.currentTarget.value) / 100;
+  try {
+    await callTauri("media_set_volume", { volume: value });
+  } catch (error) {
+    console.warn("Не удалось изменить громкость приложения:", error);
+    $("media-volume-value").textContent = "Недоступно";
+  }
+  window.setTimeout(refreshMedia, 250);
+});
 
-/* Per-app volume is intentionally kept disabled until the SMTC session can be
-   mapped to the matching Core Audio session; never fall back to master volume. */
 $("media-volume").disabled = true;
 $("media-volume-value").textContent = "—";
 
