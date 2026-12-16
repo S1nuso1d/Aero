@@ -100,13 +100,16 @@ mod media {
     use tauri::{AppHandle, Emitter};
     use base64::engine::general_purpose::STANDARD as BASE64;
     use base64::Engine as _;
-    use std::sync::{atomic::{AtomicPtr, Ordering}, Mutex, OnceLock};
+    use std::sync::{Mutex, OnceLock};
     use windows::core::{GUID, Interface, PWSTR};
     use windows::Media::Control::{
         GlobalSystemMediaTransportControlsSession,
         GlobalSystemMediaTransportControlsSessionManager,
         GlobalSystemMediaTransportControlsSessionMediaProperties,
         GlobalSystemMediaTransportControlsSessionPlaybackStatus,
+        CurrentSessionChangedEventArgs, SessionsChangedEventArgs,
+        MediaPropertiesChangedEventArgs, PlaybackInfoChangedEventArgs,
+        TimelinePropertiesChangedEventArgs,
     };
     use windows::Foundation::TypedEventHandler;
     use windows::Storage::Streams::DataReader;
@@ -356,37 +359,62 @@ mod media {
 
         // true: current session/list changed; false: metadata, playback or timeline changed.
         let current_sender = sender.clone();
-        manager.CurrentSessionChanged(TypedEventHandler::new(move |_, _| {
+        let current_handler: TypedEventHandler<
+            GlobalSystemMediaTransportControlsSessionManager,
+            CurrentSessionChangedEventArgs,
+        > = TypedEventHandler::new(move |_, _| {
             let _ = current_sender.send(true);
             Ok(())
-        })).map_err(|error| error.to_string())?;
+        });
+        manager.CurrentSessionChanged(&current_handler)
+            .map_err(|error| error.to_string())?;
 
         let sessions_sender = sender.clone();
-        manager.SessionsChanged(TypedEventHandler::new(move |_, _| {
+        let sessions_handler: TypedEventHandler<
+            GlobalSystemMediaTransportControlsSessionManager,
+            SessionsChangedEventArgs,
+        > = TypedEventHandler::new(move |_, _| {
             let _ = sessions_sender.send(true);
             Ok(())
-        })).map_err(|error| error.to_string())?;
+        });
+        manager.SessionsChanged(&sessions_handler)
+            .map_err(|error| error.to_string())?;
 
         loop {
             let mut subscriptions = None;
             if let Ok(session) = manager.GetCurrentSession() {
                 let media_sender = sender.clone();
-                let media_token = session.MediaPropertiesChanged(TypedEventHandler::new(move |_, _| {
+                let media_handler: TypedEventHandler<
+                    GlobalSystemMediaTransportControlsSession,
+                    MediaPropertiesChangedEventArgs,
+                > = TypedEventHandler::new(move |_, _| {
                     let _ = media_sender.send(false);
                     Ok(())
-                })).map_err(|error| error.to_string())?;
+                });
+                let media_token = session.MediaPropertiesChanged(&media_handler)
+                    .map_err(|error| error.to_string())?;
 
                 let playback_sender = sender.clone();
-                let playback_token = session.PlaybackInfoChanged(TypedEventHandler::new(move |_, _| {
+                let playback_handler: TypedEventHandler<
+                    GlobalSystemMediaTransportControlsSession,
+                    PlaybackInfoChangedEventArgs,
+                > = TypedEventHandler::new(move |_, _| {
                     let _ = playback_sender.send(false);
                     Ok(())
-                })).map_err(|error| error.to_string())?;
+                });
+                let playback_token = session.PlaybackInfoChanged(&playback_handler)
+                    .map_err(|error| error.to_string())?;
 
                 let timeline_sender = sender.clone();
-                let timeline_token = session.TimelinePropertiesChanged(TypedEventHandler::new(move |_, _| {
+                let timeline_handler: TypedEventHandler<
+                    GlobalSystemMediaTransportControlsSession,
+                    TimelinePropertiesChangedEventArgs,
+                > = TypedEventHandler::new(move |_, _| {
                     let _ = timeline_sender.send(false);
                     Ok(())
-                })).map_err(|error| error.to_string())?;
+                });
+                let timeline_token = session.TimelinePropertiesChanged(&timeline_handler)
+                    .map_err(|error| error.to_string())?;
 
                 subscriptions = Some((session, media_token, playback_token, timeline_token));
             }
@@ -460,7 +488,7 @@ mod media {
 #[cfg(target_os = "windows")]
 mod system_power {
     use std::ffi::c_void;
-    use std::sync::{Mutex, OnceLock};
+    use std::sync::{atomic::{AtomicPtr, Ordering}, Mutex, OnceLock};
     use tauri::{AppHandle, Emitter};
     use windows::Win32::Foundation::HANDLE;
 
@@ -553,7 +581,7 @@ mod fullscreen {
         atomic::{AtomicBool, Ordering},
         Mutex, OnceLock,
     };
-    use tauri::{AppHandle, Emitter, Manager};
+    use tauri::{AppHandle, Emitter};
     use windows::Win32::Foundation::{HWND, RECT};
     use windows::Win32::Graphics::Gdi::{
         GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
@@ -900,7 +928,7 @@ pub fn run() {
             let mut tray_builder = TrayIconBuilder::new()
                 .menu(&menu)
                 .tooltip("Aero")
-                .on_menu_event(|app, event| match event.id() {
+                .on_menu_event(|app, event| match event.id().as_ref() {
                     "settings" => {
                         let _ = app.emit("aero-open-settings", ());
                     }
