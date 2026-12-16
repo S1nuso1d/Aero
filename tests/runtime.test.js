@@ -56,6 +56,22 @@ test("manual resume does not clear an active fullscreen state", () => {
   assert.equal(runtime.state.mode, "idle");
 });
 
+test("system sleep and tray pause are independent states", () => {
+  const runtime = new AeroRuntime();
+  runtime.dispatch("SUSPEND");
+  runtime.dispatch("SYSTEM_SUSPEND");
+  runtime.dispatch("RESUME");
+
+  assert.equal(runtime.state.paused, false);
+  assert.equal(runtime.state.systemSuspended, true);
+  assert.equal(runtime.state.suspended, true);
+  assert.equal(runtime.state.mode, "suspended");
+
+  runtime.dispatch("SYSTEM_RESUME");
+  assert.equal(runtime.state.suspended, false);
+  assert.equal(runtime.state.mode, "idle");
+});
+
 test("accepts only known screens and ignores unknown events", () => {
   const runtime = new AeroRuntime();
   runtime.dispatch("SCREEN_CHANGED", { screen: "music" });
