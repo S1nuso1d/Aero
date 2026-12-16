@@ -42,6 +42,20 @@ test("fullscreen and suspended states prevent expansion", () => {
   assert.equal(runtime.state.mode, "idle");
 });
 
+test("manual resume does not clear an active fullscreen state", () => {
+  const runtime = new AeroRuntime();
+  runtime.dispatch("FULLSCREEN", { active: true });
+  runtime.dispatch("SUSPEND");
+  runtime.dispatch("RESUME");
+
+  assert.equal(runtime.state.suspended, false);
+  assert.equal(runtime.state.fullscreen, true);
+  assert.equal(runtime.state.mode, "fullscreen");
+
+  runtime.dispatch("FULLSCREEN", { active: false });
+  assert.equal(runtime.state.mode, "idle");
+});
+
 test("accepts only known screens and ignores unknown events", () => {
   const runtime = new AeroRuntime();
   runtime.dispatch("SCREEN_CHANGED", { screen: "music" });
