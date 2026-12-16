@@ -93,6 +93,7 @@ impl MediaState {
 #[cfg(target_os = "windows")]
 mod media {
     use super::MediaState;
+    use tauri::{AppHandle, Emitter};
     use base64::engine::general_purpose::STANDARD as BASE64;
     use base64::Engine as _;
     use std::sync::{Mutex, OnceLock};
