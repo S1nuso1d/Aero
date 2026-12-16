@@ -225,7 +225,7 @@ function setMediaControlsEnabled(enabled) {
 function formatMediaSource(source) {
   const id = String(source || "").toLowerCase();
 
-  if (id.includes("yandexmusic") || id.includes("music.yandex") || id.includes("yandex.music")) {
+  if (id.includes("yandex") && id.includes("music")) {
     return "Яндекс Музыка";
   }
   if (id.includes("spotify")) return "Spotify";
