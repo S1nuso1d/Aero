@@ -452,6 +452,7 @@ function renderMedia(state) {
   const compact = $("compact-island");
   compact?.classList.toggle("has-media", available && playing);
   compact?.classList.toggle("has-media-paused", available && !playing);
+  compact?.setAttribute("aria-label", available && playing ? "Aero: сейчас играет музыка" : "Aero: панда, время и погода");
   $("compact-title").textContent = available && state.title ? state.title : "Нет активного трека";
   $("compact-artist").textContent = available ? (state.artist || "Неизвестный исполнитель") : "Запусти музыку";
   const compactCover = $("compact-cover");
