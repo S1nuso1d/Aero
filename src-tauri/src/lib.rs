@@ -691,8 +691,8 @@ mod fullscreen {
         SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
-        DispatchMessageW, GetForegroundWindow, GetMessageW, GetWindowLongW, GetWindowRect,
-        GetWindowThreadProcessId, IsWindowVisible, MSG, TranslateMessage,
+        DispatchMessageW, GetClassNameW, GetForegroundWindow, GetMessageW, GetWindowLongW,
+        GetWindowRect, GetWindowThreadProcessId, IsWindowVisible, MSG, TranslateMessage,
         EVENT_SYSTEM_FOREGROUND, EVENT_OBJECT_LOCATIONCHANGE, GWL_STYLE,
         WS_CAPTION, WS_THICKFRAME, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
     };
@@ -700,10 +700,33 @@ mod fullscreen {
     static APP: OnceLock<Mutex<Option<AppHandle>>> = OnceLock::new();
     static LAST_STATE: AtomicBool = AtomicBool::new(false);
 
+    fn is_shell_desktop_window(hwnd: HWND) -> bool {
+        unsafe {
+            let mut class_name = [0u16; 256];
+            let length = GetClassNameW(hwnd, &mut class_name);
+            if length <= 0 {
+                return false;
+            }
+            let class_name = String::from_utf16_lossy(&class_name[..length as usize]);
+            matches!(
+                class_name.as_str(),
+                "Progman"
+                    | "WorkerW"
+                    | "Shell_TrayWnd"
+                    | "Shell_SecondaryTrayWnd"
+                    | "NotifyIconOverflowWindow"
+            )
+        }
+    }
+
     fn is_fullscreen_foreground() -> bool {
         unsafe {
             let hwnd = GetForegroundWindow();
-            if hwnd.0.is_null() || !IsWindowVisible(hwnd).as_bool() {
+            if hwnd.0.is_null()
+                || !IsWindowVisible(hwnd).as_bool()
+                || is_shell_desktop_window(hwnd)
+            {
+                // Desktop/Explorer shell surfaces are not fullscreen applications.
                 return false;
             }
 
