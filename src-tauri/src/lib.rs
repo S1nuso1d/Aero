@@ -95,10 +95,26 @@ impl MediaState {
 #[cfg(target_os = "windows")]
 mod media {
     use super::MediaState;
+    use base64::engine::general_purpose::STANDARD as BASE64;
+    use base64::Engine as _;
+    use std::sync::{Mutex, OnceLock};
+    use windows::core::{GUID, PWSTR};
     use windows::Media::Control::{
         GlobalSystemMediaTransportControlsSession,
         GlobalSystemMediaTransportControlsSessionManager,
+        GlobalSystemMediaTransportControlsSessionMediaProperties,
         GlobalSystemMediaTransportControlsSessionPlaybackStatus,
+    };
+    use windows::Storage::Streams::DataReader;
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::Media::Audio::{
+        eMultimedia, eRender, IAudioSessionControl2, IAudioSessionManager2,
+        IMMDeviceEnumerator, ISimpleAudioVolume, MMDeviceEnumerator,
+    };
+    use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_ALL};
+    use windows::Win32::System::Threading::{
+        OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
+        PROCESS_QUERY_LIMITED_INFORMATION,
     };
     use windows::Win32::System::WinRT::{
         RoInitialize, RoUninitialize, RO_INIT_MULTITHREADED,
@@ -118,6 +134,58 @@ mod media {
         fn drop(&mut self) {
             unsafe { RoUninitialize() };
         }
+    }
+
+    static ART_CACHE: OnceLock<Mutex<Option<(String, Option<String>)>>> = OnceLock::new();
+
+    fn artwork_data_url(
+        properties: &GlobalSystemMediaTransportControlsSessionMediaProperties,
+        cache_key: &str,
+    ) -> Option<String> {
+        let cache = ART_CACHE.get_or_init(|| Mutex::new(None));
+        if let Ok(guard) = cache.lock() {
+            if let Some((key, value)) = guard.as_ref() {
+                if key == cache_key {
+                    return value.clone();
+                }
+            }
+        }
+
+        let artwork = (|| {
+            let reference = properties.Thumbnail().ok()?;
+            let stream = reference.OpenReadAsync().ok()?.join().ok()?;
+            let size = stream.Size().ok()?;
+            if size == 0 || size > 5 * 1024 * 1024 {
+                return None;
+            }
+
+            let input = stream.GetInputStreamAt(0).ok()?;
+            let reader = DataReader::CreateDataReader(&input).ok()?;
+            let loaded = reader.LoadAsync(size as u32).ok()?.join().ok()?;
+            if loaded == 0 {
+                return None;
+            }
+
+            let mut bytes = vec![0_u8; loaded as usize];
+            reader.ReadBytes(&mut bytes).ok()?;
+            if bytes.is_empty() {
+                return None;
+            }
+
+            let content_type = stream.ContentType().ok()?.to_string();
+            let mime_type = if content_type.starts_with("image/") {
+                content_type
+            } else {
+                "image/jpeg".to_string()
+            };
+
+            Some(format!("data:{mime_type};base64,{}", BASE64.encode(bytes)))
+        })();
+
+        if let Ok(mut guard) = cache.lock() {
+            *guard = Some((cache_key.to_string(), artwork.clone()));
+        }
+        artwork
     }
 
     fn audio_session_volume(source_app_id: &str) -> Option<ISimpleAudioVolume> {
