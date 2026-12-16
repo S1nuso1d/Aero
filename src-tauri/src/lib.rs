@@ -458,6 +458,93 @@ mod media {
 }
 
 #[cfg(target_os = "windows")]
+mod system_power {
+    use std::ffi::c_void;
+    use std::sync::{Mutex, OnceLock};
+    use tauri::{AppHandle, Emitter};
+    use windows::Win32::Foundation::HANDLE;
+
+    const DEVICE_NOTIFY_CALLBACK_FLAG: u32 = 0x0000_0002;
+    const PBT_APMSUSPEND_VALUE: u32 = 0x0004;
+    const PBT_APMRESUMESUSPEND_VALUE: u32 = 0x0007;
+    const PBT_APMRESUMEAUTOMATIC_VALUE: u32 = 0x0012;
+
+    type PowerCallback = unsafe extern "system" fn(
+        context: *const c_void,
+        event_type: u32,
+        setting: *const c_void,
+    ) -> u32;
+
+    #[repr(C)]
+    struct DeviceNotifySubscribeParameters {
+        callback: Option<PowerCallback>,
+        context: *mut c_void,
+    }
+
+    #[link(name = "PowrProf")]
+    unsafe extern "system" {
+        fn PowerRegisterSuspendResumeNotification(
+            flags: u32,
+            recipient: HANDLE,
+            registration_handle: *mut *mut c_void,
+        ) -> u32;
+    }
+
+    static APP: OnceLock<Mutex<Option<AppHandle>>> = OnceLock::new();
+
+    unsafe extern "system" fn on_power_event(
+        _context: *const c_void,
+        event_type: u32,
+        _setting: *const c_void,
+    ) -> u32 {
+        let action = match event_type {
+            PBT_APMSUSPEND_VALUE => "suspend",
+            PBT_APMRESUMEAUTOMATIC_VALUE | PBT_APMRESUMESUSPEND_VALUE => "resume",
+            _ => return 0,
+        };
+
+        if let Some(app) = APP.get().and_then(|slot| slot.lock().ok().and_then(|guard| guard.clone())) {
+            let _ = app.emit("aero-system-power", action);
+        }
+        0
+    }
+
+    pub fn start(app: AppHandle) -> Result<(), String> {
+        *APP.get_or_init(|| Mutex::new(None))
+            .lock()
+            .map_err(|_| "Не удалось сохранить обработчик питания Windows".to_string())? = Some(app);
+
+        let mut parameters = DeviceNotifySubscribeParameters {
+            callback: Some(on_power_event),
+            context: std::ptr::null_mut(),
+        };
+        let mut registration_handle = std::ptr::null_mut();
+
+        let result = unsafe {
+            PowerRegisterSuspendResumeNotification(
+                DEVICE_NOTIFY_CALLBACK_FLAG,
+                HANDLE(&mut parameters as *mut _ as *mut c_void),
+                &mut registration_handle,
+            )
+        };
+
+        if result != 0 {
+            return Err(format!("Windows не зарегистрировала события сна/пробуждения (код {result})"));
+        }
+
+        // Windows retains the registration for the lifetime of the process.
+        // The callback and subscription parameters are static-compatible.
+        Ok(())
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+mod system_power {
+    use tauri::AppHandle;
+    pub fn start(_app: AppHandle) -> Result<(), String> { Ok(()) }
+}
+
+#[cfg(target_os = "windows")]
 mod fullscreen {
     use std::sync::{
         atomic::{AtomicBool, Ordering},
@@ -793,6 +880,9 @@ pub fn run() {
         .setup(|app| {
             start_media_monitor(app.handle().clone());
             start_fullscreen_monitor(app.handle().clone());
+            if let Err(error) = system_power::start(app.handle().clone()) {
+                eprintln!("Aero system power monitor unavailable: {error}");
+            }
 
             let settings_item = MenuItem::with_id(app, "settings", "Настройки Aero", true, None::<&str>)?;
             let pause_item = MenuItem::with_id(app, "pause", "Приостановить Aero", true, None::<&str>)?;
