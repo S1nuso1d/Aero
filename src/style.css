@@ -576,28 +576,28 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   margin:0;
 }
 #island.is-collapsed .compact-island:not(.has-media) .compact-weather {
-  order:1;
+  order:2;
   display:flex;
   flex:1 1 auto;
   min-width:0;
   max-width:none;
   width:auto;
   align-items:center;
-  justify-content:center;
+  justify-content:flex-end;
   align-self:center;
   opacity:1;
   transform:none;
   overflow:visible;
 }
 #island.is-collapsed .compact-island:not(.has-media) .compact-time {
-  order:2;
+  order:1;
   display:block;
   flex:0 0 43px;
   align-self:center;
-  margin:0 0 0 auto;
+  margin:0;
   padding:0;
   line-height:1;
-  text-align:right;
+  text-align:left;
 }
 #island.is-collapsed .compact-island:not(.has-media) .compact-track {
   display:none;
