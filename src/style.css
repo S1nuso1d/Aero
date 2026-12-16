@@ -142,3 +142,55 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 .tool-placeholder{font-size:0}
 .tool-placeholder b{font-size:12px}
 #island.is-collapsed{transition:width .28s var(--ease-spring),height .28s var(--ease-spring),border-radius .28s var(--ease-out),padding .28s var(--ease-out)}
+
+
+/* ---------- Hover Dynamic Island: compact panda / time / weather ---------- */
+#island.aero-window{
+  transform:translateX(-50%);
+  transform-origin:top center;
+  transition:width .34s cubic-bezier(.2,.82,.22,1),height .34s cubic-bezier(.2,.82,.22,1),padding .34s cubic-bezier(.2,.82,.22,1),border-radius .34s cubic-bezier(.2,.82,.22,1),box-shadow .28s ease;
+}
+.compact-island{
+  position:absolute;
+  inset:0;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  padding:0 15px;
+  border:1px solid rgba(255,255,255,.075);
+  border-radius:999px;
+  background:linear-gradient(145deg,rgba(29,29,37,.98),rgba(15,15,20,.98));
+  box-shadow:0 8px 28px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.07);
+  white-space:nowrap;
+}
+.compact-panda{width:34px;height:30px;display:grid;place-items:center;flex:0 0 34px}
+.compact-panda svg{width:34px;height:30px;display:block;overflow:visible}
+.compact-time,.compact-temp{font-size:13px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.015em;color:#f4f4f8}
+.compact-divider{width:1px;height:19px;background:rgba(255,255,255,.13);margin:0 1px}
+.compact-weather-icon{width:21px;height:21px;display:grid;place-items:center}
+.compact-weather-icon svg{width:21px;height:21px;display:block}
+#island.is-collapsed{
+  width:260px!important;
+  height:58px!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:999px!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  overflow:visible!important;
+}
+#island.is-collapsed .compact-island{display:flex;animation:compact-pill-in .28s cubic-bezier(.2,.82,.22,1) both}
+#island.is-collapsed .topbar,#island.is-collapsed .screen{display:none!important}
+#island.is-expanded .compact-island{display:none}
+#island.is-expanded{overflow:hidden}
+@keyframes compact-pill-in{
+  from{opacity:.55;transform:translateY(-3px) scale(.96)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+#island.is-collapsed .compact-panda svg{animation:panda-float 3.8s ease-in-out infinite}
+@keyframes panda-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
+@media(prefers-reduced-motion:reduce){
+  #island.aero-window,.compact-island{transition:none!important;animation:none!important}
+  #island.is-collapsed .compact-panda svg{animation:none!important}
+}
