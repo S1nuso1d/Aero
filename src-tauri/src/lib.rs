@@ -563,7 +563,7 @@ mod fullscreen {
                 EVENT_OBJECT_LOCATIONCHANGE,
                 EVENT_OBJECT_LOCATIONCHANGE,
                 None,
-                Some(on_win_event as WINEVENTPROC.unwrap()),
+                Some(on_win_event),
                 0,
                 0,
                 WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
