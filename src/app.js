@@ -29,15 +29,39 @@ function drawPanda(blink = false) {
   panda.dataset.ready = "true";
 }
 
+let blinkTimer = 0;
+let blinkEndTimer = 0;
+let blinkPaused = false;
+
 function blinkLoop() {
-  window.setTimeout(() => {
+  if (blinkPaused || document.hidden || blinkTimer || blinkEndTimer) return;
+  blinkTimer = window.setTimeout(() => {
+    blinkTimer = 0;
+    if (blinkPaused || document.hidden) return;
     drawPanda(true);
-    window.setTimeout(() => {
+    blinkEndTimer = window.setTimeout(() => {
+      blinkEndTimer = 0;
       drawPanda(false);
       blinkLoop();
     }, 170);
   }, 3200 + Math.random() * 4200);
 }
+
+function syncBlinkPause(paused) {
+  blinkPaused = Boolean(paused);
+  if (blinkPaused || document.hidden) {
+    window.clearTimeout(blinkTimer);
+    window.clearTimeout(blinkEndTimer);
+    blinkTimer = 0;
+    blinkEndTimer = 0;
+    drawPanda(false);
+  } else {
+    blinkLoop();
+  }
+}
+
+window.addEventListener("aero-effects-paused", (event) => syncBlinkPause(event.detail));
+document.addEventListener("visibilitychange", () => syncBlinkPause(blinkPaused));
 
 /* ---------- Время ---------- */
 function tick() {
