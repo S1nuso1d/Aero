@@ -751,8 +751,8 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   transition:left .48s cubic-bezier(.22,.8,.2,1),right .48s cubic-bezier(.22,.8,.2,1),transform .48s cubic-bezier(.22,.8,.2,1),opacity .2s ease;
 }
 #island.is-collapsed .compact-island.has-media .compact-time {
-  left:auto;
-  right:18px;
+  left:calc(100% - 61px);
+  right:auto;
   transform:translateX(0);
 }
 @media(max-width:340px) {
