@@ -256,3 +256,56 @@ button, input { font: inherit; }
 .media-equalizer i:nth-child(3n) { animation-duration:.94s; }
 .media-equalizer i:nth-child(4n) { animation-duration:.68s; }
 .lyrics-line { will-change:color,opacity; }
+
+
+/* Reference-inspired horizontal music controller */
+.media-card { padding:13px 15px; }
+.media-hero {
+  display:grid;
+  grid-template-columns:64px minmax(100px,1fr) auto auto;
+  align-items:center;
+  gap:13px;
+  min-height:66px;
+}
+.media-cover-wrap { width:64px; height:64px; flex-basis:64px; border-radius:12px; }
+.media-info { min-width:0; }
+.media-title { font-size:14px; line-height:1.25; }
+.media-artist { margin-top:3px; font-size:11px; }
+.media-info .media-app {
+  display:inline-block;
+  max-width:100%;
+  margin-top:5px;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:none;
+  color:#858b9c;
+  font-size:9px;
+}
+.media-hero .media-controls { justify-self:center; gap:9px; }
+.media-hero .media-controls .media-control { width:31px; height:31px; }
+.media-hero .media-controls .media-play-large {
+  width:42px; height:42px; border-radius:50%;
+  background:var(--accent); color:#171923;
+}
+.media-utility-controls { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
+.media-utility-button {
+  display:grid; place-items:center; width:30px; height:34px; padding:0;
+  border:0; border-radius:9px; background:transparent; color:#aeb3c2;
+  cursor:pointer; transition:color .16s,background .16s,transform .16s;
+}
+.media-utility-button svg { width:19px; height:19px; display:block; }
+.media-utility-button:hover { color:var(--accent); background:rgba(255,255,255,.07); }
+.media-utility-button[aria-expanded="true"] { color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,transparent); }
+.media-action-row { justify-content:flex-end; margin-top:8px; }
+.media-volume-group { justify-content:flex-end; }
+.lyrics-heading-actions { gap:8px; }
+@media (max-width:560px) {
+  .media-card { padding:11px; }
+  .media-hero { grid-template-columns:54px minmax(75px,1fr) auto; gap:8px; }
+  .media-cover-wrap { width:54px; height:54px; flex-basis:54px; border-radius:10px; }
+  .media-hero .media-controls { gap:3px; }
+  .media-hero .media-controls .media-control { width:26px; height:26px; }
+  .media-hero .media-controls .media-play-large { width:35px; height:35px; }
+  .media-utility-controls { grid-column:2 / -1; justify-content:flex-end; }
+}
