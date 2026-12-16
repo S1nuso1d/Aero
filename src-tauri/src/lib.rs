@@ -6,6 +6,8 @@ use tauri::{
 };
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 
+mod stage;
+
 /// Центрирует окно по горизонтали на основном мониторе с небольшим отступом сверху.
 fn center_top(win: &WebviewWindow, width: f64) -> Result<(), String> {
     let monitor = win
@@ -1007,7 +1009,8 @@ pub fn run() {
             media_toggle_play_pause,
             media_next,
             media_previous,
-            quit_app
+            quit_app,
+            stage::stage_visible
         ])
         .setup(|app| {
             start_media_monitor(app.handle().clone());
