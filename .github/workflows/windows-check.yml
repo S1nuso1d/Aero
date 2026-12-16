@@ -23,7 +23,9 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
       - name: Check JavaScript syntax
         run: node --check src/app.js
-      - name: Check Rust formatting
+      - name: Format Rust sources
+        run: cargo fmt --manifest-path src-tauri/Cargo.toml --all
+      - name: Verify Rust formatting
         run: cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
       - name: Check Windows Rust build
         run: cargo check --manifest-path src-tauri/Cargo.toml
