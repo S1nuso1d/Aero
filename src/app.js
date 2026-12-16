@@ -77,7 +77,7 @@ function describe(code) {
   return ["cloud", "Облачно"];
 }
 
-async function location() {
+async function getLocation() {
   try {
     const cached = JSON.parse(localStorage.getItem("loc"));
     if (cached && Number.isFinite(cached.lat) && Number.isFinite(cached.lon)) return cached;
@@ -101,7 +101,7 @@ async function location() {
 
 async function weather() {
   try {
-    const { lat, lon, city } = await location();
+    const { lat, lon, city } = await getLocation();
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code&timezone=auto`;
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Погода: HTTP ${response.status}`);
