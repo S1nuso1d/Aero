@@ -3974,3 +3974,8 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 .topbar .navigation{flex:0 0 330px!important;gap:12px!important}
 .topbar .navigation .nav-button{width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;flex:0 0 46px!important}
 .topbar .navigation .nav-button svg{width:26px!important;height:26px!important;flex:0 0 26px!important}
+
+/* Ten compact control tiles: preserve future phone and security entries beside live toggles. */
+#screen-home .system-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+#screen-home .system-tile b{font-size:9px!important;letter-spacing:-.02em!important}
+#screen-home .system-tile small{font-size:8px!important}
