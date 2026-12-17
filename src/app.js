@@ -335,6 +335,10 @@ function setAccent(color) {
   $("custom-color").value = normalized;
 }
 
+window.addEventListener("aero-accent-select", (event) => {
+  setAccent(event.detail);
+});
+
 SWATCHES.forEach((color) => {
   const button = document.createElement("button");
   button.type = "button";
