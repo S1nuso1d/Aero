@@ -1162,7 +1162,7 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 }
 #screen-home.active{
   display:grid!important;
-  grid-template-rows:36px minmax(0,1fr) 88px 42px;
+  grid-template-rows:minmax(0,1fr) 88px 42px;
   gap:8px!important;
   height:calc(100% - 42px)!important;
   min-height:0!important;
@@ -1356,7 +1356,7 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   #screen-settings .settings-page{grid-template-columns:minmax(0,1fr)!important}
 }
 @media(max-height:480px){
-  #screen-home.active{grid-template-rows:32px minmax(0,1fr) 78px 38px;gap:6px!important;padding:7px 10px!important}
+  #screen-home.active{grid-template-rows:minmax(0,1fr) 78px 38px;gap:6px!important;padding:7px 10px!important}
   #screen-home .home-side{grid-template-rows:minmax(0,1fr) 64px!important;gap:7px!important}
   #screen-home .weather-card{height:64px!important}
   #screen-home .tools-card{height:78px!important;padding:7px 11px 4px!important}
