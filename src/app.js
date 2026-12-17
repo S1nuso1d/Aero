@@ -122,7 +122,7 @@ async function getLocation() {
 async function weather() {
   try {
     const { lat, lon, city } = await getLocation();
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,relative_humidity_2m,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=3&timezone=auto`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,relative_humidity_2m,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=4&timezone=auto`;
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Погода: HTTP ${response.status}`);
     const payload = await response.json();
@@ -134,7 +134,8 @@ async function weather() {
     $("temp").textContent = `${Math.round(current.temperature_2m)}°`;
     if ($("compact-weather-icon")) $("compact-weather-icon").innerHTML = ICONS[icon];
     if ($("compact-temp")) $("compact-temp").textContent = `${Math.round(current.temperature_2m)}°`;
-    $("wdesc").textContent = `${description}, ощущается как ${Math.round(current.apparent_temperature)}°`;
+    $("wdesc").textContent = description;
+    $("feels-like").textContent = `Ощущается как ${Math.round(current.apparent_temperature)}°`;
     $("city").textContent = city;
     $("weather-humidity").textContent = `${Math.round(current.relative_humidity_2m)}%`;
     $("weather-wind").textContent = `${Math.round(current.wind_speed_10m)} км/ч`;
@@ -142,10 +143,11 @@ async function weather() {
     const daily = payload.daily;
     if (daily?.time?.length) {
       const weekday = new Intl.DateTimeFormat("ru-RU", { weekday: "short" });
-      $("weather-forecast").innerHTML = daily.time.slice(0, 3).map((date, index) => {
-        const [dayIcon] = describe(daily.weather_code[index]);
-        const label = index === 0 ? "Сегодня" : index === 1 ? "Завтра" : weekday.format(new Date(`${date}T12:00:00`)).replace(".", "");
-        return `<div class="forecast-day"><small>${label}</small><span class="forecast-icon">${ICONS[dayIcon]}</span><b>${Math.round(daily.temperature_2m_max[index])}°</b><em>${Math.round(daily.temperature_2m_min[index])}°</em></div>`;
+      $("weather-forecast").innerHTML = daily.time.slice(1, 4).map((date, index) => {
+        const dayIndex = index + 1;
+        const [dayIcon] = describe(daily.weather_code[dayIndex]);
+        const label = index === 0 ? "Завтра" : weekday.format(new Date(`${date}T12:00:00`)).replace(".", "");
+        return `<div class="forecast-day"><small>${label}</small><span class="forecast-icon">${ICONS[dayIcon]}</span><b>${Math.round(daily.temperature_2m_max[dayIndex])}°</b><em>${Math.round(daily.temperature_2m_min[dayIndex])}°</em></div>`;
       }).join("");
     }
   } catch (error) {
