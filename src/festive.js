@@ -205,7 +205,7 @@
 
     const effects = group("Снег и эффекты", "Настрой праздничные эффекты");
     effects.body.append(
-      sw("snowDesktop", "Снегопад на рабочем столе", "Лёгкий снег поверх рабочего стола"),
+      sw("snowDesktop", "Снег на рабочем столе и окнах", "Снегопад и нарастающие сугробы, которые осыпаются при перемещении окон"),
       sw("countdown", "Обратный отсчёт", "До Нового года; в последнюю минуту — секунды"),
       sw("fireworks", "Салют", "Фейерверк в полночь и при проверке"),
       row('<div><b>Плотность снега</b><small>Влияет на количество частиц</small></div><select class="festive-select" data-key="density" aria-label="Плотность снега"><option value="low">Мало</option><option value="normal">Обычно</option><option value="high">Много</option></select>', "density-row"),
