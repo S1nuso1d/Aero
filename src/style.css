@@ -3354,3 +3354,64 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   white-space:nowrap!important;
   line-height:1!important;
 }
+
+
+/* Unify weather symbol and temperature typography between Today and Forecast. */
+#screen-home .weather-current .weather-icon,
+#screen-home .forecast-day .forecast-icon{
+  flex:0 0 25px!important;
+  width:25px!important;
+  height:25px!important;
+}
+#screen-home .weather-current .weather-icon svg,
+#screen-home .forecast-day .forecast-icon svg{
+  display:block!important;
+  width:23px!important;
+  height:23px!important;
+}
+#screen-home .weather-current-main #temp,
+#screen-home .forecast-day .forecast-temperatures em,
+#screen-home .forecast-day .forecast-temperatures b{
+  font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif!important;
+  font-size:18px!important;
+  font-style:normal!important;
+  font-weight:600!important;
+  line-height:1!important;
+  letter-spacing:-.025em!important;
+}
+#screen-home .forecast-day .forecast-temperatures{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:baseline!important;
+  gap:4px!important;
+  white-space:nowrap!important;
+}
+#screen-home .forecast-day .forecast-temperatures em{
+  color:var(--muted)!important;
+}
+#screen-home .forecast-day .forecast-temperatures em::after{
+  content:"/"!important;
+  margin-left:3px!important;
+  color:rgba(207,216,237,.45)!important;
+}
+#screen-home .forecast-day .forecast-temperatures b{
+  color:var(--text)!important;
+}
+@media(max-height:500px){
+  #screen-home .weather-current .weather-icon,
+  #screen-home .forecast-day .forecast-icon{
+    flex-basis:23px!important;
+    width:23px!important;
+    height:23px!important;
+  }
+  #screen-home .weather-current .weather-icon svg,
+  #screen-home .forecast-day .forecast-icon svg{
+    width:21px!important;
+    height:21px!important;
+  }
+  #screen-home .weather-current-main #temp,
+  #screen-home .forecast-day .forecast-temperatures em,
+  #screen-home .forecast-day .forecast-temperatures b{
+    font-size:16px!important;
+  }
+}
