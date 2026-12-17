@@ -775,6 +775,7 @@ mod system_audio {
     // Windows does not publish a supported API for changing the default endpoint.
     // This long-standing COM interface is isolated here so it can be replaced if needed.
     #[interface("f8679f50-850a-41cf-9c72-430f290290c8")]
+    #[allow(non_snake_case)]
     unsafe trait IPolicyConfig: IUnknown {
         unsafe fn GetMixFormat(&self, id: PCWSTR, format: *mut *mut c_void) -> HRESULT;
         unsafe fn GetDeviceFormat(&self, id: PCWSTR, def: i32, format: *mut *mut c_void) -> HRESULT;
@@ -964,13 +965,6 @@ mod system_audio {
         })
     }
 
-    pub fn get_volume() -> Result<f32, String> {
-        get_audio_state()?.output_volume.ok_or_else(|| "Устройство вывода звука недоступно".into())
-    }
-
-    pub fn set_system_volume(volume: f32) -> Result<(), String> {
-        set_volume("output", volume)
-    }
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -987,13 +981,6 @@ mod system_audio {
     }
     pub fn set_default_device(_direction: &str, _device_id: &str) -> Result<(), String> {
         Err("Переключение аудиоустройств доступно только в Windows".into())
-    }
-    pub fn get_volume() -> Result<f32, String> {
-        Err("Системная громкость доступна только в Windows".into())
-    }
-    pub fn set_system_volume(volume: f32) -> Result<(), String> {
-        let _ = volume;
-        Err("Системная громкость доступна только в Windows".into())
     }
 }
 
