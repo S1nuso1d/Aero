@@ -38,22 +38,6 @@
         "focus": false,
         "focusable": false,
         "visible": false
-      },
-      {
-        "label": "wallpaper",
-        "title": "Aero Winter Wallpaper",
-        "url": "wallpaper.html",
-        "width": 1920,
-        "height": 1080,
-        "decorations": false,
-        "transparent": true,
-        "alwaysOnTop": false,
-        "skipTaskbar": true,
-        "resizable": false,
-        "shadow": false,
-        "focus": false,
-        "focusable": false,
-        "visible": false
       }
     ],
     "security": {
