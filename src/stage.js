@@ -18,6 +18,29 @@
   const SLED_SNOW_THRESHOLD = 26;
   const SLED_RIDE_DURATION = 5200;
   const mascotSprites = new Map();
+  let stageMascotId = null;
+
+  function setStageMascot(id, svg) {
+    if (!id || !svg) return;
+    const image = new Image();
+    image.onload = () => mascotSprites.set(id, image);
+    image.onerror = () => mascotSprites.delete(id);
+    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    mascotSprites.set(id, image);
+    stageMascotId = id;
+  }
+
+  if (listen) {
+    Promise.resolve(listen('aero-mascot-changed', (event) => {
+      const payload = event && event.payload ? event.payload : {};
+      setStageMascot(payload.id, payload.svg);
+    })).then(() => {
+      try {
+        const result = window.__TAURI__ && window.__TAURI__.event && window.__TAURI__.event.emit('aero-stage-ready', {});
+        if (result && result.catch) result.catch(() => {});
+      } catch {}
+    }).catch(() => {});
+  }
   // One normalized snow-cap silhouette shared by every window, regardless of size.
   const SNOW_CAP_PROFILE = (() => {
     const count = 181;
@@ -89,16 +112,17 @@
   }
 
   function mascotSprite() {
-    const id = window.AeroMascots?.get?.() || "panda";
+    const id = stageMascotId || (window.AeroMascots && window.AeroMascots.get && window.AeroMascots.get()) || 'panda';
     if (mascotSprites.has(id)) return mascotSprites.get(id);
-    const svg = window.AeroMascots?.preview?.(id);
+    const svg = window.AeroMascots && window.AeroMascots.preview && window.AeroMascots.preview(id);
     if (!svg) return null;
     const image = new Image();
-    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    image.onload = () => mascotSprites.set(id, image);
+    image.onerror = () => mascotSprites.delete(id);
+    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     mascotSprites.set(id, image);
     return image;
   }
-
   function startSledRide(edgeKey, edge) {
     if (sledActivities.has(edge.windowId)) return;
     sledActivities.set(edge.windowId, {
