@@ -3626,3 +3626,36 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 #screen-home .display-control-row #display-brightness-value{
   width:27px!important;flex:0 0 27px!important;font-size:9px!important;
 }
+
+
+/* Real Windows radio controls. */
+#wifi-tile,
+#bluetooth-tile{
+  cursor:pointer;
+  transition:transform .16s ease,opacity .16s ease;
+}
+#wifi-tile:not(:disabled):hover,
+#bluetooth-tile:not(:disabled):hover{
+  transform:translateY(-1px);
+}
+#wifi-tile:not(:disabled):active,
+#bluetooth-tile:not(:disabled):active{
+  transform:scale(.97);
+}
+#wifi-tile:disabled,
+#bluetooth-tile:disabled{
+  cursor:default;
+}
+#wifi-tile:not(.is-on) .system-icon,
+#bluetooth-tile:not(.is-on) .system-icon{
+  background:#30303a;
+  color:#c5c5ce;
+  box-shadow:none;
+}
+#wifi-tile.is-on small,
+#bluetooth-tile.is-on small{
+  color:#b9c9e6;
+}
+@media(prefers-reduced-motion:reduce){
+  #wifi-tile,#bluetooth-tile{transition:none}
+}
