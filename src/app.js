@@ -142,9 +142,6 @@ async function weather() {
 
     const daily = payload.daily;
     if (daily?.time?.length) {
-      if (daily.time.length > 0) {
-        $("temp").textContent = `${Math.round(daily.temperature_2m_min[0])}° / ${Math.round(daily.temperature_2m_max[0])}°`;
-      }
       const dayIndex = 1;
       if (daily.time.length > dayIndex) {
         const [dayIcon] = describe(daily.weather_code[dayIndex]);
