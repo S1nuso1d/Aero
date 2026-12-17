@@ -196,7 +196,7 @@
       if (width <= 0 || edge.top < -60 || edge.top > H + 4) continue;
       const profile = edge.profile;
       const pauseUntil = windowPauseUntil.get(edge.windowId) || 0;
-      if (performance.now() >= pauseUntil) edge.progress = Math.min(1, (edge.progress || 0) + dt * 0.000032);
+      if (performance.now() >= pauseUntil) edge.progress = Math.min(1, (edge.progress || 0) + dt * 0.0025);
 
       const cornerClearance = Math.min(48, Math.max(30, width * 0.075));
       const edgeFade = Math.min(28, Math.max(18, width * 0.045));
