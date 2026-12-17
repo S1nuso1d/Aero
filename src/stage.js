@@ -10,6 +10,7 @@
     return d;
   };
   let cfg = read(), W = 0, H = 0, flakes = [], frameTimer = 0, last = 0;
+  const windowEdges = new Map();
 
   const sprite = document.createElement("canvas");
   sprite.width = sprite.height = 32;
@@ -30,6 +31,53 @@
       const z = 0.35 + Math.random() * 0.65;
       return { x: Math.random() * W, y: Math.random() * H, z, s: 3 + z * 7, vy: 0.8 + z * 1.9, a: 0.3 + z * 0.65, ph: Math.random() * 6.28 };
     });
+  }
+
+
+  function drawWindowSnow(dt) {
+    for (const edge of windowEdges.values()) {
+      edge.depth = Math.min(13, edge.depth + 0.012 * dt);
+      const left = edge.left, right = edge.right, y = edge.top;
+      if (right <= left || y < -16 || y > H + 4) continue;
+      const depth = edge.depth;
+      sctx.beginPath();
+      sctx.moveTo(left, y);
+      sctx.lineTo(right, y);
+      sctx.lineTo(right, y + depth * 0.48);
+      for (let x = right; x >= left; x -= 9) {
+        const bump = 1.2 + Math.sin((x + edge.seed) * 0.075) * 1.1;
+        sctx.lineTo(x, y + depth * 0.48 + bump);
+      }
+      sctx.lineTo(left, y);
+      sctx.closePath();
+      sctx.fillStyle = "rgba(238,246,255,.88)";
+      sctx.shadowColor = "rgba(220,237,255,.34)";
+      sctx.shadowBlur = 5;
+      sctx.fill();
+      sctx.shadowBlur = 0;
+      sctx.fillStyle = "rgba(255,255,255,.62)";
+      sctx.fillRect(left, y, Math.max(0, right - left), 1);
+    }
+  }
+
+  function updateWindowEdges(payload) {
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    const originX = (window.screenX || 0);
+    const originY = (window.screenY || 0);
+    const next = new Map();
+    for (const rect of Array.isArray(payload) ? payload : []) {
+      const id = String(rect.id);
+      const previous = windowEdges.get(id);
+      next.set(id, {
+        left: rect.left / dpr - originX,
+        right: rect.right / dpr - originX,
+        top: rect.top / dpr - originY,
+        depth: previous?.depth || 0,
+        seed: Number(id.slice(-4)) || 0
+      });
+    }
+    windowEdges.clear();
+    for (const [id, edge] of next) windowEdges.set(id, edge);
   }
 
   /* ---------- Салют ---------- */
@@ -113,6 +161,7 @@
       }
       sctx.globalAlpha = 1;
     }
+    if (cfg.snowDesktop) drawWindowSnow(dt);
     if (fxActive) fxStep(t, dt);
     if (running()) frameTimer = window.setTimeout(() => frame(performance.now()), 33);
     else clearStage();
@@ -136,6 +185,7 @@
   });
   if (typeof listen === "function") {
     listen("aero-festive", (e) => { if (e.payload?.type === "fireworks") startFireworks(Number(e.payload.seconds) || 25); }).catch(() => {});
+    listen("aero-window-bounds", (e) => updateWindowEdges(e.payload)).catch(() => {});
   }
   resize(); ensureLoop();
 })();
