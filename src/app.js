@@ -255,7 +255,7 @@ document.querySelectorAll("[data-screen]").forEach((button) => {
 const musicWidget = $("music-widget");
 musicWidget?.addEventListener("click", (event) => {
   // Нажатия на кнопки управления музыкой не открывают другой экран.
-  if (event.target.closest("button")) return;
+  if (event.target.closest("button, input, select, textarea, a, label")) return;
   showScreen("music");
 });
 musicWidget?.addEventListener("keydown", (event) => {
