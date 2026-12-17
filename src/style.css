@@ -352,6 +352,124 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 }
 
 
+/* ---------- Music screen: single aligned control dock ---------- */
+#screen-music .music-player-card{padding-bottom:12px}
+#screen-music .media-control-dock{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;
+  gap:8px;
+  min-height:54px;
+  margin-top:auto;
+  position:relative;
+  z-index:2;
+}
+#screen-music .media-controls{
+  grid-column:2;
+  grid-row:1;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:26px;
+  margin:0;
+  white-space:nowrap;
+}
+#screen-music .media-volume-group{
+  grid-column:1;
+  grid-row:1;
+  display:flex;
+  align-items:center;
+  justify-self:start;
+  min-width:0;
+  max-width:100%;
+  gap:7px;
+}
+#screen-music .media-volume-toggle,
+#screen-music .media-lyrics-toggle{
+  position:relative;
+  inset:auto;
+  display:grid;
+  place-items:center;
+  flex:0 0 34px;
+  width:34px;
+  height:34px;
+  padding:0;
+  border:1px solid rgba(255,255,255,.16);
+  border-radius:11px;
+  background:rgba(17,22,43,.22);
+  color:rgba(255,255,255,.82);
+  backdrop-filter:blur(8px);
+  transition:background .2s ease,color .2s ease,border-color .2s ease,transform .2s ease,box-shadow .2s ease;
+}
+#screen-music .media-volume-toggle svg,
+#screen-music .media-lyrics-toggle svg{
+  width:18px;
+  height:18px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.7;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+#screen-music .media-volume-toggle:hover,
+#screen-music .media-lyrics-toggle:hover{
+  background:rgba(255,255,255,.17);
+  color:#fff;
+  border-color:rgba(255,255,255,.28);
+  transform:translateY(-1px);
+}
+#screen-music .media-volume-group.is-open .media-volume-toggle,
+#screen-music .media-lyrics-toggle.is-active{
+  color:#fff;
+  background:rgba(255,255,255,.19);
+  border-color:rgba(255,255,255,.27);
+  box-shadow:0 3px 12px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.12);
+}
+#screen-music .media-volume-row{
+  display:flex;
+  align-items:center;
+  flex:0 1 0;
+  width:0;
+  max-width:0;
+  min-width:0;
+  gap:7px;
+  margin:0;
+  padding:0;
+  overflow:hidden;
+  opacity:0;
+  transform:translateX(-8px);
+  pointer-events:none;
+  transition:max-width .32s cubic-bezier(.2,.82,.22,1),width .32s cubic-bezier(.2,.82,.22,1),opacity .2s ease,transform .32s cubic-bezier(.2,.82,.22,1);
+}
+#screen-music .media-volume-group.is-open .media-volume-row{
+  flex:0 1 190px;
+  width:190px;
+  max-width:190px;
+  opacity:1;
+  transform:translateX(0);
+  pointer-events:auto;
+}
+#screen-music .media-volume-row svg{flex:0 0 15px;width:15px;height:15px}
+#screen-music .media-volume-row input{flex:1 1 90px;width:90px;min-width:48px;height:14px}
+#screen-music .media-volume-row span{flex:0 0 34px;min-width:34px;font-size:9px}
+#screen-music .media-lyrics-toggle{
+  grid-column:3;
+  grid-row:1;
+  justify-self:end;
+  z-index:2;
+}
+#screen-music .media-equalizer{right:17px!important}
+#screen-music .music-layout.lyrics-hidden{grid-template-columns:minmax(0,1fr) minmax(0,0fr)}
+@media(max-width:620px){
+  #screen-music .media-controls{gap:15px}
+  #screen-music .media-volume-group.is-open .media-volume-row{width:128px;max-width:128px;flex-basis:128px}
+}
+@media(prefers-reduced-motion:reduce){
+  #screen-music .media-volume-row,
+  #screen-music .media-volume-toggle,
+  #screen-music .media-lyrics-toggle{transition:none!important}
+}
+
 /* ---------- Компактная панель: погода и музыкальный мини-плеер ---------- */
 .compact-island{
   display:none;
