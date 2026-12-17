@@ -3112,3 +3112,75 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   #screen-home .weather-current .weather-icon svg{width:26px!important;height:26px!important}
   #screen-home .weather-current-main #temp{font-size:19px!important}
 }
+
+
+/* Keep wind on the same baseline as the current condition (e.g. "Туман"). */
+#screen-home .weather-current-panel{
+  grid-template-rows:25px minmax(0,1fr)!important;
+  gap:4px!important;
+}
+#screen-home .weather-current{
+  grid-template-columns:32px minmax(0,1fr)!important;
+  grid-template-rows:auto auto auto!important;
+  column-gap:7px!important;
+  row-gap:3px!important;
+  align-content:center!important;
+  padding-bottom:0!important;
+}
+#screen-home .weather-current .weather-icon{
+  width:32px!important;height:32px!important;
+}
+#screen-home .weather-current .weather-icon svg{
+  width:30px!important;height:30px!important;
+}
+#screen-home .weather-current-main #temp{
+  grid-column:2!important;
+  grid-row:1!important;
+  font-size:21px!important;
+  line-height:1!important;
+}
+#screen-home .weather-description-row{
+  grid-column:1 / -1!important;
+  grid-row:2!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:12px!important;
+  min-width:0!important;
+  width:100%!important;
+}
+#screen-home .weather-current-main #wdesc{
+  display:block!important;
+  min-width:0!important;
+  font-size:9px!important;
+  line-height:1.15!important;
+  white-space:nowrap!important;
+}
+#screen-home .weather-inline-wind{
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:4px!important;
+  flex:0 0 auto!important;
+  color:var(--muted)!important;
+  white-space:nowrap!important;
+}
+#screen-home .weather-inline-wind svg{
+  width:12px!important;height:12px!important;
+  stroke:currentColor!important;fill:none!important;
+  opacity:.8!important;
+}
+#screen-home .weather-inline-wind b{
+  font-size:9px!important;
+  line-height:1!important;
+  font-weight:600!important;
+}
+#screen-home .weather-current-main #feels-like{
+  grid-column:1 / -1!important;
+  grid-row:3!important;
+  display:block!important;
+  max-width:100%!important;
+  font-size:9px!important;
+  line-height:1.15!important;
+  white-space:nowrap!important;
+}
+#screen-home .weather-metrics{display:none!important}
