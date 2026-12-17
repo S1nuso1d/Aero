@@ -145,6 +145,13 @@ async function weather() {
       const dayIndex = 1;
       if (daily.time.length > dayIndex) {
         const [dayIcon] = describe(daily.weather_code[dayIndex]);
+        const [year, month, day] = daily.time[dayIndex].split("-").map(Number);
+        const forecastDate = new Date(year, month - 1, day);
+        const weekday = new Intl.DateTimeFormat("ru-RU", { weekday: "short" })
+          .format(forecastDate)
+          .replace(/\\.$/, "");
+        const shortDate = `${String(day).padStart(2, "0")}.${String(month).padStart(2, "0")}`;
+        $("forecast-date").textContent = `ЗАВТРА · ${weekday} · ${shortDate}`;
         $("weather-forecast").innerHTML = `<div class="forecast-day"><span class="forecast-icon">${ICONS[dayIcon]}</span><div class="forecast-temperatures"><b>${Math.round(daily.temperature_2m_max[dayIndex])}°</b><em>${Math.round(daily.temperature_2m_min[dayIndex])}°</em></div></div>`;
       }
     }
