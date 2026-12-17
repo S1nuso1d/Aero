@@ -148,36 +148,22 @@
     apply();
   }
 
-  /* ---------- Настройки: единый список и отдельные редакторы ---------- */
+  /* ---------- Настройки: единый список с выдвижными панелями ---------- */
   function buildSettings() {
     const page = document.querySelector("#screen-settings .settings-page");
     if (!page) return;
 
-    const autoRow = page.querySelector("#auto")?.closest(".setting-row");
-    const quitRow = page.querySelector("#quit")?.closest(".setting-row");
-    const accentPicker = document.querySelector(".bottom-colors");
+    const autoInput = page.querySelector("#auto");
+    const quitButton = page.querySelector("#quit");
     const list = document.createElement("div");
     list.className = "settings-list";
-    const editor = document.createElement("section");
-    editor.className = "settings-editor";
-    editor.hidden = true;
 
-    const values = {};
     const labelColor = (value) => ({
       "#ffc83d": "Жёлтый", "#6aa8ff": "Синий", "#b784ff": "Фиолетовый",
       "#47d18c": "Зелёный", "#ff6b8b": "Розовый", "#ff8a3d": "Оранжевый"
     }[String(value || "").toLowerCase()] || "Свой цвет");
-
-    const entry = (section, title, description, value, editorContent, key) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "settings-entry";
-      button.dataset.setting = key;
-      button.innerHTML = `<span class="settings-entry-copy"><strong>${title}</strong><small>${description}</small></span><span class="settings-entry-value">${value}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
-      section.body.appendChild(button);
-      button.addEventListener("click", () => openEditor(title, description, editorContent, button));
-      return button;
-    };
+    const densityLabels = { low: "Мало", normal: "Обычно", high: "Много" };
+    const colors = ["#ffc83d", "#6aa8ff", "#b784ff", "#47d18c", "#ff6b8b", "#ff8a3d"];
 
     const section = (title) => {
       const node = document.createElement("section");
@@ -189,171 +175,223 @@
       body.className = "settings-section-items";
       node.append(heading, body);
       list.appendChild(node);
-      return { node, body };
+      return body;
     };
 
-    const editorBody = (title, description, content) => {
-      const wrap = document.createElement("div");
-      wrap.className = "settings-editor-content";
+    const addRow = (parent, title, description, key, options = {}) => {
+      const card = document.createElement("section");
+      card.className = "settings-item";
+      card.dataset.setting = key;
+      const row = document.createElement("div");
+      row.className = "settings-item-row";
       const copy = document.createElement("div");
-      copy.className = "settings-editor-description";
-      copy.textContent = description;
-      wrap.append(copy, content);
-      return wrap;
+      copy.className = "settings-item-copy";
+      const name = document.createElement("strong");
+      name.textContent = title;
+      const detail = document.createElement("small");
+      detail.textContent = description;
+      copy.append(name, detail);
+      row.appendChild(copy);
+
+      let valueNode = null;
+      let panel = null;
+      if (options.switchInput) {
+        const toggle = document.createElement("label");
+        toggle.className = "settings-toggle";
+        toggle.setAttribute("aria-label", title);
+        const input = options.switchInput;
+        input.classList.add("settings-switch-input");
+        toggle.append(input, document.createElement("span"));
+        toggle.lastElementChild.className = "settings-switch-track";
+        row.appendChild(toggle);
+      } else if (options.switchValue !== undefined) {
+        const toggle = document.createElement("label");
+        toggle.className = "settings-toggle";
+        toggle.setAttribute("aria-label", title);
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.className = "settings-switch-input";
+        input.dataset.key = key;
+        input.checked = Boolean(options.switchValue);
+        const track = document.createElement("span");
+        track.className = "settings-switch-track";
+        toggle.append(input, track);
+        row.appendChild(toggle);
+      } else if (options.action) {
+        const action = document.createElement("button");
+        action.type = "button";
+        action.className = "settings-inline-action";
+        action.textContent = options.actionLabel || "Открыть";
+        action.addEventListener("click", options.action);
+        row.appendChild(action);
+      } else {
+        const trigger = document.createElement("button");
+        trigger.type = "button";
+        trigger.className = "settings-item-trigger";
+        trigger.setAttribute("aria-expanded", "false");
+        valueNode = document.createElement("span");
+        valueNode.className = "settings-item-value";
+        valueNode.textContent = options.value || "";
+        const chevron = document.createElement("span");
+        chevron.className = "settings-item-chevron";
+        chevron.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>';
+        trigger.append(valueNode, chevron);
+        row.appendChild(trigger);
+        panel = document.createElement("div");
+        panel.className = "settings-inline-panel";
+        panel.hidden = true;
+        trigger.addEventListener("click", () => {
+          const opening = panel.hidden;
+          page.querySelectorAll(".settings-inline-panel").forEach((item) => { item.hidden = true; item.closest(".settings-item")?.classList.remove("is-open"); });
+          page.querySelectorAll(".settings-item-trigger").forEach((item) => item.setAttribute("aria-expanded", "false"));
+          if (opening) {
+            panel.hidden = false;
+            card.classList.add("is-open");
+            trigger.setAttribute("aria-expanded", "true");
+          }
+        });
+        card.append(row, panel);
+      }
+      if (!panel) card.appendChild(row);
+      parent.appendChild(card);
+      return { card, row, panel, valueNode };
     };
 
-    function openEditor(title, description, content, trigger) {
-      const heading = document.createElement("div");
-      heading.className = "settings-editor-heading";
-      const back = document.createElement("button");
-      back.type = "button";
-      back.className = "settings-back";
-      back.setAttribute("aria-label", "Назад к настройкам");
-      back.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6M9 12h11"/></svg>';
-      back.addEventListener("click", closeEditor);
-      const titleNode = document.createElement("strong");
-      titleNode.textContent = title;
-      heading.append(back, titleNode);
-      editor.replaceChildren(heading, content);
-      list.hidden = true;
-      editor.hidden = false;
-      editor.classList.remove("editor-enter");
-      void editor.offsetWidth;
-      editor.classList.add("editor-enter");
-      editor.dataset.returnFocus = trigger?.dataset?.setting || "";
-      back.focus();
-    }
-
-    function closeEditor() {
-      editor.hidden = true;
-      list.hidden = false;
-      const key = editor.dataset.returnFocus;
-      list.querySelector(`[data-setting="${key}"]`)?.focus();
-    }
-
-    const makeSwitch = (key, title, description) => {
-      const item = document.createElement("section");
-      item.className = "surface setting-row setting-editor-row";
-      item.innerHTML = `<div><b>${title}</b><small>${description}</small></div><input type="checkbox" class="setting-switch" data-key="${key}" ${cfg[key] ? "checked" : ""}>`;
-      return item;
-    };
-    const makeSelect = (key, title, description, options, value) => {
-      const item = document.createElement("section");
-      item.className = "surface setting-row setting-editor-row";
-      const select = document.createElement("select");
-      select.className = "settings-select";
-      select.dataset.key = key;
-      select.setAttribute("aria-label", title);
-      select.innerHTML = options.map(([v, label]) => `<option value="${v}">${label}</option>`).join("");
-      select.value = value;
-      const copy = document.createElement("div");
-      copy.innerHTML = `<b>${title}</b><small>${description}</small>`;
-      item.append(copy, select);
-      return item;
-    };
+    const addSwitch = (parent, title, description, key, checked, input = null) =>
+      addRow(parent, title, description, key, { switchValue: checked, switchInput: input });
 
     const main = section("Основное");
-    if (autoRow) {
-      autoRow.classList.add("setting-editor-row");
-      const autoContent = editorBody("Запускать Aero при входе в Windows", "Управляет автоматическим запуском приложения после входа в систему.", autoRow);
-      entry(main, "Автозапуск", "Запускать Aero при входе в Windows", "—", autoContent, "autostart");
+    if (autoInput) addSwitch(main, "Автозапуск", "Запускать Aero при входе в Windows", "autostart", autoInput.checked, autoInput);
+
+    const appearance = section("Оформление");
+    const accent = addRow(appearance, "Цвет акцента", "Цвет выделения элементов интерфейса", "accent", { value: labelColor(localStorage.getItem("accent") || "#ffc83d") });
+    if (accent.panel) {
+      const palette = document.createElement("div");
+      palette.className = "settings-color-palette";
+      for (const color of colors) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "settings-color-chip";
+        button.dataset.color = color;
+        button.style.setProperty("--chip-color", color);
+        button.setAttribute("aria-label", "Выбрать цвет " + labelColor(color));
+        button.setAttribute("aria-pressed", String((localStorage.getItem("accent") || "#ffc83d").toLowerCase() === color));
+        button.addEventListener("click", () => {
+          window.dispatchEvent(new CustomEvent("aero-accent-select", { detail: color }));
+          accent.valueNode.textContent = labelColor(color);
+          palette.querySelectorAll("button").forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
+        });
+        palette.appendChild(button);
+      }
+      const custom = document.createElement("div");
+      custom.className = "settings-custom-color";
+      const picker = document.createElement("input");
+      picker.type = "color";
+      picker.value = localStorage.getItem("accent") || "#ffc83d";
+      picker.setAttribute("aria-label", "Свой цвет акцента");
+      const applyColor = document.createElement("button");
+      applyColor.type = "button";
+      applyColor.className = "settings-inline-action";
+      applyColor.textContent = "Применить свой цвет";
+      applyColor.addEventListener("click", () => {
+        window.dispatchEvent(new CustomEvent("aero-accent-select", { detail: picker.value }));
+        accent.valueNode.textContent = labelColor(picker.value);
+        palette.querySelectorAll("button").forEach((item) => item.setAttribute("aria-pressed", String(item.dataset.color === picker.value.toLowerCase())));
+      });
+      custom.append(picker, applyColor);
+      accent.panel.append(palette, custom);
     }
 
-    const appearance = section("Внешний вид");
-    if (accentPicker) {
-      accentPicker.classList.add("settings-accent-picker", "accent-picker");
-      const accentContent = editorBody("Цвет акцента", "Выбери один из готовых цветов или задай собственный.", accentPicker);
-      entry(appearance, "Цвет акцента", "Цвет выделения элементов интерфейса", labelColor(localStorage.getItem("accent") || "#ffc83d"), accentContent, "accent");
+    const mascot = addRow(appearance, "Маскот", "Персонаж, который отображается на острове", "mascot", { value: window.AeroMascots?.list?.().find((item) => item.id === window.AeroMascots.get())?.name || "Панда" });
+    if (mascot.panel) {
+      const picker = document.createElement("div");
+      picker.className = "settings-mascot-grid";
+      for (const item of window.AeroMascots?.list?.() || []) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "settings-mascot-option";
+        button.dataset.mascot = item.id;
+        button.setAttribute("aria-pressed", String(item.id === window.AeroMascots.get()));
+        const preview = document.createElement("span");
+        preview.className = "settings-mascot-preview";
+        preview.innerHTML = window.AeroMascots.preview(item.id);
+        const name = document.createElement("span");
+        name.textContent = item.name;
+        button.append(preview, name);
+        button.addEventListener("click", () => {
+          window.AeroMascots.set(item.id);
+          mascot.valueNode.textContent = item.name;
+          picker.querySelectorAll("button").forEach((node) => node.setAttribute("aria-pressed", String(node === button)));
+        });
+        picker.appendChild(button);
+      }
+      mascot.panel.appendChild(picker);
     }
-    const mascotSelect = document.createElement("select");
-    mascotSelect.className = "settings-select";
-    mascotSelect.dataset.key = "mascot";
-    mascotSelect.setAttribute("aria-label", "Выбор маскота");
-    mascotSelect.innerHTML = (window.AeroMascots?.list?.() || []).map((mascot) => `<option value="${mascot.id}">${mascot.name}</option>`).join("");
-    if (window.AeroMascots) mascotSelect.value = window.AeroMascots.get();
-    const mascotRow = document.createElement("section");
-    mascotRow.className = "surface setting-row setting-editor-row";
-    const mascotCopy = document.createElement("div");
-    mascotCopy.innerHTML = "<b>Маскот</b><small>Персонаж, который отображается на острове</small>";
-    mascotRow.append(mascotCopy, mascotSelect);
-    entry(appearance, "Маскот", "Персонаж, который отображается на острове", mascotSelect.selectedOptions[0]?.textContent || "Панда", editorBody("Выбор маскота", "Выбери персонажа для острова Aero.", mascotRow), "mascot");
 
     const atmosphere = section("Атмосфера Aero");
-    const festiveContent = editorBody("Новогоднее оформление", "Включает праздничные детали интерфейса, гирлянду и шапочку на маскоте.", makeSwitch("festive", "Новогоднее оформление", "Гирлянда и шапочка на маскоте"));
-    entry(atmosphere, "Новогоднее оформление", "Гирлянда и шапочка на маскоте", cfg.festive ? "Включено" : "Выключено", festiveContent, "festive");
+    addSwitch(atmosphere, "Новогоднее оформление", "Гирлянда и шапочка на маскоте", "festive", cfg.festive);
 
     const effects = section("Снег и эффекты");
-    entry(effects, "Снег на рабочем столе", "Снегопад и сугробы на окнах", cfg.snowDesktop ? "Включено" : "Выключено", editorBody("Снег на рабочем столе и окнах", "Снегопад и сугробы, которые осыпаются при перемещении окон.", makeSwitch("snowDesktop", "Снег на рабочем столе и окнах", "Показывать снег и накопление на окнах")), "snowDesktop");
-    entry(effects, "Обратный отсчёт", "До наступления Нового года", cfg.countdown ? "Включено" : "Выключено", editorBody("Обратный отсчёт", "Показывать время до Нового года на острове Aero.", makeSwitch("countdown", "Обратный отсчёт", "В последнюю минуту отображаются секунды")), "countdown");
-    entry(effects, "Салют", "Фейерверк в праздничный момент", cfg.fireworks ? "Включён" : "Выключен", editorBody("Салют", "Показывать праздничный фейерверк в полночь.", makeSwitch("fireworks", "Салют", "Фейерверк в полночь и при проверке")), "fireworks");
+    addSwitch(effects, "Снег на рабочем столе", "Снегопад и сугробы на окнах", "snowDesktop", cfg.snowDesktop);
+    addSwitch(effects, "Обратный отсчёт", "До наступления Нового года", "countdown", cfg.countdown);
+    addSwitch(effects, "Салют", "Фейерверк в праздничный момент", "fireworks", cfg.fireworks);
 
-    const densityContent = editorBody("Плотность снега", "Выбери, сколько снежинок будет появляться на экране.", makeSelect("density", "Плотность снега", "Влияет на количество частиц", [["low", "Мало"], ["normal", "Обычно"], ["high", "Много"]], cfg.density));
-    entry(effects, "Плотность снега", "Количество снежинок и интенсивность снегопада", ({ low: "Мало", normal: "Обычно", high: "Много" })[cfg.density], densityContent, "density");
-
-    const preview = document.createElement("div");
-    preview.className = "settings-preview-actions";
-    preview.innerHTML = '<button type="button" class="secondary-button" data-test="count">Отсчёт 10 с</button><button type="button" class="secondary-button" data-test="fw">Салют</button><button type="button" class="secondary-button" data-test="clear-snow">Очистить снег</button>';
-    entry(effects, "Предпросмотр эффектов", "Проверить и очистить праздничные эффекты", "Открыть", editorBody("Предпросмотр эффектов", "Запусти демонстрацию или очисти накопившийся снег.", preview), "preview");
-
-    const app = section("Приложение");
-    if (quitRow) {
-      const quitButton = quitRow.querySelector("#quit");
-      const quitContent = editorBody("Завершение работы", "Aero будет полностью закрыто.", quitRow);
-      entry(app, "Завершение работы", "Закрыть приложение Aero", "Выход", quitContent, "quit");
-      const trigger = app.body.querySelector('[data-setting="quit"]');
-      trigger?.addEventListener("click", () => quitButton?.click());
+    const density = addRow(effects, "Плотность снега", "Количество снежинок и интенсивность снегопада", "density", { value: densityLabels[cfg.density] || "Обычно" });
+    if (density.panel) {
+      const choices = document.createElement("div");
+      choices.className = "settings-choice-list";
+      for (const [value, label] of [["low", "Мало"], ["normal", "Обычно"], ["high", "Много"]]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "settings-choice";
+        button.textContent = label;
+        button.setAttribute("aria-pressed", String(cfg.density === value));
+        button.addEventListener("click", () => {
+          cfg.density = value;
+          save();
+          density.valueNode.textContent = label;
+          choices.querySelectorAll("button").forEach((node) => node.setAttribute("aria-pressed", String(node === button)));
+        });
+        choices.appendChild(button);
+      }
+      density.panel.appendChild(choices);
     }
 
-    page.replaceChildren(list, editor);
+    const preview = addRow(effects, "Предпросмотр эффектов", "Проверить и очистить праздничные эффекты", "preview", { value: "Показать" });
+    if (preview.panel) {
+      const actions = document.createElement("div");
+      actions.className = "settings-preview-actions";
+      actions.innerHTML = '<button type="button" class="secondary-button" data-test="count">Отсчёт 10 с</button><button type="button" class="secondary-button" data-test="fw">Салют</button><button type="button" class="secondary-button" data-test="clear-snow">Очистить снег</button>';
+      preview.panel.appendChild(actions);
+    }
+
+    const app = section("Приложение");
+    if (quitButton) {
+      const quit = addRow(app, "Завершение работы", "Полностью закрыть Aero", "quit", { action: () => quitButton.click(), actionLabel: "Выход" });
+      quit.card.classList.add("settings-quit-item");
+    }
+
+    page.replaceChildren(list);
     page.addEventListener("change", (event) => {
       const control = event.target;
       const key = control?.dataset?.key;
-      if (!key) return;
-      if (key === "mascot") {
-        window.AeroMascots?.set(control.value);
-        const item = list.querySelector('[data-setting="mascot"] .settings-entry-value');
-        if (item) item.textContent = control.selectedOptions[0]?.textContent || "Панда";
-        return;
-      }
-      cfg[key] = control.type === "checkbox" ? control.checked : control.value;
+      if (!key || key === "autostart" || key === "mascot") return;
+      cfg[key] = Boolean(control.checked);
       save();
-      const item = list.querySelector(`[data-setting="${key}"] .settings-entry-value`);
-      if (item) item.textContent = key === "density"
-        ? ({ low: "Мало", normal: "Обычно", high: "Много" })[cfg[key]]
-        : (cfg[key] ? (key === "fireworks" ? "Включён" : "Включено") : (key === "fireworks" ? "Выключен" : "Выключено"));
-    });
-    page.addEventListener("change", (event) => {
-      if (event.target?.id === "auto") {
-        const value = event.target.checked ? "Включено" : "Выключено";
-        const item = list.querySelector('[data-setting="autostart"] .settings-entry-value');
-        if (item) item.textContent = value;
-      }
     });
     page.addEventListener("click", (event) => {
       const test = event.target.closest("[data-test]")?.dataset.test;
       if (test === "count") { demoTarget = Date.now() + 10500; firedFor = null; lastNum = null; nyLoop(); }
-      if (test === "fw") fireFireworks(10);
+      if (test === "fw") fireFireworks(14);
       if (test === "clear-snow") emit("aero-clear-window-snow", {});
     });
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && !editor.hidden) closeEditor();
-    });
-    document.querySelectorAll("#swatches button").forEach((button) => {
-      button.addEventListener("click", () => {
-        const item = list.querySelector('[data-setting="accent"] .settings-entry-value');
-        if (item) item.textContent = labelColor(button.dataset.c);
+    const autoValue = autoInput?.checked;
+    if (autoInput && autoValue !== undefined) {
+      autoInput.addEventListener("change", () => {
+        autoInput.closest(".settings-item")?.classList.toggle("is-enabled", autoInput.checked);
       });
-    });
-    $("custom-color-apply")?.addEventListener("click", () => {
-      const item = list.querySelector('[data-setting="accent"] .settings-entry-value');
-      if (item) item.textContent = labelColor($("custom-color")?.value);
-    });
-    const autoValue = autoRow?.querySelector("#auto")?.checked;
-    if (autoValue !== undefined) list.querySelector('[data-setting="autostart"] .settings-entry-value').textContent = autoValue ? "Включено" : "Выключено";
-    window.addEventListener("aero-autostart-state", (event) => {
-      const item = list.querySelector('[data-setting="autostart"] .settings-entry-value');
-      if (item) item.textContent = event.detail ? "Включено" : "Выключено";
-    });
+      window.addEventListener("aero-autostart-state", (event) => { autoInput.checked = Boolean(event.detail); });
+    }
   }
   /* ---------- События приложения ---------- */
   const listen = tauri?.event?.listen;
