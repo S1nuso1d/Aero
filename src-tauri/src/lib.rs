@@ -86,6 +86,149 @@ struct DisplayMonitor {
     brightness: u32,
 }
 
+
+#[derive(Clone, Serialize)]
+struct SystemRadioState {
+    wifi_enabled: Option<bool>,
+    bluetooth_enabled: Option<bool>,
+}
+
+#[cfg(target_os = "windows")]
+mod system_radios {
+    use super::SystemRadioState;
+    use windows::Devices::Radios::{Radio, RadioAccessStatus, RadioKind, RadioState};
+    use windows::Win32::System::WinRT::{
+        RoInitialize, RoUninitialize, RO_INIT_MULTITHREADED,
+    };
+
+    fn with_winrt<T>(action: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+        unsafe {
+            RoInitialize(RO_INIT_MULTITHREADED)
+                .ok()
+                .map_err(|error| format!("Не удалось инициализировать Windows Runtime: {error}"))?;
+            let result = action();
+            RoUninitialize();
+            result
+        }
+    }
+
+    fn radios() -> Result<Vec<Radio>, String> {
+        let collection = Radio::GetRadiosAsync()
+            .map_err(|error| format!("Не удалось получить радиомодули Windows: {error}"))?
+            .join()
+            .map_err(|error| format!("Не удалось завершить поиск радиомодулей: {error}"))?;
+
+        let count = collection.Size()
+            .map_err(|error| format!("Не удалось прочитать список радиомодулей: {error}"))?;
+        let mut result = Vec::with_capacity(count as usize);
+        for index in 0..count {
+            result.push(collection.GetAt(index)
+                .map_err(|error| format!("Не удалось получить радиомодуль: {error}"))?);
+        }
+        Ok(result)
+    }
+
+    fn kind_enabled(items: &[Radio], kind: RadioKind) -> Result<Option<bool>, String> {
+        let mut found = false;
+        let mut enabled = false;
+        for radio in items {
+            if radio.Kind().map_err(|error| error.to_string())? != kind {
+                continue;
+            }
+            let state = radio.State().map_err(|error| error.to_string())?;
+            if state == RadioState::Disabled || state == RadioState::Unknown {
+                continue;
+            }
+            found = true;
+            enabled |= state == RadioState::On;
+        }
+        Ok(if found { Some(enabled) } else { None })
+    }
+
+    pub fn get_state() -> Result<SystemRadioState, String> {
+        with_winrt(|| {
+            let items = radios()?;
+            Ok(SystemRadioState {
+                wifi_enabled: kind_enabled(&items, RadioKind::WiFi)?,
+                bluetooth_enabled: kind_enabled(&items, RadioKind::Bluetooth)?,
+            })
+        })
+    }
+
+    pub fn set_state(kind_name: &str, enabled: bool) -> Result<(), String> {
+        with_winrt(|| {
+            let kind = match kind_name {
+                "wifi" => RadioKind::WiFi,
+                "bluetooth" => RadioKind::Bluetooth,
+                _ => return Err("Неизвестный тип радиомодуля".into()),
+            };
+
+            let access = Radio::RequestAccessAsync()
+                .map_err(|error| format!("Не удалось запросить разрешение Windows: {error}"))?
+                .join()
+                .map_err(|error| format!("Не удалось получить разрешение Windows: {error}"))?;
+            if access != RadioAccessStatus::Allowed {
+                return Err("Windows не разрешила Aero управлять радиомодулями".into());
+            }
+
+            let items = radios()?;
+            let mut changed = 0usize;
+            for radio in items {
+                if radio.Kind().map_err(|error| error.to_string())? != kind {
+                    continue;
+                }
+                let current = radio.State().map_err(|error| error.to_string())?;
+                if current == RadioState::Disabled || current == RadioState::Unknown {
+                    continue;
+                }
+                let target = if enabled { RadioState::On } else { RadioState::Off };
+                if current == target {
+                    changed += 1;
+                    continue;
+                }
+                let result = radio.SetStateAsync(target)
+                    .map_err(|error| format!("Не удалось отправить команду радиомодулю: {error}"))?
+                    .join()
+                    .map_err(|error| format!("Не удалось изменить состояние радиомодуля: {error}"))?;
+                if result != RadioAccessStatus::Allowed {
+                    return Err("Windows или аппаратный переключатель запретили изменение состояния".into());
+                }
+                changed += 1;
+            }
+
+            if changed == 0 {
+                return Err("Подходящий радиомодуль не найден или отключён аппаратно".into());
+            }
+            Ok(())
+        })
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+mod system_radios {
+    use super::SystemRadioState;
+    pub fn get_state() -> Result<SystemRadioState, String> {
+        Err("Управление радиомодулями доступно только в Windows".into())
+    }
+    pub fn set_state(_kind: &str, _enabled: bool) -> Result<(), String> {
+        Err("Управление радиомодулями доступно только в Windows".into())
+    }
+}
+
+#[tauri::command]
+fn get_system_radio_state() -> Result<SystemRadioState, String> {
+    std::thread::spawn(system_radios::get_state)
+        .join()
+        .map_err(|_| "Поток чтения состояния радиомодулей завершился аварийно".to_string())?
+}
+
+#[tauri::command]
+fn set_system_radio_state(kind: String, enabled: bool) -> Result<(), String> {
+    std::thread::spawn(move || system_radios::set_state(&kind, enabled))
+        .join()
+        .map_err(|_| "Поток изменения состояния радиомодулей завершился аварийно".to_string())?
+}
+
 #[derive(Clone, Serialize)]
 struct AudioDevice {
     id: String,
@@ -1526,6 +1669,8 @@ pub fn run() {
             set_default_audio_device,
             get_display_monitors,
             set_display_brightness,
+            get_system_radio_state,
+            set_system_radio_state,
             open_sound_settings,
             get_autostart,
             set_autostart,
