@@ -1093,6 +1093,15 @@ function renderAudioState(state) {
   if (!audioDragging.output) renderAudioSlider("output", state.output_volume);
   if (!audioDragging.input) renderAudioSlider("input", state.input_volume);
   renderMuteButton("output", state.output_muted);
+  const microphoneTile = $("microphone-tile");
+  if (microphoneTile) {
+    const microphoneAvailable = typeof state.input_muted === "boolean";
+    microphoneTile.disabled = !microphoneAvailable;
+    microphoneTile.classList.toggle("is-on", microphoneAvailable && !state.input_muted);
+    const status = microphoneTile.querySelector("small");
+    if (status) status.textContent = microphoneAvailable ? (state.input_muted ? "Выкл." : "Вкл.") : "Недоступен";
+    microphoneTile.setAttribute("aria-pressed", String(microphoneAvailable && !state.input_muted));
+  }
   populateAudioDevices("output-device-select", state.output_devices, state.output_device_id, "Нет устройства");
   populateAudioDevices("input-device-select", state.input_devices, state.input_device_id, "Нет микрофона");
 }
@@ -1106,6 +1115,12 @@ async function refreshAudioState() {
     renderAudioSlider("output", null);
     renderAudioSlider("input", null);
     renderMuteButton("output", null);
+    const microphoneTile = $("microphone-tile");
+    if (microphoneTile) {
+      microphoneTile.disabled = true;
+      const status = microphoneTile.querySelector("small");
+      if (status) status.textContent = "Недоступен";
+    }
     populateAudioDevices("output-device-select", [], null, "Аудио недоступно");
     populateAudioDevices("input-device-select", [], null, "Микрофон недоступен");
   }
@@ -1152,8 +1167,8 @@ function bindAudioSlider(direction, inputId) {
 async function toggleAudioMute(direction) {
   const current = direction === "output" ? audioState?.output_muted : audioState?.input_muted;
   if (typeof current !== "boolean") return;
-  const button = $(direction === "output" ? "system-mute" : "input-mute");
-  if (button) button.disabled = true;
+  const control = direction === "output" ? $("system-mute") : $("microphone-tile");
+  if (control) control.disabled = true;
   try {
     await callTauri("set_audio_mute", { direction, muted: !current });
   } catch (error) {
