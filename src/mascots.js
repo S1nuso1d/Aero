@@ -55,7 +55,7 @@
   const NO_HAT = new Set(["snowman", "reindeer"]);
   const HAT = `<g class="m-hat"><path d="M9.5 10.5C10 3 20 -1 28 3C31 4.5 33 6.5 33.5 9.5C26 6.5 17 7 9.5 10.5Z" fill="#e23b4a"/><path d="M6.5 10.6Q20 6 33.5 10.6Q34.4 14 31 14Q20 10.8 9 14Q5.6 14 6.5 10.6Z" fill="#f7f7fa"/><circle cx="34" cy="7.2" r="3" fill="#f7f7fa"/></g>`;
   const ZZZ = `<g class="m-zzz"><text x="30" y="8" font-size="7" font-weight="700" fill="#9ec5ff">z</text><text x="34" y="3" font-size="5" font-weight="700" fill="#9ec5ff">z</text></g>`;
-  const wrap = (id, hat) => `<svg viewBox="0 0 40 34" overflow="visible" role="img" aria-label="${MASCOTS[id].name}" focusable="false"><g class="m-body">${MASCOTS[id].svg}${hat && !NO_HAT.has(id) ? HAT : ""}</g>${ZZZ}</svg>`;
+  const wrap = (id, hat) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 34" overflow="visible" role="img" aria-label="${MASCOTS[id].name}" focusable="false"><g class="m-body">${MASCOTS[id].svg}${hat && !NO_HAT.has(id) ? HAT : ""}</g>${ZZZ}</svg>`;
 
   let current = "panda";
   try { current = localStorage.getItem(KEY) || "panda"; } catch {}
