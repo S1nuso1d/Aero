@@ -745,8 +745,12 @@ async function loadLyrics(track) {
   } catch (error) {
     if (lyricsTrackKey !== mediaTrackIdentity(track)) return;
     $("lyrics-status").textContent = "Недоступно";
-    $("lyrics-content").innerHTML = '<div class="lyrics-placeholder"></div>';
-    $("lyrics-content").firstElementChild.textContent = error.message || "Не удалось получить текст песни.";
+    const message = error?.message || "Не удалось получить текст песни.";
+    $("lyrics-content").innerHTML = "";
+    const placeholder = document.createElement("div");
+    placeholder.className = "lyrics-placeholder";
+    placeholder.textContent = message;
+    $("lyrics-content").append(placeholder);
   }
 }
 
