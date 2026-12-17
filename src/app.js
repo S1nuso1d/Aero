@@ -1127,6 +1127,60 @@ displaySlider?.addEventListener("change", (event) => {
 displaySlider?.addEventListener("pointerup", () => { displayBrightnessDragging = false; });
 displaySlider?.addEventListener("blur", () => { displayBrightnessDragging = false; });
 
+
+let systemRadioState = null;
+const radioBusy = { wifi: false, bluetooth: false };
+
+function renderRadioTile(kind, enabled) {
+  const tile = $(kind === "wifi" ? "wifi-tile" : "bluetooth-tile");
+  if (!tile) return;
+  const available = typeof enabled === "boolean";
+  tile.disabled = !available || radioBusy[kind];
+  tile.classList.toggle("is-on", available && enabled);
+  tile.setAttribute("aria-pressed", String(available && enabled));
+  const status = tile.querySelector("small");
+  if (status) {
+    status.textContent = !available ? "Недоступен" : (enabled ? "Вкл." : "Выкл.");
+  }
+}
+
+function renderSystemRadioState(state) {
+  systemRadioState = state;
+  renderRadioTile("wifi", state?.wifi_enabled);
+  renderRadioTile("bluetooth", state?.bluetooth_enabled);
+}
+
+async function refreshSystemRadioState() {
+  try {
+    const state = await callTauri("get_system_radio_state");
+    renderSystemRadioState(state);
+  } catch (error) {
+    console.warn("Не удалось получить состояние Wi-Fi/Bluetooth:", error);
+    renderSystemRadioState(null);
+  }
+}
+
+async function toggleSystemRadio(kind) {
+  const key = kind === "wifi" ? "wifi_enabled" : "bluetooth_enabled";
+  const current = systemRadioState?.[key];
+  if (typeof current !== "boolean" || radioBusy[kind]) return;
+
+  radioBusy[kind] = true;
+  renderRadioTile(kind, current);
+  try {
+    await callTauri("set_system_radio_state", { kind, enabled: !current });
+  } catch (error) {
+    console.warn(`Не удалось переключить ${kind}:`, error);
+  } finally {
+    radioBusy[kind] = false;
+    await refreshSystemRadioState();
+  }
+}
+
+$("wifi-tile")?.addEventListener("click", () => { void toggleSystemRadio("wifi"); });
+$("bluetooth-tile")?.addEventListener("click", () => { void toggleSystemRadio("bluetooth"); });
+void refreshSystemRadioState();
+
 let audioState = null;
 const audioSliderTimers = { output: null, input: null };
 const audioDragging = { output: false, input: false };
@@ -1308,6 +1362,7 @@ void refreshDisplayMonitors();
 window.addEventListener("focus", () => {
   if (!audioDragging.output && !audioDragging.input) void refreshAudioState();
   if (!displayBrightnessDragging) void refreshDisplayMonitors();
+  if (!radioBusy.wifi && !radioBusy.bluetooth) void refreshSystemRadioState();
 });
 
 /* ---------- Запуск ---------- */
