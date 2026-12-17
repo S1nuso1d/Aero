@@ -859,6 +859,8 @@ mod display_brightness {
     use super::DisplayMonitor;
     use std::ffi::c_void;
     use std::ptr::{null, null_mut};
+    use serde::{Deserialize, Serialize};
+    use wmi::WMIConnection;
 
     #[repr(C)]
     struct NativeRect {
@@ -943,6 +945,86 @@ mod display_brightness {
         if name.is_empty() { "Монитор".into() } else { name }
     }
 
+    #[derive(Deserialize)]
+    #[serde(rename = "WmiMonitorBrightness")]
+    #[serde(rename_all = "PascalCase")]
+    struct WmiMonitorBrightness {
+        active: bool,
+        instance_name: String,
+        current_brightness: u8,
+    }
+
+    #[derive(Deserialize)]
+    #[serde(rename = "WmiMonitorBrightnessMethods")]
+    #[serde(rename_all = "PascalCase")]
+    struct WmiMonitorBrightnessMethods {
+        active: bool,
+        instance_name: String,
+        #[serde(rename = "__PATH")]
+        path: String,
+    }
+
+    #[derive(Serialize)]
+    #[serde(rename_all = "PascalCase")]
+    struct WmiSetBrightnessInput {
+        timeout: u32,
+        brightness: u8,
+    }
+
+    #[derive(Deserialize)]
+    #[serde(rename_all = "PascalCase")]
+    struct WmiSetBrightnessOutput {
+        return_value: u32,
+    }
+
+    fn internal_monitors() -> Result<Vec<DisplayMonitor>, String> {
+        let connection = WMIConnection::with_namespace_path("ROOT\\WMI")
+            .map_err(|error| format!("Не удалось подключиться к WMI для встроенного экрана: {error}"))?;
+        let brightness: Vec<WmiMonitorBrightness> = connection.query()
+            .map_err(|error| format!("Не удалось прочитать яркость встроенного экрана: {error}"))?;
+        let methods: Vec<WmiMonitorBrightnessMethods> = connection.query()
+            .map_err(|error| format!("Не удалось получить управление яркостью встроенного экрана: {error}"))?;
+
+        let mut result = Vec::new();
+        for (index, monitor) in brightness.into_iter().filter(|item| item.active).enumerate() {
+            if methods.iter().any(|method| method.active && method.instance_name == monitor.instance_name) {
+                result.push(DisplayMonitor {
+                    id: format!("wmi:{}", monitor.instance_name),
+                    name: format!("Встроенный экран {}", index + 1),
+                    brightness: (monitor.current_brightness as u32).min(100),
+                });
+            }
+        }
+        Ok(result)
+    }
+
+    fn set_internal_brightness(instance_name: &str, value: u32) -> Result<(), String> {
+        let connection = WMIConnection::with_namespace_path("ROOT\\WMI")
+            .map_err(|error| format!("Не удалось подключиться к WMI: {error}"))?;
+        let methods: Vec<WmiMonitorBrightnessMethods> = connection.query()
+            .map_err(|error| format!("Не удалось получить управление яркостью: {error}"))?;
+        let method = methods.iter()
+            .find(|item| item.active && item.instance_name == instance_name)
+            .ok_or_else(|| "Встроенный экран больше не доступен".to_string())?;
+
+        let output: WmiSetBrightnessOutput = connection
+            .exec_instance_method::<WmiMonitorBrightnessMethods, _>(
+                &method.path,
+                "WmiSetBrightness",
+                WmiSetBrightnessInput {
+                    timeout: 1,
+                    brightness: value.min(100) as u8,
+                },
+            )
+            .map_err(|error| format!("Windows не смогла изменить яркость встроенного экрана: {error}"))?;
+
+        if output.return_value == 0 {
+            Ok(())
+        } else {
+            Err(format!("WMI отклонил изменение яркости (код {})", output.return_value))
+        }
+    }
+
     pub fn get_monitors() -> Result<Vec<DisplayMonitor>, String> {
         let handles = logical_monitors()?;
         let mut result = Vec::new();
@@ -968,10 +1050,14 @@ mod display_brightness {
             }
         }
 
+        result.extend(internal_monitors().unwrap_or_default());
         Ok(result)
     }
 
     pub fn set_brightness(id: &str, value: u32) -> Result<(), String> {
+        if let Some(instance_name) = id.strip_prefix("wmi:") {
+            return set_internal_brightness(instance_name, value);
+        }
         let mut parts = id.split(':');
         let display_index: usize = parts.next().and_then(|part| part.parse().ok())
             .ok_or_else(|| "Некорректный идентификатор монитора".to_string())?;
