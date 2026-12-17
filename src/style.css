@@ -2607,3 +2607,124 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   #screen-home .weather-current-main #temp{font-size:22px!important}
   #screen-home #feels-like{font-size:9px!important}
 }
+
+
+/* Alternative weather treatment: one clean surface, editorial forecast column. */
+#screen-home .weather-dashboard{
+  background:
+    radial-gradient(ellipse at 92% 8%,rgba(106,145,255,.09),transparent 42%),
+    linear-gradient(135deg,rgba(255,255,255,.045),rgba(255,255,255,.012))!important;
+  border:1px solid rgba(255,255,255,.075)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045)!important;
+}
+#screen-home .weather-current-panel{
+  border-right:1px solid rgba(255,255,255,.11)!important;
+  padding-right:12px!important;
+}
+#screen-home .weather-period-label{
+  width:max-content!important;
+  padding:3px 7px!important;
+  border-radius:6px!important;
+  background:rgba(255,255,255,.065)!important;
+  color:rgba(225,232,248,.72)!important;
+  letter-spacing:.12em!important;
+}
+#screen-home .weather-current-main #temp{
+  font-size:26px!important;
+  text-shadow:0 2px 18px rgba(130,165,255,.13)!important;
+}
+#screen-home .weather-current-main #wdesc{
+  font-size:10px!important;
+  font-weight:650!important;
+  letter-spacing:.01em!important;
+}
+#screen-home #feels-like{
+  color:rgba(207,216,237,.68)!important;
+  font-weight:500!important;
+}
+#screen-home .weather-metrics{
+  border-top:1px solid rgba(255,255,255,.065)!important;
+  padding-top:6px!important;
+  gap:14px!important;
+}
+#screen-home .weather-metrics>span{
+  grid-template-columns:13px auto!important;
+  column-gap:6px!important;
+}
+#screen-home .weather-metrics>span svg{
+  color:#91baff!important;
+  opacity:.88!important;
+}
+#screen-home .weather-metrics>span b{
+  font-size:10px!important;
+  font-weight:700!important;
+}
+#screen-home .weather-forecast-panel{
+  max-width:112px!important;
+  padding:3px 0 3px 5px!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  display:grid!important;
+  align-content:center!important;
+  gap:9px!important;
+}
+#screen-home .forecast-heading{
+  min-height:0!important;
+  height:auto!important;
+  gap:4px!important;
+  padding-left:2px!important;
+}
+#screen-home .forecast-heading .forecast-title{
+  font-size:9px!important;
+  letter-spacing:.12em!important;
+  color:rgba(210,220,241,.62)!important;
+}
+#screen-home .forecast-heading .forecast-date{
+  font-size:10px!important;
+  line-height:1.15!important;
+  font-weight:700!important;
+  color:rgba(238,243,255,.9)!important;
+}
+#screen-home .weather-forecast{
+  align-items:center!important;
+}
+#screen-home .forecast-day{
+  min-height:0!important;
+  padding:7px 4px!important;
+  justify-content:flex-start!important;
+  gap:6px!important;
+  border-radius:9px!important;
+  background:linear-gradient(100deg,rgba(125,158,255,.12),rgba(125,158,255,.025))!important;
+  border:1px solid rgba(150,178,255,.10)!important;
+}
+#screen-home .forecast-day .forecast-icon{
+  flex:0 0 25px!important;
+  width:25px!important;
+  height:25px!important;
+}
+#screen-home .forecast-day .forecast-icon svg{
+  width:23px!important;
+  height:23px!important;
+}
+#screen-home .forecast-day .forecast-temperatures{
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  gap:2px!important;
+}
+#screen-home .forecast-day .forecast-temperatures em{
+  font-size:10px!important;
+  line-height:1!important;
+}
+#screen-home .forecast-day .forecast-temperatures em::after{content:""!important}
+#screen-home .forecast-day .forecast-temperatures b{
+  font-size:14px!important;
+  line-height:1!important;
+}
+@media(max-height:500px){
+  #screen-home .weather-current-panel{padding-right:9px!important}
+  #screen-home .weather-forecast-panel{gap:6px!important;padding-left:3px!important}
+  #screen-home .forecast-day{padding:5px 3px!important}
+  #screen-home .weather-current-main #temp{font-size:23px!important}
+}
