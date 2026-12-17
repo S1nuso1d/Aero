@@ -1340,6 +1340,32 @@ mod fullscreen {
 
     static APP: OnceLock<Mutex<Option<AppHandle>>> = OnceLock::new();
     static LAST_STATE: AtomicBool = AtomicBool::new(false);
+    static LAST_WINDOWS: OnceLock<Mutex<Vec<super::WindowBounds>>> = OnceLock::new();
+
+    unsafe extern "system" fn collect_window(hwnd: HWND, data: LPARAM) -> BOOL {
+        let items = &mut *(data.0 as *mut Vec<super::WindowBounds>);
+        if !IsWindowVisible(hwnd).as_bool() || IsIconic(hwnd).as_bool() || is_shell_desktop_window(hwnd) { return BOOL(1); }
+        let mut pid = 0;
+        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        if pid == GetCurrentProcessId() || GetWindowLongW(hwnd, GWL_EXSTYLE) & WS_EX_TOOLWINDOW.0 as i32 != 0 { return BOOL(1); }
+        let mut rect = RECT::default();
+        if GetWindowRect(hwnd, &mut rect).is_err() || rect.right - rect.left < 120 || rect.bottom - rect.top < 70 { return BOOL(1); }
+        let sw = GetSystemMetrics(SM_CXSCREEN);
+        let sh = GetSystemMetrics(SM_CYSCREEN);
+        if rect.right <= 0 || rect.bottom <= 0 || rect.left >= sw || rect.top >= sh { return BOOL(1); }
+        items.push(super::WindowBounds { id: hwnd.0 as isize as i64, left: rect.left.max(0), top: rect.top.max(0), right: rect.right.min(sw), bottom: rect.bottom.min(sh) });
+        BOOL(1)
+    }
+
+    fn publish_window_bounds(app: &AppHandle) {
+        let mut items = Vec::new();
+        unsafe { let _ = EnumWindows(Some(collect_window), LPARAM(&mut items as *mut _ as isize)); }
+        let lock = LAST_WINDOWS.get_or_init(|| Mutex::new(Vec::new()));
+        let Ok(mut previous) = lock.lock() else { return; };
+        if *previous == items { return; }
+        *previous = items.clone();
+        let _ = app.emit("aero-window-bounds", items);
+    }
 
     fn is_shell_desktop_window(hwnd: HWND) -> bool {
         unsafe {
