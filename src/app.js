@@ -839,23 +839,27 @@ function updateLyricsHighlight() {
   if (!currentMedia || !lyricsEntries.length) return;
   const position = estimatedPositionMs();
   let index = -1;
-  for (let i=0;i<lyricsEntries.length;i++) {
+  for (let i = 0; i < lyricsEntries.length; i++) {
     if (lyricsEntries[i].time <= position) index = i;
     else break;
   }
   if (index === lastLyricsIndex) return;
   lastLyricsIndex = index;
-  document.querySelectorAll(".lyrics-line.active").forEach((node) => node.classList.remove("active"));
-  const active = index >= 0 ? document.querySelector(`.lyrics-line[data-index="${index}"]`) : null;
-  if (active) {
-    active.classList.add("active");
-    const container = $("lyrics-content");
-    const activeRect = active.getBoundingClientRect();
-    const containerRect = container.getBoundingClientRect();
-    const offset = activeRect.top - (containerRect.top + container.clientHeight / 2);
-    if (Math.abs(offset) > 28) {
-      container.scrollTop += offset;
-    }
+
+  const container = $("lyrics-content");
+  const previous = container.querySelector(".lyrics-line.active");
+  const active = index >= 0 ? container.querySelector(`.lyrics-line[data-index="${index}"]`) : null;
+  if (previous === active) return;
+
+  previous?.classList.remove("active");
+  if (!active) return;
+
+  active.classList.add("active");
+  const activeRect = active.getBoundingClientRect();
+  const containerRect = container.getBoundingClientRect();
+  const offset = activeRect.top - (containerRect.top + container.clientHeight / 2);
+  if (Math.abs(offset) > 28) {
+    container.scrollTo({ top: container.scrollTop + offset, behavior: "smooth" });
   }
 }
 
