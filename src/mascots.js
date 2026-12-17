@@ -94,83 +94,142 @@
     }
   }
 
-  /* ---------- «Жизнь» маскота: без фонового цикла при паузе ---------- */
-  function syncHeaderState() {
-    const node = el();
-    const header = document.getElementById("topbar-mascot");
-    if (!node || !header) return;
-    for (const name of ["blink", "sleeping", "dancing"]) {
-      header.classList.toggle(name, node.classList.contains(name));
-    }
-  }
-
+  /* ---------- Живой маскот: активность, сон и реакции ---------- */
   function life() {
     const node = el();
     const island = document.getElementById("island");
-    const compact = document.getElementById("compact-island");
     if (!node || !island) return;
 
-    const idle = ["wiggle", "look-l", "look-r", "tilt", "hop"];
-    let idleTimer = 0, sleepTimer = 0, externallyPaused = false;
-    const isPaused = () => externallyPaused || document.hidden;
+    const idleMoves = ["wiggle", "look-l", "look-r", "tilt", "hop"];
+    const IDLE_MOVE_MIN = 24000;
+    const IDLE_MOVE_MAX = 42000;
+    const SLEEP_AFTER = 180000;
+    const NIGHT_SLEEP_AFTER = 90000;
+    let idleTimer = 0, sleepTimer = 0, wakeTimer = 0;
+    let externallyPaused = false, mediaPlaying = false;
+    let lastActivity = Date.now(), lastPointerMove = 0;
+    let sleeping = false, lastTrack = "";
 
-    const updateSleep = () => {
-      const h = new Date().getHours() + new Date().getMinutes() / 60;
-      node.classList.toggle("sleeping", h >= 23.5 || h < 6.5);
+    const isPaused = () => externallyPaused || document.hidden;
+    const clearTimers = () => {
+      window.clearTimeout(idleTimer);
+      window.clearTimeout(sleepTimer);
+      window.clearTimeout(wakeTimer);
+      idleTimer = sleepTimer = wakeTimer = 0;
+    };
+    const setSleeping = (value) => {
+      if (sleeping === value) return;
+      sleeping = value;
+      node.classList.toggle("sleeping", value);
+      document.getElementById("topbar-mascot")?.classList.toggle("sleeping", value);
+      if (value) {
+        node.classList.remove("dancing");
+      } else {
+        react("hello", 1100);
+      }
       syncHeaderState();
     };
-    const scheduleIdle = () => {
-      window.clearTimeout(idleTimer);
-      if (isPaused()) return;
-      idleTimer = window.setTimeout(() => {
-        if (!isPaused() && !node.classList.contains("sleeping")) {
-          react(idle[Math.floor(Math.random() * idle.length)], 1300);
-        }
-        scheduleIdle();
-      }, 4200 + Math.random() * 5200);
+    const nightHours = () => {
+      const hour = new Date().getHours();
+      return hour >= 23 || hour < 6;
     };
-    const scheduleSleepCheck = () => {
+    const planIdle = () => {
+      window.clearTimeout(idleTimer);
+      if (isPaused() || sleeping || mediaPlaying) return;
+      const wait = IDLE_MOVE_MIN + Math.random() * (IDLE_MOVE_MAX - IDLE_MOVE_MIN);
+      idleTimer = window.setTimeout(() => {
+        if (isPaused() || sleeping || mediaPlaying) return;
+        const quietFor = Date.now() - lastActivity;
+        if (quietFor < SLEEP_AFTER) react(idleMoves[Math.floor(Math.random() * idleMoves.length)], 1350);
+        planIdle();
+      }, wait);
+    };
+    const planSleep = () => {
       window.clearTimeout(sleepTimer);
-      if (isPaused()) return;
+      if (isPaused() || mediaPlaying || sleeping) return;
+      const threshold = nightHours() ? NIGHT_SLEEP_AFTER : SLEEP_AFTER;
+      const remaining = Math.max(1000, threshold - (Date.now() - lastActivity));
       sleepTimer = window.setTimeout(() => {
-        updateSleep();
-        scheduleSleepCheck();
-      }, 60000);
+        if (!isPaused() && !mediaPlaying && Date.now() - lastActivity >= threshold) setSleeping(true);
+        else planSleep();
+      }, remaining);
+    };
+    const schedule = () => {
+      if (isPaused()) { clearTimers(); return; }
+      planIdle();
+      planSleep();
+    };
+    const wake = (kind = "activity") => {
+      lastActivity = Date.now();
+      if (sleeping) setSleeping(false);
+      if (kind === "click") react("poke", 650);
+      else if (kind === "hover") react("hello", 850);
+      schedule();
     };
     const syncPause = () => {
       if (isPaused()) {
-        window.clearTimeout(idleTimer);
-        window.clearTimeout(sleepTimer);
+        clearTimers();
         node.classList.remove("blink");
-        syncHeaderState();
       } else {
-        updateSleep();
-        scheduleIdle();
-        scheduleSleepCheck();
+        if (sleeping && mediaPlaying) setSleeping(false);
+        schedule();
       }
+      syncHeaderState();
     };
+    const onActivity = () => wake("activity");
+    document.addEventListener("pointerdown", onActivity, { passive: true });
+    document.addEventListener("keydown", onActivity);
+    document.addEventListener("wheel", onActivity, { passive: true });
+    document.addEventListener("touchstart", onActivity, { passive: true });
+    document.addEventListener("pointermove", () => {
+      const now = Date.now();
+      if (now - lastPointerMove < 1200) return;
+      lastPointerMove = now;
+      wake("activity");
+    }, { passive: true });
+
     window.addEventListener("aero-effects-paused", (event) => {
       externallyPaused = Boolean(event.detail);
       syncPause();
     });
     document.addEventListener("visibilitychange", syncPause);
+    window.addEventListener("aero-media-state", (event) => {
+      const detail = event.detail || {};
+      const wasPlaying = mediaPlaying;
+      mediaPlaying = Boolean(detail.available && detail.playing);
+      const track = String(detail.track || "");
+      if (mediaPlaying) {
+        lastActivity = Date.now();
+        setSleeping(false);
+        node.classList.add("dancing");
+        if (!wasPlaying || (track && track !== lastTrack)) react("hop", 1000);
+        window.clearTimeout(wakeTimer);
+        wakeTimer = window.setTimeout(() => node.classList.remove("dancing"), 4200);
+      } else {
+        node.classList.remove("dancing");
+        window.clearTimeout(wakeTimer);
+      }
+      lastTrack = track;
+      syncHeaderState();
+      schedule();
+    });
+    window.addEventListener("aero-notification", (event) => {
+      if (isPaused()) return;
+      const detail = event.detail || {};
+      wake("activity");
+      react(detail.important ? "hop" : "hello", detail.important ? 1400 : 1000);
+    });
+
     const stateObserver = new MutationObserver(syncHeaderState);
     stateObserver.observe(node, { attributes: true, attributeFilter: ["class"] });
     syncHeaderState();
-    updateSleep();
-    scheduleIdle();
-    scheduleSleepCheck();
+    schedule();
 
-    if (compact) {
-      const sync = () => { node.classList.toggle("dancing", compact.classList.contains("has-media")); syncHeaderState(); };
-      new MutationObserver(sync).observe(compact, { attributes: true, attributeFilter: ["class"] });
-      sync();
-    }
     island.addEventListener("pointerenter", () => {
-      if (!isPaused()) react("hello", 900);
+      if (!isPaused()) wake("hover");
     });
     node.addEventListener("click", () => {
-      if (!isPaused()) react("poke", 600);
+      if (!isPaused()) wake("click");
     });
   }
 
