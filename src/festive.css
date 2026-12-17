@@ -101,3 +101,46 @@
     transition: none !important;
   }
 }
+
+
+/* Expanded header: show the currently selected Aero mascot instead of the status dot. */
+.topbar-mascot{
+  width:28px;
+  height:28px;
+  flex:0 0 28px;
+  display:grid;
+  place-items:center;
+  overflow:visible;
+  pointer-events:none;
+  opacity:.98;
+}
+.topbar-mascot svg{
+  display:block;
+  width:27px;
+  height:25px;
+  overflow:visible;
+}
+.topbar-mascot .m-body,
+.topbar-mascot .m-ear,
+.topbar-mascot .m-eyes,
+.topbar-mascot .m-zzz,
+.topbar-mascot .m-hat{
+  transform-box:fill-box;
+  transform-origin:50% 100%;
+}
+.topbar-mascot .m-hat{display:none}
+.topbar-mascot.festive .m-hat{
+  display:inline;
+  animation:m-hat 3.4s ease-in-out infinite;
+  transform-origin:30% 90%;
+}
+.topbar-mascot .eye{transform-box:fill-box;transform-origin:50% 50%}
+.topbar-mascot.act-hello .m-body{animation:m-hop .75s cubic-bezier(.3,.8,.3,1)}
+.topbar-mascot.act-poke .m-body{animation:m-poke .5s cubic-bezier(.2,.9,.3,1.4)}
+.topbar-mascot.act-wiggle .m-ear{animation:m-ear .55s ease-in-out 2}
+.topbar-mascot.act-wiggle .m-ear.r{animation-delay:.08s}
+.topbar-mascot.act-tilt .m-body{animation:m-tilt 1.2s ease-in-out}
+.topbar-mascot.act-hop .m-body{animation:m-hop .75s cubic-bezier(.3,.8,.3,1)}
+@media(prefers-reduced-motion:reduce){
+  .topbar-mascot *{animation:none!important;transition:none!important}
+}
