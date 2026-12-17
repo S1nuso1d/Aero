@@ -4105,3 +4105,40 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 #focus-mascot-message{font-size:10px;line-height:1.45;color:#aaaab5;text-align:center}
 @keyframes focus-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @media(max-width:700px){.focus-layout{grid-template-columns:1fr}.focus-stats-card{display:none}.focus-mode{padding:8px 7px;font-size:9px}.focus-clock-wrap{width:220px;height:220px}}
+
+/* ---------- Stable final layout: lyrics feedback and display controls ---------- */
+/* Keep empty/loading/error states visible; otherwise the lyrics pane looks broken. */
+#screen-music .lyrics-content{display:block!important;min-height:0!important;overflow-y:auto!important}
+#screen-music .lyrics-placeholder{
+  display:block!important;
+  max-width:280px;
+  margin:42px auto 0!important;
+  padding:0 12px;
+  color:#a5a5b2!important;
+  font-size:12px!important;
+  line-height:1.65!important;
+  text-align:center!important;
+  white-space:normal!important;
+}
+/* One deterministic order: icon → slider → value → night light → monitor. */
+#screen-home .display-control-row{
+  display:flex!important;
+  align-items:center!important;
+  gap:7px!important;
+  min-width:0!important;
+  overflow:visible!important;
+}
+#screen-home .display-control-row>.display-brightness-icon{order:0!important;flex:0 0 16px!important;width:16px!important;height:16px!important}
+#screen-home .display-control-row>#display-brightness{order:1!important;flex:1 1 0!important;width:0!important;min-width:28px!important}
+#screen-home .display-control-row>#display-brightness-value{order:2!important;flex:0 0 29px!important;width:29px!important;text-align:right!important}
+#screen-home .display-control-row>#display-night-light{order:3!important;flex:0 0 25px!important;width:25px!important;height:25px!important}
+#screen-home .display-control-row>#display-monitor-select{
+  order:4!important;flex:0 1 112px!important;width:112px!important;
+  min-width:72px!important;max-width:112px!important;height:25px!important;
+  padding:0 6px!important;font-size:9px!important;
+}
+#screen-home .display-control-row>#display-monitor-select:disabled{opacity:.55!important}
+@media(max-width:520px){
+  #screen-home .display-control-row{gap:5px!important}
+  #screen-home .display-control-row>#display-monitor-select{flex-basis:82px!important;width:82px!important;min-width:64px!important}
+}
