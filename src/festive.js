@@ -175,66 +175,68 @@
     const sw = (key, title, desc) => row(
       `<div><b>${title}</b><small>${desc}</small></div><input type="checkbox" class="setting-switch" data-key="${key}" ${cfg[key] ? "checked" : ""}>`
     );
-    const group = (title, description) => {
-      const section = document.createElement("section");
+    const group = (title, description, open = false) => {
+      const section = document.createElement("details");
       section.className = "settings-group";
-      const heading = document.createElement("div");
+      section.open = open;
+      const heading = document.createElement("summary");
       heading.className = "settings-group-heading";
-      heading.innerHTML = `<strong>${title}</strong><span>${description}</span>`;
+      heading.innerHTML = `<span class="settings-group-copy"><strong>${title}</strong><span>${description}</span></span><span class="settings-group-chevron" aria-hidden="true"></span>`;
       const body = document.createElement("div");
       body.className = "settings-group-body";
       section.append(heading, body);
       return { section, body };
     };
 
-    // Preserve the controls created in index.html: app.js has already attached
-    // their native event handlers before this script builds the settings layout.
+    // Сохраняем элементы, обработчики которых уже подключил app.js.
     const autoRow = page.querySelector("#auto")?.closest(".setting-row");
     const themeRow = page.querySelector("[data-screen='home']")?.closest(".setting-row");
     const quitRow = page.querySelector("#quit")?.closest(".setting-row");
 
-    const mainColumn = document.createElement("div");
-    mainColumn.className = "settings-column";
-    const personal = group("Основное", "Поведение приложения");
-    if (autoRow) personal.body.appendChild(autoRow);
-    if (themeRow) personal.body.appendChild(themeRow);
-    mainColumn.appendChild(personal.section);
+    const main = group("Основное", "Запуск и общие параметры Aero", true);
+    if (autoRow) main.body.appendChild(autoRow);
+    if (themeRow) main.body.appendChild(themeRow);
 
-    const exit = group("Завершение", "Управление приложением");
-    if (quitRow) exit.body.appendChild(quitRow);
-    mainColumn.appendChild(exit.section);
-
-    const festiveColumn = document.createElement("div");
-    festiveColumn.className = "settings-column";
-    const atmosphere = group("Атмосфера Aero", "Персонаж и праздничное оформление");
-    const mascot = row(
-      '<div><b>Маскот</b><small>Выбери персонажа для острова</small></div><div class="mascot-picker" role="radiogroup" aria-label="Маскот"></div>',
-      "mascot-row"
+    const appearance = group("Персонализация", "Маскот и внешний вид");
+    const mascotOptions = (window.AeroMascots?.list?.() || [])
+      .map((mascot) => `<option value="${mascot.id}">${mascot.name}</option>`).join("");
+    appearance.body.append(
+      row(`<div><b>Маскот</b><small>Персонаж, который отображается на острове</small></div><select class="settings-select" data-key="mascot" aria-label="Выбор маскота">${mascotOptions}</select>`, "mascot-select-row")
     );
+
+    const atmosphere = group("Атмосфера Aero", "Праздничное оформление и фон");
     atmosphere.body.append(
-      mascot,
       sw("festive", "Новогоднее оформление", "Гирлянда и шапочка на маскоте"),
       sw("wallpaper", "Живые зимние обои", "Горы, луна, домики и северное сияние за значками рабочего стола")
     );
-    festiveColumn.appendChild(atmosphere.section);
 
-    const effects = group("Снег и эффекты", "Настрой праздничные эффекты");
+    const effects = group("Снег и эффекты", "Настрой визуальные эффекты");
     effects.body.append(
-      sw("snowDesktop", "Снег на рабочем столе и окнах", "Снегопад и нарастающие сугробы, которые осыпаются при перемещении окон"),
+      sw("snowDesktop", "Снег на рабочем столе и окнах", "Снегопад и сугробы, которые осыпаются при перемещении окон"),
       sw("countdown", "Обратный отсчёт", "До Нового года; в последнюю минуту — секунды"),
       sw("fireworks", "Салют", "Фейерверк в полночь и при проверке"),
-      row('<div><b>Плотность снега</b><small>Влияет на количество частиц</small></div><select class="festive-select" data-key="density" aria-label="Плотность снега"><option value="low">Мало</option><option value="normal">Обычно</option><option value="high">Много</option></select>', "density-row"),
+      row('<div><b>Плотность снега</b><small>Влияет на количество частиц</small></div><select class="settings-select" data-key="density" aria-label="Плотность снега"><option value="low">Мало</option><option value="normal">Обычно</option><option value="high">Много</option></select>', "density-row"),
       row('<div><b>Предпросмотр</b><small>Проверь эффекты Aero</small></div><div class="btn-row"><button type="button" class="secondary-button" data-test="count">Отсчёт 10 с</button><button type="button" class="secondary-button" data-test="fw">Салют</button><button type="button" class="secondary-button" data-test="clear-snow">Очистить снег</button></div>', "settings-preview-row")
     );
-    festiveColumn.appendChild(effects.section);
 
-    page.replaceChildren(mainColumn, festiveColumn);
-    page.querySelector('[data-key="density"]').value = cfg.density;
+    const exit = group("Завершение", "Управление приложением");
+    if (quitRow) exit.body.appendChild(quitRow);
+
+    page.replaceChildren(main.section, appearance.section, atmosphere.section, effects.section, exit.section);
+    const density = page.querySelector('[data-key="density"]');
+    if (density) density.value = cfg.density;
+    const mascot = page.querySelector('[data-key="mascot"]');
+    if (mascot && window.AeroMascots) mascot.value = window.AeroMascots.get();
 
     page.addEventListener("change", (event) => {
-      const key = event.target?.dataset?.key;
+      const control = event.target;
+      const key = control?.dataset?.key;
       if (!key) return;
-      cfg[key] = event.target.type === "checkbox" ? event.target.checked : event.target.value;
+      if (key === "mascot") {
+        window.AeroMascots?.set(control.value);
+        return;
+      }
+      cfg[key] = control.type === "checkbox" ? control.checked : control.value;
       save();
     });
     page.addEventListener("click", (event) => {
@@ -242,18 +244,7 @@
       if (test === "count") { demoTarget = Date.now() + 10500; firedFor = null; lastNum = null; nyLoop(); }
       if (test === "fw") fireFireworks(10);
       if (test === "clear-snow") emit("aero-clear-window-snow", {});
-      const chip = event.target.closest(".mascot-chip");
-      if (chip) { window.AeroMascots.set(chip.dataset.id); paintPicker(); }
     });
-    paintPicker();
-  }
-
-  function paintPicker() {
-    const el = document.querySelector(".mascot-picker");
-    const M = window.AeroMascots;
-    if (!el || !M) return;
-    el.innerHTML = M.list().map((m) =>
-      `<button type="button" class="mascot-chip${m.id === M.get() ? " on" : ""}" data-id="${m.id}" role="radio" aria-checked="${m.id === M.get()}" title="${m.name}" aria-label="${m.name}">${M.preview(m.id)}</button>`).join("");
   }
 
   /* ---------- События приложения ---------- */
