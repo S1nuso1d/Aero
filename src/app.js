@@ -1324,7 +1324,7 @@ function renderDisplayBrightness(monitors) {
   for (const monitor of displayMonitors) {
     const option = document.createElement("option");
     option.value = monitor.id;
-    option.textContent = monitor.name || "Монитор";
+    option.textContent = `${monitor.name || "Монитор"}${monitor.primary ? " · основной" : ""}`;
     select.append(option);
   }
   if (!displayMonitors.length) {
@@ -1339,7 +1339,9 @@ function renderDisplayBrightness(monitors) {
     return;
   }
 
-  selectedDisplayId = displayMonitors.some((item) => item.id === previousId) ? previousId : displayMonitors[0].id;
+  const primaryMonitor = displayMonitors.find((item) => item.primary);
+  const defaultMonitorId = primaryMonitor?.id || displayMonitors[0].id;
+  selectedDisplayId = displayMonitors.some((item) => item.id === previousId) ? previousId : defaultMonitorId;
   select.value = selectedDisplayId;
   select.disabled = displayMonitors.length < 2;
   const active = displayMonitors.find((item) => item.id === selectedDisplayId);
