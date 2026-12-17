@@ -1516,11 +1516,10 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   justify-content:center;
   gap:1px;
   width:94%;
-  margin-left:auto!important;
-  margin-right:auto!important;
+  
   min-width:0;
   height:22px;
-  margin:0!important;
+  margin:0 auto!important;
 }
 #screen-home .home-media-timeline input{
   display:block;
