@@ -73,29 +73,57 @@
       if (width <= 0 || edge.top < -60 || edge.top > H + 4) continue;
       const profile = edge.profile;
       const pauseUntil = windowPauseUntil.get(edge.windowId) || 0;
-      const edgeFade = Math.min(34, Math.max(15, width * 0.13));
+      // Keep the rounded window corners completely clear: snow begins only
+      // after a generous inset, then fades in gradually rather than forming a cap
+      // right at the vertical edge.
+      const cornerClearance = Math.min(48, Math.max(30, width * 0.075));
+      const edgeFade = Math.min(28, Math.max(18, width * 0.045));
       const smoothStep = (value) => {
         const t = Math.max(0, Math.min(1, value));
         return t * t * (3 - 2 * t);
       };
-      const edgeWeight = (x) => smoothStep(Math.min(x, width - x) / edgeFade);
+      const edgeWeight = (x) => smoothStep((Math.min(x, width - x) - cornerClearance) / edgeFade);
+      const step = width / Math.max(1, profile.length - 1);
 
       if (performance.now() >= pauseUntil) {
-        const growth = 0.008 + Math.random() * 0.012;
         for (let i = 0; i < profile.length; i++) {
-          const x = (i / Math.max(1, profile.length - 1)) * width;
+          const x = i * step;
           const weight = edgeWeight(x);
-          const local = growth * (0.55 + Math.random() * 0.9) * weight;
-          profile[i] = Math.min(46, profile[i] + local * dt);
+          if (weight <= 0) {
+            profile[i] = 0;
+            continue;
+          }
+          // Broad, overlapping growth pockets create drifts of different heights.
+          // Their width is large enough to avoid sharp isolated spikes.
+          const phase = edge.seed * 0.013 + x * 0.021;
+          const broad = 0.58 + 0.22 * Math.sin(phase) + 0.13 * Math.sin(phase * 0.47 + 1.7);
+          const fine = 0.88 + 0.12 * Math.sin(phase * 2.3 + 0.9);
+          const growth = (0.008 + Math.random() * 0.006) * broad * fine;
+          profile[i] = Math.min(46, profile[i] + growth * dt * weight);
+        }
+
+        // A snow bank cannot keep a vertical face or hang unsupported over a cliff.
+        // Limit the height change between neighboring samples in both directions.
+        const maxSlope = Math.max(0.9, step * 0.62);
+        for (let i = 1; i < profile.length; i++) {
+          profile[i] = Math.min(profile[i], profile[i - 1] + maxSlope);
+        }
+        for (let i = profile.length - 2; i >= 0; i--) {
+          profile[i] = Math.min(profile[i], profile[i + 1] + maxSlope);
+        }
+        // Keep the clear corner zone mathematically empty after slope correction.
+        for (let i = 0; i < profile.length; i++) {
+          if (edgeWeight(i * step) <= 0) profile[i] = 0;
         }
       }
 
-      const step = width / Math.max(1, profile.length - 1);
       const smooth = (i) => {
-        const a = profile[Math.max(0, i - 1)];
-        const b = profile[i];
-        const c = profile[Math.min(profile.length - 1, i + 1)];
-        return (a + b * 2 + c) / 4;
+        const a = profile[Math.max(0, i - 2)];
+        const b = profile[Math.max(0, i - 1)];
+        const c = profile[i];
+        const d = profile[Math.min(profile.length - 1, i + 1)];
+        const e = profile[Math.min(profile.length - 1, i + 2)];
+        return (a + 2 * b + 3 * c + 2 * d + e) / 9;
       };
       const heightAt = (i, scale = 1) => smooth(i) * edgeWeight(i * step) * scale;
       const maxHeight = Math.max(0, ...profile);
