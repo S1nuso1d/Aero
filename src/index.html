@@ -74,6 +74,7 @@
             </div>
             <div class="weather-layout">
               <div class="weather-current-panel">
+                <div class="weather-period-label">СЕГОДНЯ</div>
                 <div class="weather-current">
                   <span id="wicon" class="weather-icon"></span>
                   <div class="weather-current-main">
@@ -88,10 +89,12 @@
                 </div>
               </div>
               <div class="weather-forecast-panel">
-                <div class="forecast-heading"><span>ПРОГНОЗ</span><span>ДЕНЬ / НОЧЬ</span></div>
+                <div class="forecast-heading"><span>ЗАВТРА</span></div>
                 <div class="weather-forecast" id="weather-forecast" aria-live="polite">
-                  <div class="forecast-day"><small class="forecast-day-label">Сегодня</small><span class="forecast-icon">…</span><b>—°</b><em>—°</em></div>
-                  <div class="forecast-day"><small class="forecast-day-label">Завтра</small><span class="forecast-icon">…</span><b>—°</b><em>—°</em></div>
+                  <div class="forecast-day">
+                    <span class="forecast-icon">…</span>
+                    <div class="forecast-temperatures"><b>—°</b><em>—°</em></div>
+                  </div>
                 </div>
               </div>
             </div>
