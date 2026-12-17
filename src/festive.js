@@ -86,6 +86,7 @@
     const live = show && ((s.left > 0 && s.left <= 60000) || celebrating);
     island.classList.toggle("ny-live", live);
     island.classList.toggle("ny-celebrating", show && celebrating);
+    island.classList.toggle("ny-celebrating", show && celebrating);
     final.classList.toggle("party", celebrating);
     const num = final.querySelector(".ny-num");
     const label = final.querySelector(".ny-label");
@@ -105,7 +106,7 @@
     window.clearTimeout(nyTimer);
     renderNY();
     const near = Math.abs(nyState(Date.now()).left) <= 3600000;
-    nyTimer = window.setTimeout(nyLoop, near ? 1005 - (Date.now() % 1000) : 60005 - (Date.now() % 60000));
+    nyTimer = window.setTimeout(nyLoop, near ? 1000 - (Date.now() % 1000) + 8 : 60000 - (Date.now() % 60000) + 8);
   }
 
   /* ---------- Слой поверх рабочего стола (снег, салют) ---------- */
