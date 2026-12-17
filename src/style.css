@@ -3608,3 +3608,21 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 #screen-home select.device-select:disabled{opacity:.45!important}
 #screen-home select.device-select:focus-visible,
 #screen-home .audio-mute:focus-visible{outline:1px solid rgba(139,177,255,.8)!important;outline-offset:2px!important}
+
+
+/* Display brightness control, aligned with the native audio rows. */
+#screen-home .display-control-row{
+  flex:0 0 29px!important;
+  height:29px!important;
+  min-height:29px!important;
+}
+#screen-home .display-control-row>svg{
+  width:15px!important;height:15px!important;flex:0 0 15px!important;
+  fill:none!important;stroke:#e6c77d!important;stroke-width:1.6!important;
+}
+#screen-home .display-control-row #display-brightness{
+  min-width:22px!important;flex:1 1 auto!important;
+}
+#screen-home .display-control-row #display-brightness-value{
+  width:27px!important;flex:0 0 27px!important;font-size:9px!important;
+}
