@@ -154,9 +154,11 @@ mod media {
     ) -> Option<String> {
         let cache = ART_CACHE.get_or_init(|| Mutex::new(None));
         if let Ok(guard) = cache.lock() {
-            if let Some((key, value)) = guard.as_ref() {
+            // Cache only successfully decoded artwork. A temporary missing thumbnail
+            // must not become a permanent negative cache entry for the whole track.
+            if let Some((key, Some(value))) = guard.as_ref() {
                 if key == cache_key {
-                    return value.clone();
+                    return Some(value.clone());
                 }
             }
         }
@@ -192,8 +194,10 @@ mod media {
             Some(format!("data:{mime_type};base64,{}", BASE64.encode(bytes)))
         })();
 
-        if let Ok(mut guard) = cache.lock() {
-            *guard = Some((cache_key.to_string(), artwork.clone()));
+        if let Some(value) = artwork.as_ref() {
+            if let Ok(mut guard) = cache.lock() {
+                *guard = Some((cache_key.to_string(), Some(value.clone())));
+            }
         }
         artwork
     }
