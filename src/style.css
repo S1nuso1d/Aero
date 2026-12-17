@@ -2442,3 +2442,13 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 @media(max-height:500px){
   #screen-home .weather-current{grid-template-columns:27px minmax(0,1fr)!important;column-gap:6px!important;row-gap:1px!important}
 }
+
+
+/* Move the compact tomorrow forecast toward today's panel. */
+#screen-home .weather-forecast-panel{
+  justify-self:start!important;
+  margin-left:0!important;
+  width:100%!important;
+  max-width:112px!important;
+}
+#screen-home .weather-layout{column-gap:5px!important}
