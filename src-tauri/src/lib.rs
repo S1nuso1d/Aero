@@ -1323,7 +1323,7 @@ mod fullscreen {
         Mutex, OnceLock,
     };
     use tauri::{AppHandle, Emitter};
-    use windows::Win32::Foundation::{HWND, RECT};
+    use windows::Win32::Foundation::{BOOL, HWND, LPARAM, RECT};
     use windows::Win32::Graphics::Gdi::{
         GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
     };
@@ -1332,10 +1332,10 @@ mod fullscreen {
         SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
-        DispatchMessageW, GetClassNameW, GetForegroundWindow, GetMessageW, GetWindowLongW,
-        GetWindowRect, GetWindowThreadProcessId, IsWindowVisible, MSG, TranslateMessage,
-        EVENT_SYSTEM_FOREGROUND, EVENT_OBJECT_LOCATIONCHANGE, GWL_STYLE,
-        WS_CAPTION, WS_THICKFRAME, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
+        DispatchMessageW, EnumWindows, GetClassNameW, GetForegroundWindow, GetMessageW, GetSystemMetrics, GetWindowLongW,
+        GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible, MSG, TranslateMessage,
+        EVENT_SYSTEM_FOREGROUND, EVENT_OBJECT_LOCATIONCHANGE, GWL_STYLE, GWL_EXSTYLE, SM_CXSCREEN, SM_CYSCREEN,
+        WS_CAPTION, WS_THICKFRAME, WS_EX_TOOLWINDOW, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
     };
 
     static APP: OnceLock<Mutex<Option<AppHandle>>> = OnceLock::new();
