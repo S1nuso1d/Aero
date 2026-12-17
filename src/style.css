@@ -1933,3 +1933,106 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   #screen-home .forecast-day{padding:5px 4px!important}
   #screen-home .forecast-day .forecast-day-label{font-size:10px!important}
 }
+
+
+/* Final weather composition: current conditions today, forecast for tomorrow only. */
+#screen-home .weather-current-panel{
+  grid-template-rows:16px minmax(0,1fr) 34px!important;
+  gap:5px!important;
+}
+#screen-home .weather-period-label{
+  display:flex!important;
+  align-items:center!important;
+  font-size:10px!important;
+  line-height:1!important;
+  font-weight:750!important;
+  letter-spacing:.06em!important;
+  color:var(--muted)!important;
+}
+#screen-home .weather-current{
+  min-width:0!important;
+  overflow:visible!important;
+}
+#screen-home .weather-current-main{
+  flex:1 1 auto!important;
+  min-width:0!important;
+}
+#screen-home .weather-forecast-panel{
+  grid-template-rows:18px minmax(0,1fr)!important;
+  gap:7px!important;
+}
+#screen-home .forecast-heading{
+  justify-content:flex-start!important;
+}
+#screen-home .forecast-heading span:first-child{
+  font-size:10px!important;
+  font-weight:750!important;
+  color:var(--muted)!important;
+  letter-spacing:.06em!important;
+}
+#screen-home .forecast-heading span:last-child{display:none!important}
+#screen-home .weather-forecast{
+  display:block!important;
+  min-height:0!important;
+  height:100%!important;
+}
+#screen-home .forecast-day{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:14px!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  padding:10px 12px!important;
+  overflow:visible!important;
+}
+#screen-home .forecast-day .forecast-icon{
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 46px!important;
+  width:46px!important;
+  height:46px!important;
+  overflow:visible!important;
+}
+#screen-home .forecast-day .forecast-icon svg{
+  display:block!important;
+  width:44px!important;
+  height:44px!important;
+  max-width:none!important;
+  max-height:none!important;
+}
+#screen-home .forecast-temperatures{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  justify-content:center!important;
+  gap:5px!important;
+  min-width:0!important;
+  overflow:visible!important;
+}
+#screen-home .forecast-day .forecast-temperatures b{
+  display:block!important;
+  font-size:22px!important;
+  line-height:1!important;
+  font-weight:750!important;
+  color:var(--text)!important;
+  white-space:nowrap!important;
+}
+#screen-home .forecast-day .forecast-temperatures em{
+  display:block!important;
+  font-size:15px!important;
+  line-height:1!important;
+  font-style:normal!important;
+  color:var(--muted)!important;
+  white-space:nowrap!important;
+}
+@media(max-height:500px){
+  #screen-home .weather-current-panel{grid-template-rows:14px minmax(0,1fr) 28px!important}
+  #screen-home .forecast-day{gap:9px!important;padding:6px 8px!important}
+  #screen-home .forecast-day .forecast-icon{flex-basis:38px!important;width:38px!important;height:38px!important}
+  #screen-home .forecast-day .forecast-icon svg{width:36px!important;height:36px!important}
+  #screen-home .forecast-day .forecast-temperatures b{font-size:19px!important}
+  #screen-home .forecast-day .forecast-temperatures em{font-size:13px!important}
+}
