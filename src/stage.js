@@ -223,27 +223,16 @@
       left: rect.left / dpr - originX,
       right: rect.right / dpr - originX,
       top: rect.top / dpr - originY,
-      bottom: rect.bottom / dpr - originY
+      bottom: rect.bottom / dpr - originY,
+      changed: rect.changed === true
     }));
     const currentRects = new Map(rects.map((rect) => [rect.id, rect]));
     const now = performance.now();
 
-    // A single native move can produce a burst of bounds snapshots while Windows
-    // rearranges z-order. Only the window with the strongest real displacement
-    // sheds snow in this update; unrelated windows keep their accumulated profiles.
-    let movedWindow = null;
-    let largestDisplacement = 4;
-    for (const [id, previous] of previousWindowRects) {
-      const current = currentRects.get(id);
-      if (!current) continue;
-      const dx = current.left - previous.left;
-      const dy = current.top - previous.top;
-      const displacement = Math.hypot(dx, dy);
-      if (displacement > largestDisplacement) {
-        largestDisplacement = displacement;
-        movedWindow = id;
-      }
-    }
+    // The native WinEvent hook identifies the exact HWND that moved.
+    // Never infer movement from every changed rectangle in a z-order snapshot:
+    // Windows may update several bounds at once even though only one window is dragged.
+    const movedWindow = rects.find((rect) => rect.changed)?.id ?? null;
     if (movedWindow !== null) {
       releaseWindowSnow(movedWindow);
       windowPauseUntil.set(movedWindow, now + 1800);
