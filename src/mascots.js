@@ -95,6 +95,15 @@
   }
 
   /* ---------- «Жизнь» маскота: без фонового цикла при паузе ---------- */
+  function syncHeaderState() {
+    const node = el();
+    const header = document.getElementById("topbar-mascot");
+    if (!node || !header) return;
+    for (const name of ["blink", "sleeping", "dancing"]) {
+      header.classList.toggle(name, node.classList.contains(name));
+    }
+  }
+
   function life() {
     const node = el();
     const island = document.getElementById("island");
@@ -108,6 +117,7 @@
     const updateSleep = () => {
       const h = new Date().getHours() + new Date().getMinutes() / 60;
       node.classList.toggle("sleeping", h >= 23.5 || h < 6.5);
+      syncHeaderState();
     };
     const scheduleIdle = () => {
       window.clearTimeout(idleTimer);
@@ -132,6 +142,7 @@
         window.clearTimeout(idleTimer);
         window.clearTimeout(sleepTimer);
         node.classList.remove("blink");
+        syncHeaderState();
       } else {
         updateSleep();
         scheduleIdle();
@@ -143,12 +154,15 @@
       syncPause();
     });
     document.addEventListener("visibilitychange", syncPause);
+    const stateObserver = new MutationObserver(syncHeaderState);
+    stateObserver.observe(node, { attributes: true, attributeFilter: ["class"] });
+    syncHeaderState();
     updateSleep();
     scheduleIdle();
     scheduleSleepCheck();
 
     if (compact) {
-      const sync = () => node.classList.toggle("dancing", compact.classList.contains("has-media"));
+      const sync = () => { node.classList.toggle("dancing", compact.classList.contains("has-media")); syncHeaderState(); };
       new MutationObserver(sync).observe(compact, { attributes: true, attributeFilter: ["class"] });
       sync();
     }
