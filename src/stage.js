@@ -73,11 +73,19 @@
       if (width <= 0 || edge.top < -60 || edge.top > H + 4) continue;
       const profile = edge.profile;
       const pauseUntil = windowPauseUntil.get(edge.windowId) || 0;
+      const edgeFade = Math.min(34, Math.max(15, width * 0.13));
+      const smoothStep = (value) => {
+        const t = Math.max(0, Math.min(1, value));
+        return t * t * (3 - 2 * t);
+      };
+      const edgeWeight = (x) => smoothStep(Math.min(x, width - x) / edgeFade);
+
       if (performance.now() >= pauseUntil) {
         const growth = 0.008 + Math.random() * 0.012;
         for (let i = 0; i < profile.length; i++) {
-          // A slightly uneven snow surface grows into a visible rounded drift.
-          const local = growth * (0.55 + Math.random() * 0.9);
+          const x = (i / Math.max(1, profile.length - 1)) * width;
+          const weight = edgeWeight(x);
+          const local = growth * (0.55 + Math.random() * 0.9) * weight;
           profile[i] = Math.min(46, profile[i] + local * dt);
         }
       }
@@ -89,43 +97,95 @@
         const c = profile[Math.min(profile.length - 1, i + 1)];
         return (a + b * 2 + c) / 4;
       };
+      const heightAt = (i, scale = 1) => smooth(i) * edgeWeight(i * step) * scale;
       const maxHeight = Math.max(0, ...profile);
       if (maxHeight < 0.35) continue;
 
-      const gradient = sctx.createLinearGradient(0, edge.top - maxHeight, 0, edge.top + 2);
-      gradient.addColorStop(0, "rgba(255,255,255,.98)");
-      gradient.addColorStop(0.55, "rgba(239,247,255,.94)");
-      gradient.addColorStop(1, "rgba(204,222,242,.88)");
-      sctx.beginPath();
-      sctx.moveTo(edge.left, edge.top + 1);
-      for (let i = 0; i < profile.length; i++) {
-        const x = edge.left + i * step;
-        const h = smooth(i);
-        sctx.lineTo(x, edge.top - h);
-      }
-      sctx.lineTo(edge.right, edge.top + 1);
-      sctx.closePath();
-      sctx.fillStyle = gradient;
-      sctx.shadowColor = "rgba(216,235,255,.42)";
-      sctx.shadowBlur = 7;
+      // Build a soft, continuous contour; quadratic joins remove the old jagged rectangle edge.
+      const traceSnow = (scale = 1, baseline = 1) => {
+        sctx.beginPath();
+        sctx.moveTo(edge.left, edge.top + baseline);
+        const firstY = edge.top - heightAt(0, scale);
+        sctx.lineTo(edge.left, firstY);
+        for (let i = 1; i < profile.length; i++) {
+          const x = edge.left + i * step;
+          const y = edge.top - heightAt(i, scale);
+          const prevX = edge.left + (i - 1) * step;
+          const prevY = edge.top - heightAt(i - 1, scale);
+          const midX = (prevX + x) / 2;
+          const midY = (prevY + y) / 2;
+          sctx.quadraticCurveTo(prevX, prevY, midX, midY);
+        }
+        sctx.lineTo(edge.right, edge.top - heightAt(profile.length - 1, scale));
+        sctx.lineTo(edge.right, edge.top + baseline);
+        sctx.closePath();
+      };
+
+      // Layer 1: a faint contact shadow makes the snow sit on the window frame.
+      traceSnow(0.82, 2.5);
+      sctx.fillStyle = "rgba(91,119,151,.22)";
+      sctx.shadowColor = "rgba(70,98,132,.16)";
+      sctx.shadowBlur = 5;
+      sctx.shadowOffsetY = 2;
+      sctx.fill();
+      sctx.shadowBlur = 0;
+      sctx.shadowOffsetY = 0;
+
+      // Layer 2: the dense, slightly blue shaded body of the drift.
+      const body = sctx.createLinearGradient(0, edge.top - maxHeight, 0, edge.top + 2);
+      body.addColorStop(0, "rgba(255,255,255,.99)");
+      body.addColorStop(.38, "rgba(246,250,255,.98)");
+      body.addColorStop(.78, "rgba(224,237,249,.96)");
+      body.addColorStop(1, "rgba(188,210,233,.88)");
+      traceSnow(1, 1);
+      sctx.fillStyle = body;
+      sctx.shadowColor = "rgba(216,235,255,.34)";
+      sctx.shadowBlur = 8;
       sctx.fill();
       sctx.shadowBlur = 0;
 
-      // Crisp icy rim and subtle sparkle make the growing ridge read as snow.
+      // Layer 3: a thin translucent icy underside gives the buildup visible depth.
+      traceSnow(.48, .7);
+      const underside = sctx.createLinearGradient(0, edge.top - maxHeight * .48, 0, edge.top + 2);
+      underside.addColorStop(0, "rgba(255,255,255,.06)");
+      underside.addColorStop(.65, "rgba(220,237,252,.2)");
+      underside.addColorStop(1, "rgba(160,190,220,.28)");
+      sctx.fillStyle = underside;
+      sctx.fill();
+
+      // Layer 4: a clean, bright ridge catches the light along the uneven top contour.
       sctx.beginPath();
       for (let i = 0; i < profile.length; i++) {
         const x = edge.left + i * step;
-        const y = edge.top - smooth(i);
+        const y = edge.top - heightAt(i);
         if (i === 0) sctx.moveTo(x, y);
         else sctx.lineTo(x, y);
       }
-      sctx.strokeStyle = "rgba(255,255,255,.92)";
-      sctx.lineWidth = 1.15;
+      sctx.strokeStyle = "rgba(255,255,255,.96)";
+      sctx.lineWidth = 1.25;
+      sctx.lineCap = "round";
+      sctx.lineJoin = "round";
       sctx.stroke();
-      sctx.fillStyle = "rgba(255,255,255,.42)";
-      for (let i = 2; i < profile.length - 2; i += 7) {
-        if (profile[i] > 3 && Math.sin(i * 12.989 + edge.seed) > 0.15) {
-          sctx.fillRect(edge.left + i * step, edge.top - smooth(i) + 1, 1.4, 1.4);
+
+      // Small rounded snow pillows break up the silhouette without creating a hard strip.
+      for (let i = 5; i < profile.length - 5; i += 13) {
+        const h = heightAt(i);
+        if (h < 2.5 || Math.sin(i * 8.31 + edge.seed) < .05) continue;
+        const x = edge.left + i * step;
+        const radius = Math.min(5.5, 1.8 + h * .12);
+        sctx.beginPath();
+        sctx.ellipse(x, edge.top - h + .5, radius * 1.45, radius * .55, 0, Math.PI, 0);
+        sctx.fillStyle = "rgba(255,255,255,.72)";
+        sctx.fill();
+      }
+
+      // Sparse ice crystals / highlights on the upper surface.
+      sctx.fillStyle = "rgba(255,255,255,.62)";
+      for (let i = 3; i < profile.length - 3; i += 7) {
+        if (heightAt(i) > 3 && Math.sin(i * 12.989 + edge.seed) > .15) {
+          sctx.beginPath();
+          sctx.arc(edge.left + i * step, edge.top - heightAt(i) + 2, 1.05, 0, 6.283);
+          sctx.fill();
         }
       }
     }
