@@ -3752,6 +3752,43 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 #screen-home .audio-mute:focus-visible{outline:1px solid rgba(139,177,255,.8)!important;outline-offset:2px!important}
 
 
+
+/* Lyrics pane: display only the song text, never source/cache/status labels. */
+#screen-music .lyrics-card{padding:18px 19px!important}
+#screen-music .lyrics-heading{display:none!important}
+#screen-music .lyrics-content{height:100%!important;padding:28px 4px 20px!important}
+#screen-music .lyrics-placeholder{display:none!important}
+
+/* Brightness row: white icon, slider, then expandable monitor details. */
+#screen-home .display-control-row{gap:9px!important}
+#screen-home .display-control-row>.display-brightness-icon{
+  width:16px!important;height:16px!important;flex:0 0 16px!important;
+  fill:none!important;stroke:#fff!important;stroke-width:1.7!important;
+}
+#screen-home .display-control-row #display-brightness{order:2;min-width:24px!important;flex:1 1 auto!important}
+#screen-home .display-details-toggle{
+  order:3;display:flex;align-items:center;justify-content:center;gap:4px;
+  flex:0 0 auto;min-width:49px;height:24px;padding:0 5px;
+  border:1px solid rgba(255,255,255,.09);border-radius:8px;
+  background:rgba(255,255,255,.055);color:#fff;cursor:pointer;
+  transition:background .16s ease,border-color .16s ease;
+}
+#screen-home .display-details-toggle:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.16)}
+#screen-home .display-details-toggle .system-volume-value{width:auto!important;flex:0 0 auto!important;font-size:9px!important;color:#fff}
+#screen-home .display-details-toggle>svg{width:12px;height:12px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s ease}
+#screen-home .display-details-toggle[aria-expanded="true"]>svg{transform:rotate(180deg)}
+#screen-home .display-details[hidden]{display:none!important}
+#screen-home .display-details{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin:2px 0 5px 25px;padding:8px 10px;
+  border:1px solid rgba(255,255,255,.07);border-radius:9px;
+  background:rgba(255,255,255,.035);
+  animation:display-details-in .18s ease both;
+}
+#screen-home .display-details>span{font-size:10px;color:var(--muted)}
+#screen-home .display-details .device-select{max-width:170px;min-width:100px;height:25px;padding:0 7px;font-size:10px}
+@keyframes display-details-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+
 /* Display brightness control, aligned with the native audio rows. */
 #screen-home .display-control-row{
   flex:0 0 29px!important;
