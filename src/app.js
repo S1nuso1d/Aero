@@ -208,6 +208,30 @@ async function expandIsland() {
   if (activeView === "music") requestAnimationFrame(updateLyricsHighlight);
 }
 
+function scheduleCollapseIfOutside() {
+  window.clearTimeout(closeTimer);
+  if (!expanded) return;
+  closeTimer = window.setTimeout(() => {
+    if (!expanded || document.hidden) return;
+    collapseIsland();
+  }, 360);
+}
+
+window.addEventListener("pointerenter", () => {
+  window.clearTimeout(closeTimer);
+});
+window.addEventListener("pointerleave", (event) => {
+  // Do not collapse while the user is dragging a slider or another control.
+  if (event.buttons !== 0) return;
+  scheduleCollapseIfOutside();
+});
+window.addEventListener("pointerup", (event) => {
+  if (event.clientX < 0 || event.clientY < 0 ||
+      event.clientX > window.innerWidth || event.clientY > window.innerHeight) {
+    scheduleCollapseIfOutside();
+  }
+});
+
 function collapseIsland() {
   window.clearTimeout(closeTimer);
   if (!expanded) return;
@@ -406,6 +430,18 @@ function setLyricsVisible(visible) {
 lyricsToggle?.addEventListener("click", () => {
   setLyricsVisible(!lyricsVisible);
 });
+
+const volumeGroup = $("media-volume-group");
+const volumeToggle = $("media-volume-toggle");
+function setMediaVolumeVisible(visible) {
+  volumeGroup?.classList.toggle("is-open", Boolean(visible));
+  volumeToggle?.setAttribute("aria-expanded", String(Boolean(visible)));
+  volumeToggle?.setAttribute("aria-label", visible ? "Скрыть громкость" : "Показать громкость");
+}
+volumeToggle?.addEventListener("click", () => {
+  setMediaVolumeVisible(!volumeGroup?.classList.contains("is-open"));
+});
+setMediaVolumeVisible(false);
 
 setLyricsVisible(true);
 let seekDragging = false;
