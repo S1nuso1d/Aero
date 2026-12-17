@@ -930,7 +930,7 @@ mod system_audio {
         let flow = flow_from_direction(direction)?;
         with_com(|| {
             let enumerator = enumerator()?;
-            let device = enumerator.GetDefaultAudioEndpoint(flow, eMultimedia)
+            let device = unsafe { enumerator.GetDefaultAudioEndpoint(flow, eMultimedia) }
                 .map_err(|error| error.to_string())?;
             let endpoint = endpoint_volume(&device)?;
             unsafe {
