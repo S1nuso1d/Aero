@@ -3558,3 +3558,53 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
  #screen-home .weather-v3-icon,#screen-home .weather-v3-forecast-icon{flex-basis:22px!important;width:22px!important;height:22px!important}
  #screen-home .weather-v3-icon svg,#screen-home .weather-v3-forecast-icon svg{width:20px!important;height:20px!important}
 }
+
+/* Home audio controls: compact native endpoint controls */
+#screen-home .controls-card{gap:4px!important}
+#screen-home .audio-control-row{
+  flex:0 0 29px!important;
+  height:29px!important;
+  min-height:29px!important;
+  gap:6px!important;
+  padding:0 1px!important;
+}
+#screen-home .audio-control-row>svg{
+  width:15px!important;height:15px!important;flex:0 0 15px!important;
+  fill:none!important;stroke:#b9c5dc!important;stroke-width:1.7!important;
+}
+#screen-home .audio-control-row .system-volume{
+  min-width:22px!important;flex:1 1 auto!important;
+}
+#screen-home .audio-control-row .system-volume-value{
+  width:27px!important;flex:0 0 27px!important;font-size:9px!important;
+}
+#screen-home .audio-mute{
+  position:relative!important;display:grid!important;place-items:center!important;
+  width:24px!important;height:24px!important;flex:0 0 24px!important;
+  padding:0!important;border:1px solid rgba(255,255,255,.1)!important;
+  border-radius:8px!important;background:rgba(255,255,255,.045)!important;
+  color:#cbd2e2!important;cursor:pointer!important;
+}
+#screen-home .audio-mute:disabled{opacity:.35!important;cursor:default!important}
+#screen-home .audio-mute svg{
+  width:14px!important;height:14px!important;fill:none!important;
+  stroke:currentColor!important;stroke-width:1.7!important;
+}
+#screen-home .audio-mute.is-muted{color:#ff9292!important;border-color:rgba(255,120,120,.28)!important;background:rgba(255,90,90,.08)!important}
+#screen-home .audio-mute.is-muted::after{
+  content:"";position:absolute;width:18px;height:1.5px;border-radius:2px;
+  background:currentColor;transform:rotate(-45deg);
+}
+#screen-home select.device-select{
+  display:block!important;flex:0 1 118px!important;
+  width:118px!important;min-width:76px!important;max-width:118px!important;
+  height:25px!important;padding:0 6px!important;
+  border:1px solid rgba(255,255,255,.1)!important;border-radius:8px!important;
+  background:#24242d!important;color:#c7cbd6!important;
+  font:500 9px/1.2 "Segoe UI",sans-serif!important;
+  text-overflow:ellipsis!important;white-space:nowrap!important;
+  overflow:hidden!important;color-scheme:dark;
+}
+#screen-home select.device-select:disabled{opacity:.45!important}
+#screen-home select.device-select:focus-visible,
+#screen-home .audio-mute:focus-visible{outline:1px solid rgba(139,177,255,.8)!important;outline-offset:2px!important}
