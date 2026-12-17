@@ -1617,7 +1617,7 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 }
 #screen-home .weather-layout{
   display:grid!important;
-  grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);
+  grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);
   gap:12px!important;
   min-width:0!important;
   min-height:0!important;
@@ -1625,17 +1625,17 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 }
 #screen-home .weather-current-panel{
   display:grid!important;
-  grid-template-rows:minmax(0,1fr) 34px;
-  gap:7px!important;
+  grid-template-rows:minmax(0,1fr) 32px;
+  gap:6px!important;
   min-width:0!important;
   min-height:0!important;
-  padding-right:10px;
+  padding-right:8px;
   border-right:1px solid rgba(255,255,255,.07);
 }
 #screen-home .weather-current{
   display:flex!important;
   align-items:center!important;
-  gap:7px!important;
+  gap:6px!important;
   min-width:0!important;
   min-height:0!important;
   padding:0!important;
@@ -1644,22 +1644,22 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 #screen-home .weather-current .weather-icon{
   display:grid!important;
   place-items:center;
-  width:38px!important;
-  height:38px!important;
-  flex:0 0 38px!important;
+  width:30px!important;
+  height:30px!important;
+  flex:0 0 30px!important;
 }
-#screen-home .weather-current .weather-icon svg{width:36px;height:36px;display:block}
+#screen-home .weather-current .weather-icon svg{width:29px;height:29px;display:block}
 #screen-home .weather-current-main{
   display:flex!important;
   flex-direction:column!important;
   justify-content:center;
-  gap:3px!important;
+  gap:4px!important;
   min-width:0!important;
   overflow:hidden;
 }
 #screen-home .weather-current-main strong{
   display:block;
-  font-size:27px!important;
+  font-size:22px!important;
   line-height:1!important;
   font-weight:750;
   letter-spacing:-.05em;
@@ -1670,8 +1670,8 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   overflow:hidden;
   text-overflow:ellipsis;
   white-space:nowrap;
-  font-size:9px!important;
-  line-height:1.15;
+  font-size:8px!important;
+  line-height:1.2;
   color:var(--text);
 }
 #screen-home .weather-current-main small{
@@ -1681,7 +1681,7 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   text-overflow:ellipsis;
   white-space:nowrap;
   font-size:8px!important;
-  line-height:1.1;
+  line-height:1.2;
   color:var(--muted);
 }
 #screen-home .weather-metrics{
@@ -1793,10 +1793,10 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   #screen-home .mini-cover-wrap{width:44px!important;height:44px!important;flex-basis:44px!important}
   #screen-home .weather-dashboard{padding:8px 10px!important;grid-template-rows:16px minmax(0,1fr)!important}
   #screen-home .weather-layout{gap:8px!important;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr)}
-  #screen-home .weather-current-panel{grid-template-rows:minmax(0,1fr) 30px;gap:5px!important;padding-right:7px}
-  #screen-home .weather-current .weather-icon{width:32px!important;height:32px!important;flex-basis:32px!important}
-  #screen-home .weather-current .weather-icon svg{width:30px;height:30px}
-  #screen-home .weather-current-main strong{font-size:23px!important}
-  #screen-home .weather-metrics{height:30px!important}
+  #screen-home .weather-current-panel{grid-template-rows:minmax(0,1fr) 28px;gap:4px!important;padding-right:6px}
+  #screen-home .weather-current .weather-icon{width:27px!important;height:27px!important;flex-basis:27px!important}
+  #screen-home .weather-current .weather-icon svg{width:26px;height:26px}
+  #screen-home .weather-current-main strong{font-size:20px!important}
+  #screen-home .weather-metrics{height:28px!important}
   #screen-home .forecast-day{padding:4px 2px!important}
 }
