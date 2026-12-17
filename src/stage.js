@@ -14,6 +14,22 @@
   const previousWindowRects = new Map();
   const windowPauseUntil = new Map();
   const snowfalls = [];
+  // One normalized snow-cap silhouette shared by every window, regardless of size.
+  const SNOW_CAP_PROFILE = (() => {
+    const count = 181;
+    const raw = Array.from({ length: count }, (_, i) => {
+      const x = i / (count - 1);
+      const gaussian = (center, spread, height) => height * Math.exp(-0.5 * ((x - center) / spread) ** 2);
+      const edge = Math.min(1, x / 0.09, (1 - x) / 0.09);
+      return Math.max(0, (0.12
+        + gaussian(0.19, 0.085, 0.62)
+        + gaussian(0.39, 0.13, 0.38)
+        + gaussian(0.66, 0.105, 0.78)
+        + gaussian(0.84, 0.075, 0.48)) * Math.max(0, edge));
+    });
+    const peak = Math.max(...raw);
+    return raw.map((height) => height / peak);
+  })();
 
   const sprite = document.createElement("canvas");
   sprite.width = sprite.height = 32;
@@ -73,9 +89,8 @@
       if (width <= 0 || edge.top < -60 || edge.top > H + 4) continue;
       const profile = edge.profile;
       const pauseUntil = windowPauseUntil.get(edge.windowId) || 0;
-      // Keep the rounded window corners completely clear: snow begins only
-      // after a generous inset, then fades in gradually rather than forming a cap
-      // right at the vertical edge.
+      if (performance.now() >= pauseUntil) edge.progress = Math.min(1, (edge.progress || 0) + dt * 0.000025);
+
       const cornerClearance = Math.min(48, Math.max(30, width * 0.075));
       const edgeFade = Math.min(28, Math.max(18, width * 0.045));
       const smoothStep = (value) => {
@@ -85,36 +100,11 @@
       const edgeWeight = (x) => smoothStep((Math.min(x, width - x) - cornerClearance) / edgeFade);
       const step = width / Math.max(1, profile.length - 1);
 
-      if (performance.now() >= pauseUntil) {
-        for (let i = 0; i < profile.length; i++) {
-          const x = i * step;
-          const weight = edgeWeight(x);
-          if (weight <= 0) {
-            profile[i] = 0;
-            continue;
-          }
-          // Broad, overlapping growth pockets create drifts of different heights.
-          // Their width is large enough to avoid sharp isolated spikes.
-          const phase = edge.seed * 0.013 + x * 0.021;
-          const broad = 0.58 + 0.22 * Math.sin(phase) + 0.13 * Math.sin(phase * 0.47 + 1.7);
-          const fine = 0.88 + 0.12 * Math.sin(phase * 2.3 + 0.9);
-          const growth = (0.008 + Math.random() * 0.006) * broad * fine;
-          profile[i] = Math.min(46, profile[i] + growth * dt * weight);
-        }
-
-        // A snow bank cannot keep a vertical face or hang unsupported over a cliff.
-        // Limit the height change between neighboring samples in both directions.
-        const maxSlope = Math.max(0.9, step * 0.62);
-        for (let i = 1; i < profile.length; i++) {
-          profile[i] = Math.min(profile[i], profile[i - 1] + maxSlope);
-        }
-        for (let i = profile.length - 2; i >= 0; i--) {
-          profile[i] = Math.min(profile[i], profile[i + 1] + maxSlope);
-        }
-        // Keep the clear corner zone mathematically empty after slope correction.
-        for (let i = 0; i < profile.length; i++) {
-          if (edgeWeight(i * step) <= 0) profile[i] = 0;
-        }
+      // Reveal the same authored contour gradually instead of growing a random strip.
+      for (let i = 0; i < profile.length; i++) {
+        const templateIndex = Math.round(i / Math.max(1, profile.length - 1) * (SNOW_CAP_PROFILE.length - 1));
+        const x = i * step;
+        profile[i] = SNOW_CAP_PROFILE[templateIndex] * 44 * (edge.progress || 0) * edgeWeight(x);
       }
 
       const smooth = (i) => {
@@ -125,32 +115,36 @@
         const e = profile[Math.min(profile.length - 1, i + 2)];
         return (a + 2 * b + 3 * c + 2 * d + e) / 9;
       };
-      const heightAt = (i, scale = 1) => smooth(i) * edgeWeight(i * step) * scale;
+      const heightAt = (i, scale = 1) => smooth(i) * scale;
       const maxHeight = Math.max(0, ...profile);
       if (maxHeight < 0.35) continue;
 
-      // Build a soft, continuous contour; quadratic joins remove the old jagged rectangle edge.
+      let first = 0, last = profile.length - 1;
+      while (first < profile.length && heightAt(first) < 0.35) first++;
+      while (last > first && heightAt(last) < 0.35) last--;
+      if (last - first < 2) continue;
+
+      // Trace only the snow-covered span. This avoids the thin white line
+      // previously drawn across the entire window before the cap had formed.
       const traceSnow = (scale = 1, baseline = 1) => {
         sctx.beginPath();
-        sctx.moveTo(edge.left, edge.top + baseline);
-        const firstY = edge.top - heightAt(0, scale);
-        sctx.lineTo(edge.left, firstY);
-        for (let i = 1; i < profile.length; i++) {
+        const firstX = edge.left + first * step;
+        sctx.moveTo(firstX, edge.top + baseline);
+        sctx.lineTo(firstX, edge.top - heightAt(first, scale));
+        for (let i = first + 1; i <= last; i++) {
           const x = edge.left + i * step;
           const y = edge.top - heightAt(i, scale);
           const prevX = edge.left + (i - 1) * step;
           const prevY = edge.top - heightAt(i - 1, scale);
-          const midX = (prevX + x) / 2;
-          const midY = (prevY + y) / 2;
-          sctx.quadraticCurveTo(prevX, prevY, midX, midY);
+          sctx.quadraticCurveTo(prevX, prevY, (prevX + x) / 2, (prevY + y) / 2);
         }
-        sctx.lineTo(edge.right, edge.top - heightAt(profile.length - 1, scale));
-        sctx.lineTo(edge.right, edge.top + baseline);
+        const lastX = edge.left + last * step;
+        sctx.lineTo(lastX, edge.top + baseline);
         sctx.closePath();
       };
 
-      // Layer 1: a faint contact shadow makes the snow sit on the window frame.
-      traceSnow(0.82, 2.5);
+      // Layer 1: soft contact shadow.
+      traceSnow(0.84, 2.5);
       sctx.fillStyle = "rgba(91,119,151,.22)";
       sctx.shadowColor = "rgba(70,98,132,.16)";
       sctx.shadowBlur = 5;
@@ -159,7 +153,7 @@
       sctx.shadowBlur = 0;
       sctx.shadowOffsetY = 0;
 
-      // Layer 2: the dense, slightly blue shaded body of the drift.
+      // Layer 2: dense snow body.
       const body = sctx.createLinearGradient(0, edge.top - maxHeight, 0, edge.top + 2);
       body.addColorStop(0, "rgba(255,255,255,.99)");
       body.addColorStop(.38, "rgba(246,250,255,.98)");
@@ -172,7 +166,7 @@
       sctx.fill();
       sctx.shadowBlur = 0;
 
-      // Layer 3: a thin translucent icy underside gives the buildup visible depth.
+      // Layer 3: translucent icy underside.
       traceSnow(.48, .7);
       const underside = sctx.createLinearGradient(0, edge.top - maxHeight * .48, 0, edge.top + 2);
       underside.addColorStop(0, "rgba(255,255,255,.06)");
@@ -181,12 +175,12 @@
       sctx.fillStyle = underside;
       sctx.fill();
 
-      // Layer 4: a clean, bright ridge catches the light along the uneven top contour.
+      // Layer 4: ridge highlight, restricted to the actual snow contour.
       sctx.beginPath();
-      for (let i = 0; i < profile.length; i++) {
+      for (let i = first; i <= last; i++) {
         const x = edge.left + i * step;
         const y = edge.top - heightAt(i);
-        if (i === 0) sctx.moveTo(x, y);
+        if (i === first) sctx.moveTo(x, y);
         else sctx.lineTo(x, y);
       }
       sctx.strokeStyle = "rgba(255,255,255,.96)";
@@ -195,10 +189,10 @@
       sctx.lineJoin = "round";
       sctx.stroke();
 
-      // Small rounded snow pillows break up the silhouette without creating a hard strip.
-      for (let i = 5; i < profile.length - 5; i += 13) {
+      // Soft pillows and tiny crystals add depth without changing the silhouette.
+      for (let i = first + 4; i < last - 4; i += 13) {
         const h = heightAt(i);
-        if (h < 2.5 || Math.sin(i * 8.31 + edge.seed) < .05) continue;
+        if (h < 2.5) continue;
         const x = edge.left + i * step;
         const radius = Math.min(5.5, 1.8 + h * .12);
         sctx.beginPath();
@@ -206,10 +200,8 @@
         sctx.fillStyle = "rgba(255,255,255,.72)";
         sctx.fill();
       }
-
-      // Sparse ice crystals / highlights on the upper surface.
       sctx.fillStyle = "rgba(255,255,255,.62)";
-      for (let i = 3; i < profile.length - 3; i += 7) {
+      for (let i = first + 3; i < last - 3; i += 7) {
         if (heightAt(i) > 3 && Math.sin(i * 12.989 + edge.seed) > .15) {
           sctx.beginPath();
           sctx.arc(edge.left + i * step, edge.top - heightAt(i) + 2, 1.05, 0, 6.283);
@@ -307,6 +299,7 @@
           windowId: rect.id,
           left, right, top: rect.top,
           profile,
+          progress: previous?.progress || 0,
           seed: Number(rect.id.slice(-4)) + index * 17 || 0
         });
       });
