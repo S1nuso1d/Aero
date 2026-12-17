@@ -149,41 +149,87 @@
   function buildSettings() {
     const page = document.querySelector("#screen-settings .settings-page");
     if (!page) return;
+
     const row = (html, cls = "") => {
-      const s = document.createElement("section");
-      s.className = `surface setting-row ${cls}`;
-      s.innerHTML = html;
-      return s;
+      const section = document.createElement("section");
+      section.className = `surface setting-row ${cls}`;
+      section.innerHTML = html;
+      return section;
     };
-    const sw = (key, title, desc) => row(`<div><b>${title}</b><small>${desc}</small></div><input type="checkbox" class="setting-switch" data-key="${key}" ${cfg[key] ? "checked" : ""}>`);
-    const frag = document.createDocumentFragment();
+    const sw = (key, title, desc) => row(
+      `<div><b>${title}</b><small>${desc}</small></div><input type="checkbox" class="setting-switch" data-key="${key}" ${cfg[key] ? "checked" : ""}>`
+    );
+    const group = (title, description) => {
+      const section = document.createElement("section");
+      section.className = "settings-group";
+      const heading = document.createElement("div");
+      heading.className = "settings-group-heading";
+      heading.innerHTML = `<strong>${title}</strong><span>${description}</span>`;
+      const body = document.createElement("div");
+      body.className = "settings-group-body";
+      section.append(heading, body);
+      return { section, body };
+    };
 
-    const m = row('<div><b>Маскот</b><small>Кто живёт на острове</small></div><div class="mascot-picker" role="radiogroup" aria-label="Маскот"></div>', "mascot-row");
-    frag.appendChild(m);
-    frag.appendChild(sw("festive", "Новогоднее оформление", "Гирлянда на острове и шапка на маскоте"));
-    frag.appendChild(sw("snowDesktop", "Снегопад на рабочем столе", "Лёгкий слой поверх рабочего стола, клики проходят насквозь"));
-    frag.appendChild(sw("countdown", "Обратный отсчёт", "До Нового года; в последнюю минуту остров показывает секунды"));
-    frag.appendChild(sw("fireworks", "Салют", "В полночь и при проверке"));
-    frag.appendChild(row(`<div><b>Плотность снега</b><small>Меньше снега, меньше нагрузка</small></div><select class="festive-select" data-key="density" aria-label="Плотность снега"><option value="low">Мало</option><option value="normal">Обычно</option><option value="high">Много</option></select>`));
-    frag.appendChild(row('<div><b>Проверка эффектов</b><small>После нажатия уведите курсор с острова</small></div><div class="btn-row"><button type="button" class="secondary-button" data-test="count">Отсчёт 10 с</button><button type="button" class="secondary-button" data-test="fw">Салют</button></div>'));
-    page.insertBefore(frag, page.lastElementChild);
+    // Preserve the controls created in index.html: app.js has already attached
+    // their native event handlers before this script builds the settings layout.
+    const autoRow = page.querySelector("#auto")?.closest(".setting-row");
+    const themeRow = page.querySelector(".setting-row:has([data-screen='home'])");
+    const quitRow = page.querySelector("#quit")?.closest(".setting-row");
 
+    const mainColumn = document.createElement("div");
+    mainColumn.className = "settings-column";
+    const personal = group("Основное", "Поведение приложения");
+    if (autoRow) personal.body.appendChild(autoRow);
+    if (themeRow) personal.body.appendChild(themeRow);
+    mainColumn.appendChild(personal.section);
+
+    const exit = group("Завершение", "Управление приложением");
+    if (quitRow) exit.body.appendChild(quitRow);
+    mainColumn.appendChild(exit.section);
+
+    const festiveColumn = document.createElement("div");
+    festiveColumn.className = "settings-column";
+    const atmosphere = group("Атмосфера Aero", "Персонаж и праздничное оформление");
+    const mascot = row(
+      '<div><b>Маскот</b><small>Выбери персонажа для острова</small></div><div class="mascot-picker" role="radiogroup" aria-label="Маскот"></div>',
+      "mascot-row"
+    );
+    atmosphere.body.append(
+      mascot,
+      sw("festive", "Новогоднее оформление", "Гирлянда и шапочка на маскоте")
+    );
+    festiveColumn.appendChild(atmosphere.section);
+
+    const effects = group("Снег и эффекты", "Настрой праздничные эффекты");
+    effects.body.append(
+      sw("snowDesktop", "Снегопад на рабочем столе", "Лёгкий снег поверх рабочего стола"),
+      sw("countdown", "Обратный отсчёт", "До Нового года; в последнюю минуту — секунды"),
+      sw("fireworks", "Салют", "Фейерверк в полночь и при проверке"),
+      row('<div><b>Плотность снега</b><small>Влияет на количество частиц</small></div><select class="festive-select" data-key="density" aria-label="Плотность снега"><option value="low">Мало</option><option value="normal">Обычно</option><option value="high">Много</option></select>', "density-row"),
+      row('<div><b>Предпросмотр</b><small>Проверь эффекты Aero</small></div><div class="btn-row"><button type="button" class="secondary-button" data-test="count">Отсчёт 10 с</button><button type="button" class="secondary-button" data-test="fw">Салют</button></div>', "settings-preview-row")
+    );
+    festiveColumn.appendChild(effects.section);
+
+    page.replaceChildren(mainColumn, festiveColumn);
     page.querySelector('[data-key="density"]').value = cfg.density;
-    page.addEventListener("change", (e) => {
-      const k = e.target?.dataset?.key;
-      if (!k) return;
-      cfg[k] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
+
+    page.addEventListener("change", (event) => {
+      const key = event.target?.dataset?.key;
+      if (!key) return;
+      cfg[key] = event.target.type === "checkbox" ? event.target.checked : event.target.value;
       save();
     });
-    page.addEventListener("click", (e) => {
-      const t = e.target.closest("[data-test]")?.dataset.test;
-      if (t === "count") { demoTarget = Date.now() + 10500; firedFor = null; lastNum = null; nyLoop(); }
-      if (t === "fw") fireFireworks(10);
-      const chipBtn = e.target.closest(".mascot-chip");
-      if (chipBtn) { window.AeroMascots.set(chipBtn.dataset.id); paintPicker(); }
+    page.addEventListener("click", (event) => {
+      const test = event.target.closest("[data-test]")?.dataset.test;
+      if (test === "count") { demoTarget = Date.now() + 10500; firedFor = null; lastNum = null; nyLoop(); }
+      if (test === "fw") fireFireworks(10);
+      const chip = event.target.closest(".mascot-chip");
+      if (chip) { window.AeroMascots.set(chip.dataset.id); paintPicker(); }
     });
     paintPicker();
   }
+
   function paintPicker() {
     const el = document.querySelector(".mascot-picker");
     const M = window.AeroMascots;
