@@ -1314,6 +1314,29 @@ fn set_default_audio_device(direction: String, device_id: String) -> Result<(), 
 }
 
 #[tauri::command]
+fn open_system_settings(page: String) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        let uri = match page.as_str() {
+            "wifi" => "ms-settings:network-wifi",
+            "bluetooth" => "ms-settings:bluetooth",
+            "nightlight" => "ms-settings:nightlight",
+            _ => return Err("Неизвестная страница настроек Windows".into()),
+        };
+        std::process::Command::new("explorer.exe")
+            .arg(uri)
+            .spawn()
+            .map_err(|error| error.to_string())?;
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = page;
+        Err("Системные настройки доступны только в Windows".into())
+    }
+}
+
+#[tauri::command]
 fn open_sound_settings() -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
@@ -1727,6 +1750,7 @@ pub fn run() {
             get_system_radio_state,
             set_system_radio_state,
             open_sound_settings,
+            open_system_settings,
             get_autostart,
             set_autostart,
             get_media_state,
