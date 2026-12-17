@@ -3421,3 +3421,36 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 #screen-home .weather-current-panel{
   gap:7px!important;
 }
+
+
+/* Align Today and Tomorrow chips and use one consistent weather spacing scale. */
+#screen-home .weather-period-label,
+#screen-home .forecast-heading .forecast-date{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  justify-self:start!important;
+  width:max-content!important;
+  min-height:22px!important;
+  padding:4px 10px!important;
+  border:1px solid rgba(157,188,242,.24)!important;
+  border-radius:999px!important;
+  background:rgba(157,188,242,.085)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035)!important;
+  color:rgba(225,232,247,.88)!important;
+  font-size:10px!important;
+  font-weight:500!important;
+  letter-spacing:0!important;
+  line-height:1.2!important;
+  text-transform:none!important;
+  white-space:nowrap!important;
+}
+#screen-home .weather-current{
+  row-gap:7px!important;
+}
+#screen-home .weather-description-row{
+  column-gap:7px!important;
+}
+#screen-home .weather-current-main #feels-like{
+  margin-top:0!important;
+}
