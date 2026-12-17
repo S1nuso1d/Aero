@@ -1443,7 +1443,7 @@ mod fullscreen {
         _event_thread: u32,
         _event_time: u32,
     ) {
-        if event == EVENT_OBJECT_LOCATIONCHANGE || event == EVENT_SYSTEM_FOREGROUND {
+        if event == EVENT_OBJECT_LOCATIONCHANGE || event == EVENT_SYSTEM_FOREGROUND || event == EVENT_OBJECT_SHOW || event == EVENT_OBJECT_HIDE {
             if object_id != 0 || child_id != 0 { return; }
             if let Some(app) = APP.get().and_then(|lock| lock.lock().ok().and_then(|guard| guard.clone())) {
                 publish_window_bounds(&app);
