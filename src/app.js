@@ -550,6 +550,11 @@ function setHomeSeekPosition(position, duration) {
 
 function renderMedia(state) {
   currentMedia = state;
+  window.dispatchEvent(new CustomEvent("aero-media-state", { detail: {
+    available: Boolean(state?.available),
+    playing: Boolean(state?.playing),
+    track: [state?.title, state?.artist].filter(Boolean).join(" — "),
+  }}));
   runtime.dispatch("MEDIA_CHANGED", {
     available: Boolean(state?.available),
     playing: Boolean(state?.playing),
