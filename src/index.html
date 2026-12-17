@@ -62,6 +62,9 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>
             <input id="input-volume" class="system-volume" type="range" min="0" max="100" value="50" disabled aria-label="Громкость микрофона">
             <span id="input-volume-value" class="system-volume-value">—</span>
+            <button id="input-mute" class="audio-mute" type="button" disabled aria-label="Отключить микрофон" aria-pressed="false" title="Отключить микрофон">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>
+            </button>
             <select id="input-device-select" class="device-select" disabled aria-label="Устройство ввода звука">
               <option>Микрофон недоступен</option>
             </select>
@@ -69,14 +72,11 @@
           <div class="volume-strip audio-control-row display-control-row">
             <svg class="display-brightness-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/></svg>
             <input id="display-brightness" class="system-volume" type="range" min="0" max="100" value="50" disabled aria-label="Яркость экрана">
-            <button id="display-details-toggle" class="display-details-toggle" type="button" aria-label="Настройки монитора" aria-expanded="false" aria-controls="display-details">
-              <span id="display-brightness-value" class="system-volume-value">—</span>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+            <span id="display-brightness-value" class="system-volume-value">—</span>
+            <select id="display-monitor-select" class="device-select" disabled aria-label="Монитор"></select>
+            <button id="display-night-light" class="audio-mute night-light-button" type="button" aria-label="Открыть системные настройки ночного света" title="Ночной свет Windows">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"/><path d="M16.5 3v3m-1.5-1.5h3"/></svg>
             </button>
-          </div>
-          <div id="display-details" class="display-details" hidden>
-            <span>Монитор</span>
-            <select id="display-monitor-select" class="device-select" aria-label="Монитор"></select>
           </div>
           </section>
         <div class="home-side">
