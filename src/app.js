@@ -249,7 +249,7 @@ function collapseIsland() {
 }
 
 function showScreen(name) {
-  const valid = ["home", "music", "tools", "settings"].includes(name) ? name : "home";
+  const valid = ["home", "music", "tools", "focus", "settings"].includes(name) ? name : "home";
   activeView = valid;
   runtime.dispatch("SCREEN_CHANGED", { screen: valid });
   document.querySelectorAll(".screen").forEach((screen) => {
@@ -264,7 +264,7 @@ function showScreen(name) {
     }
   });
   document.querySelectorAll(".nav-button").forEach((button) => button.classList.toggle("active", button.dataset.screen === valid));
-  const titles = { home: "Главная", music: "Музыка", tools: "Инструменты", settings: "Настройки" };
+  const titles = { home: "Главная", music: "Музыка", tools: "Инструменты", focus: "Фокус", settings: "Настройки" };
   $("screen-title").textContent = titles[valid];
 
   if (!expanded) void expandIsland();
@@ -1462,6 +1462,117 @@ $("display-brightness")?.addEventListener("change", (event) => {
 $("display-brightness")?.addEventListener("pointerup", () => { brightnessDragging = false; });
 $("display-brightness")?.addEventListener("blur", () => { brightnessDragging = false; });
 void refreshDisplayBrightness();
+
+
+/* ---------- Фокус-режим Pomodoro ---------- */
+(() => {
+  const PRESETS = { focus: 25 * 60, short: 5 * 60, long: 15 * 60 };
+  const KEY = "aero.focus.stats";
+  const $f = (id) => document.getElementById(id);
+  const ring = $f("focus-progress-ring");
+  if (!ring) return;
+  const circumference = 2 * Math.PI * 104;
+  ring.style.strokeDasharray = String(circumference);
+  let mode = "focus", remaining = PRESETS.focus, deadline = 0, ticker = 0, running = false;
+  let stats = { day: new Date().toLocaleDateString("en-CA"), minutes: 0, sessions: 0 };
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (saved && typeof saved === "object") stats = { ...stats, ...saved };
+  } catch {}
+  const today = () => new Date().toLocaleDateString("en-CA");
+  function syncDay() {
+    if (stats.day !== today()) stats = { day: today(), minutes: 0, sessions: 0 };
+  }
+  function persist() {
+    syncDay();
+    try { localStorage.setItem(KEY, JSON.stringify(stats)); } catch {}
+    $f("focus-today-minutes").textContent = String(stats.minutes);
+    $f("focus-today-sessions").textContent = String(stats.sessions);
+  }
+  function render() {
+    const total = PRESETS[mode];
+    const left = Math.max(0, Math.ceil(remaining));
+    $f("focus-clock").textContent = String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0");
+    $f("focus-state-label").textContent = mode === "focus" ? "Время сосредоточиться" : mode === "short" ? "Небольшой перерыв" : "Время отдохнуть";
+    $f("focus-session-count").textContent = "Сессия " + (stats.sessions + 1);
+    $f("focus-start").textContent = running ? "Пауза" : remaining < total ? "Продолжить" : mode === "focus" ? "Начать фокус" : "Начать перерыв";
+    ring.style.strokeDashoffset = String(circumference * (1 - left / total));
+    document.querySelectorAll("[data-focus-mode]").forEach((button) => {
+      const active = button.dataset.focusMode === mode;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+      button.disabled = running;
+    });
+  }
+  function stopTicker() {
+    window.clearInterval(ticker);
+    ticker = 0;
+  }
+  function complete() {
+    running = false;
+    stopTicker();
+    remaining = 0;
+    if (mode === "focus") {
+      syncDay();
+      stats.minutes += PRESETS.focus / 60;
+      stats.sessions += 1;
+      persist();
+      $f("focus-hint").textContent = "Отличная работа! Сделай паузу — ты её заслужил.";
+      $f("focus-mascot-message").textContent = "Ура! Ещё одна сессия позади. Горжусь тобой!";
+      window.AeroMascots?.react?.("dance", 4200);
+    } else {
+      $f("focus-hint").textContent = "Перерыв завершён. Готов вернуться к задачам?";
+      $f("focus-mascot-message").textContent = "Ты восстановил силы. Поехали дальше!";
+      window.AeroMascots?.react?.("hello", 1800);
+    }
+    render();
+  }
+  function tick() {
+    remaining = Math.max(0, (deadline - Date.now()) / 1000);
+    if (remaining <= 0) complete();
+    else render();
+  }
+  function startPause() {
+    if (running) {
+      remaining = Math.max(0, (deadline - Date.now()) / 1000);
+      running = false;
+      stopTicker();
+      $f("focus-hint").textContent = "Таймер на паузе. Можно продолжить в любой момент.";
+    } else {
+      if (remaining <= 0) remaining = PRESETS[mode];
+      running = true;
+      deadline = Date.now() + remaining * 1000;
+      ticker = window.setInterval(tick, 250);
+      $f("focus-hint").textContent = mode === "focus" ? "Не отвлекайся — Aero следит за временем." : "Отдохни немного, скоро продолжим.";
+      $f("focus-mascot-message").textContent = mode === "focus" ? "Я буду тихонько поддерживать тебя." : "Отдыхай, я присмотрю за временем.";
+      window.AeroMascots?.react?.(mode === "focus" ? "look" : "sleep", 1600);
+    }
+    render();
+  }
+  function reset() {
+    running = false;
+    stopTicker();
+    remaining = PRESETS[mode];
+    $f("focus-hint").textContent = "Убери лишнее и спокойно займись одной задачей.";
+    render();
+  }
+  document.querySelectorAll("[data-focus-mode]").forEach((button) => button.addEventListener("click", () => {
+    if (running) return;
+    mode = button.dataset.focusMode;
+    remaining = PRESETS[mode];
+    $f("focus-hint").textContent = mode === "focus" ? "Убери лишнее и спокойно займись одной задачей." : "Небольшой отдых поможет сохранить концентрацию.";
+    render();
+  }));
+  $f("focus-start").addEventListener("click", startPause);
+  $f("focus-reset").addEventListener("click", reset);
+  document.addEventListener("visibilitychange", () => {
+    if (running && !document.hidden) tick();
+  });
+  const mascot = $f("focus-mascot");
+  if (mascot && window.AeroMascots?.preview) mascot.innerHTML = window.AeroMascots.preview(window.AeroMascots.get());
+  persist();
+  render();
+})();
 
 /* ---------- Запуск ---------- */
 drawPanda(false);
