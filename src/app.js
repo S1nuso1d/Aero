@@ -253,7 +253,16 @@ document.querySelectorAll("[data-screen]").forEach((button) => {
 });
 
 const musicWidget = $("music-widget");
-$("music-open").addEventListener("click", () => showScreen("music"));
+musicWidget?.addEventListener("click", (event) => {
+  // Нажатия на кнопки управления музыкой не открывают другой экран.
+  if (event.target.closest("button")) return;
+  showScreen("music");
+});
+musicWidget?.addEventListener("keydown", (event) => {
+  if (event.target !== musicWidget || (event.key !== "Enter" && event.key !== " ")) return;
+  event.preventDefault();
+  showScreen("music");
+});
 
 // Вся поверхность острова является зоной наведения: отдельной кнопки сворачивания нет.
 island.addEventListener("pointerenter", () => {
