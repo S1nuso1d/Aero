@@ -1,6 +1,12 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "windows": ["main", "stage"],
-  "permissions": ["core:default"]
+  "windows": [
+    "main",
+    "stage",
+    "wallpaper"
+  ],
+  "permissions": [
+    "core:default"
+  ]
 }
