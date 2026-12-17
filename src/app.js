@@ -1032,111 +1032,6 @@ $("media-volume-value").textContent = "—";
 
 
 /* ---------- Системное аудио Windows ---------- */
-let displayMonitors = [];
-let selectedDisplayId = null;
-let displayBrightnessTimer = null;
-let displayBrightnessDragging = false;
-
-function renderDisplayBrightness() {
-  const select = $("display-monitor-select");
-  const slider = $("display-brightness");
-  const value = $("display-brightness-value");
-  if (!select || !slider || !value) return;
-
-  select.replaceChildren();
-  if (!displayMonitors.length) {
-    const option = document.createElement("option");
-    option.value = "";
-    option.textContent = "Нет DDC/CI";
-    select.append(option);
-    select.disabled = true;
-    slider.disabled = true;
-    value.textContent = "—";
-    return;
-  }
-
-  for (const monitor of displayMonitors) {
-    const option = document.createElement("option");
-    option.value = monitor.id;
-    option.textContent = monitor.name || "Монитор";
-    select.append(option);
-  }
-
-  if (!displayMonitors.some((monitor) => monitor.id === selectedDisplayId)) {
-    selectedDisplayId = displayMonitors[0].id;
-  }
-  select.value = selectedDisplayId;
-  select.disabled = displayMonitors.length < 2;
-  const active = displayMonitors.find((monitor) => monitor.id === selectedDisplayId);
-  if (!active) return;
-
-  if (!displayBrightnessDragging) {
-    slider.value = String(active.brightness);
-    slider.style.setProperty("--volume-progress", `${active.brightness}%`);
-  }
-  slider.disabled = false;
-  value.textContent = `${Math.round(Number(slider.value))}%`;
-}
-
-async function refreshDisplayMonitors() {
-  try {
-    displayMonitors = await callTauri("get_display_monitors");
-    renderDisplayBrightness();
-  } catch (error) {
-    console.warn("Не удалось получить список мониторов:", error);
-    displayMonitors = [];
-    renderDisplayBrightness();
-  }
-}
-
-async function applyDisplayBrightness(value) {
-  if (!selectedDisplayId) return;
-  try {
-    await callTauri("set_display_brightness", {
-      monitorId: selectedDisplayId,
-      brightness: Math.max(0, Math.min(100, Math.round(Number(value)))),
-    });
-    const active = displayMonitors.find((monitor) => monitor.id === selectedDisplayId);
-    if (active) active.brightness = Math.max(0, Math.min(100, Math.round(Number(value))));
-  } catch (error) {
-    console.warn("Не удалось изменить яркость монитора:", error);
-    const label = $("display-brightness-value");
-    if (label) label.textContent = "Недоступно";
-    await refreshDisplayMonitors();
-  }
-}
-
-const displaySelect = $("display-monitor-select");
-displaySelect?.addEventListener("change", (event) => {
-  selectedDisplayId = event.currentTarget.value;
-  displayBrightnessDragging = false;
-  renderDisplayBrightness();
-});
-
-const displaySlider = $("display-brightness");
-displaySlider?.addEventListener("pointerdown", () => { displayBrightnessDragging = true; });
-displaySlider?.addEventListener("input", (event) => {
-  const value = Number(event.currentTarget.value);
-  const label = $("display-brightness-value");
-  if (label) label.textContent = `${value}%`;
-  event.currentTarget.style.setProperty("--volume-progress", `${value}%`);
-  window.clearTimeout(displayBrightnessTimer);
-  displayBrightnessTimer = window.setTimeout(() => {
-    void applyDisplayBrightness(value);
-  }, 140);
-});
-displaySlider?.addEventListener("change", (event) => {
-  const value = Number(event.currentTarget.value);
-  window.clearTimeout(displayBrightnessTimer);
-  void applyDisplayBrightness(value).finally(() => {
-    displayBrightnessDragging = false;
-    void refreshDisplayMonitors();
-  });
-});
-displaySlider?.addEventListener("pointerup", () => { displayBrightnessDragging = false; });
-displaySlider?.addEventListener("blur", () => { displayBrightnessDragging = false; });
-
-
 let systemRadioState = null;
 const radioBusy = { wifi: false, bluetooth: false };
 
@@ -1367,10 +1262,10 @@ $("input-device-select")?.addEventListener("change", (event) => {
   void selectAudioDevice("input", event.currentTarget.value);
 });
 void refreshAudioState();
-void refreshDisplayMonitors();
+
 window.addEventListener("focus", () => {
   if (!audioDragging.output && !audioDragging.input) void refreshAudioState();
-  if (!displayBrightnessDragging) void refreshDisplayMonitors();
+
   if (!radioBusy.wifi && !radioBusy.bluetooth) void refreshSystemRadioState();
 });
 
