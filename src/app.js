@@ -674,69 +674,97 @@ function lyricsCacheWrite(cache) {
 async function loadLyrics(track) {
   const title = String(track?.title || "").trim();
   const artist = String(track?.artist || "").trim();
-  if (!title || !artist) return;
   const album = String(track?.album || "").trim();
-  const duration = Math.round((Number(track.duration_ms)||0)/1000);
-  const cacheKey = [title,artist,album,duration].join("::").toLowerCase();
+  const duration = Math.round((Number(track?.duration_ms) || 0) / 1000);
+
+  if (!title) {
+    $("lyrics-status").textContent = "Нет названия трека";
+    $("lyrics-content").innerHTML = '<div class="lyrics-placeholder">Windows не передала название композиции</div>';
+    return;
+  }
+
+  const cacheKey = [title, artist, album, duration].join("::").toLowerCase();
   $("lyrics-status").textContent = "Поиск текста…";
   $("lyrics-content").innerHTML = '<div class="lyrics-placeholder">Ищем синхронизированный текст…</div>';
+
   const cache = lyricsCacheRead();
-  if (cache[cacheKey]) {
-    applyLyrics(cache[cacheKey]);
+  const cached = cache[cacheKey];
+  if (cached?.syncedLyrics || cached?.plainLyrics) {
+    applyLyrics(cached);
     $("lyrics-status").textContent = "Локальный кэш";
     return;
   }
+  // Older versions could cache an empty LRCLIB response. Do not treat it as a hit.
+  if (cached) {
+    delete cache[cacheKey];
+    lyricsCacheWrite(cache);
+  }
+
+  const isCurrentTrack = () => lyricsTrackKey === mediaTrackIdentity(track);
+  const hasLyrics = (item) => Boolean(
+    String(item?.syncedLyrics || "").trim() || String(item?.plainLyrics || "").trim()
+  );
+
   try {
     const blockedUntil = Number(localStorage.getItem("aero.lrclib.blockedUntil") || 0);
     if (Date.now() < blockedUntil) {
       throw new Error("Сервис текстов временно ограничил запросы. Попробуй позже.");
     }
+
     const headers = {"Lrclib-Client":"Aero/0.1.0 (https://github.com/S1nuso1d/Aero)"};
-    const searchParams = new URLSearchParams({track_name:title,artist_name:artist});
-    const searchEndpoint = `https://lrclib.net/api/search?${searchParams.toString()}`;
-    let response;
-    if (album && duration > 0) {
-      const exactParams = new URLSearchParams({
-        track_name:title, artist_name:artist, album_name:album, duration:String(duration)
-      });
-      response = await fetch(`https://lrclib.net/api/get?${exactParams.toString()}`, {headers});
-      // Exact album metadata from Windows is often incomplete. Fall back to
-      // title/artist search instead of leaving the lyrics pane empty on 404.
-      if (response.status === 404) response = await fetch(searchEndpoint, {headers});
-    } else {
-      response = await fetch(searchEndpoint, {headers});
-    }
-    if (!response.ok) {
-      if (response.status === 404) throw new Error("Текст не найден");
+    const requestJson = async (url) => {
+      const response = await fetch(url, {headers});
       if (response.status === 429 || response.status === 503) {
         const retryHeader = Number.parseInt(response.headers.get("Retry-After") || "60", 10);
         const retryAfter = Number.isFinite(retryHeader) ? Math.max(30, retryHeader) : 60;
         localStorage.setItem("aero.lrclib.blockedUntil", String(Date.now() + retryAfter * 1000));
         throw new Error(`Сервис текстов просит подождать ${retryAfter} сек.`);
       }
-      throw new Error(`LRCLIB: HTTP ${response.status}`);
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error(`LRCLIB: HTTP ${response.status}`);
+      return response.json();
+    };
+
+    let data = null;
+    // Prefer the exact album/duration match, but only if it actually contains lyrics.
+    if (album && duration > 0 && artist) {
+      const exactParams = new URLSearchParams({
+        track_name:title, artist_name:artist, album_name:album, duration:String(duration)
+      });
+      const exact = await requestJson(`https://lrclib.net/api/get?${exactParams.toString()}`);
+      if (hasLyrics(exact)) data = exact;
     }
-    const result = await response.json();
-    const normalize = (value) => String(value || "").trim().toLowerCase()
-      .replace(/\\s+/g," ");
-    const data = Array.isArray(result)
-      ? result.sort((a,b) => {
-          const score = (item) => {
-            let value = 0;
-            if (normalize(item.trackName) === normalize(title)) value += 100;
-            if (normalize(item.artistName) === normalize(artist)) value += 80;
-            if (album && normalize(item.albumName) === normalize(album)) value += 40;
-            if (duration > 0 && Number(item.duration) > 0) {
-              value -= Math.min(60, Math.abs(Number(item.duration) - duration));
-            }
-            return value;
-          };
-          return score(b) - score(a);
-        })[0]
-      : result;
-    if (lyricsTrackKey !== mediaTrackIdentity(track)) return;
-    if (!data) throw new Error("Текст не найден");
-    const payload = {syncedLyrics:data.syncedLyrics || "",plainLyrics:data.plainLyrics || ""};
+
+    // Search by title even when Windows omitted the artist. Search results can
+    // contain several versions, so prefer the closest metadata match that has lyrics.
+    if (!data) {
+      const searchParams = new URLSearchParams({track_name:title});
+      if (artist) searchParams.set("artist_name", artist);
+      const results = await requestJson(`https://lrclib.net/api/search?${searchParams.toString()}`);
+      const normalize = (value) => String(value || "").trim().toLowerCase().replace(/\s+/g, " ");
+      const candidates = Array.isArray(results) ? results.filter(hasLyrics) : (hasLyrics(results) ? [results] : []);
+      candidates.sort((a,b) => {
+        const score = (item) => {
+          let value = 0;
+          if (normalize(item.trackName) === normalize(title)) value += 100;
+          if (artist && normalize(item.artistName) === normalize(artist)) value += 80;
+          if (album && normalize(item.albumName) === normalize(album)) value += 40;
+          if (duration > 0 && Number(item.duration) > 0) {
+            value -= Math.min(60, Math.abs(Number(item.duration) - duration));
+          }
+          return value;
+        };
+        return score(b) - score(a);
+      });
+      data = candidates[0] || null;
+    }
+
+    if (!isCurrentTrack()) return;
+    if (!data || !hasLyrics(data)) throw new Error("Текст не найден");
+    const payload = {
+      syncedLyrics: String(data.syncedLyrics || ""),
+      plainLyrics: String(data.plainLyrics || "")
+    };
     cache[cacheKey] = payload;
     const cacheKeys = Object.keys(cache);
     if (cacheKeys.length > 100) {
@@ -746,14 +774,12 @@ async function loadLyrics(track) {
     applyLyrics(payload);
     $("lyrics-status").textContent = payload.syncedLyrics ? "Синхронный текст" : "Обычный текст";
   } catch (error) {
-    if (lyricsTrackKey !== mediaTrackIdentity(track)) return;
+    if (!isCurrentTrack()) return;
     $("lyrics-status").textContent = "Недоступно";
-    const message = error?.message || "Не удалось получить текст песни.";
-    $("lyrics-content").innerHTML = "";
     const placeholder = document.createElement("div");
     placeholder.className = "lyrics-placeholder";
-    placeholder.textContent = message;
-    $("lyrics-content").append(placeholder);
+    placeholder.textContent = error?.message || "Не удалось получить текст песни.";
+    $("lyrics-content").replaceChildren(placeholder);
   }
 }
 
