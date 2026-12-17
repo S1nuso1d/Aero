@@ -53,18 +53,40 @@
           <div class="volume-strip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Zm12-1a5 5 0 0 1 0 6"/></svg><input id="system-volume" class="system-volume" type="range" min="0" max="100" value="50" disabled aria-label="Системная громкость"><span id="system-volume-value" class="system-volume-value">—</span><button id="device-select" class="device-select" type="button" title="Открыть настройки устройств вывода Windows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/></svg>Вывод звука <span>↗</span></button></div>
         </section>
         <div class="home-side">
-          <section class="music-widget" id="music-widget" role="button" tabindex="0" aria-label="Открыть экран музыки">
-            <div class="section-label">СЕЙЧАС ИГРАЕТ</div>
+          <section class="music-widget" id="music-widget" role="group" aria-label="Быстрое управление музыкой">
+            <div class="music-widget-heading">
+              <div class="section-label">СЕЙЧАС ИГРАЕТ</div>
+              <button class="music-open-button" id="music-open" type="button" aria-label="Открыть полный экран музыки" title="Открыть музыку"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
+            </div>
             <div class="mini-track">
               <div class="mini-cover-wrap"><img id="home-cover" alt="" hidden><span id="home-cover-fallback"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span></div>
               <div class="mini-track-info"><strong id="home-title">Нет активного трека</strong><small id="home-artist">Запусти музыку</small></div>
             </div>
             <div class="mini-controls"><button id="home-prev" aria-label="Предыдущий трек"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 6l-9 6 9 6z"/></svg></button><button id="home-toggle" aria-label="Пауза или воспроизведение"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><button id="home-next" aria-label="Следующий трек"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 6l9 6-9 6z"/></svg></button></div>
           </section>
-          <section class="surface weather-card"><span id="wicon" class="weather-icon"></span><div><strong id="temp">--°</strong><span id="wdesc">Загружаю погоду…</span><small id="city"></small></div></section>
+          <section class="surface weather-card weather-dashboard" aria-label="Погода и прогноз на три дня">
+            <div class="weather-heading">
+              <div><div class="section-label">ПОГОДА</div><strong id="city"></strong></div>
+              <span class="weather-updated">Сейчас</span>
+            </div>
+            <div class="weather-current">
+              <span id="wicon" class="weather-icon"></span>
+              <div class="weather-current-main"><strong id="temp">--°</strong><span id="wdesc">Загружаю погоду…</span></div>
+            </div>
+            <div class="weather-metrics">
+              <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5s6 6.2 6 11a6 6 0 1 1-12 0c0-4.8 6-11 6-11Z"/></svg><b id="weather-humidity">—%</b><small>Влажность</small></span>
+              <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h12a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M4 16h7"/></svg><b id="weather-wind">—</b><small>Ветер</small></span>
+            </div>
+            <div class="forecast-heading"><span>БЛИЖАЙШИЕ 3 ДНЯ</span><span>Днём / ночью</span></div>
+            <div class="weather-forecast" id="weather-forecast" aria-live="polite">
+              <div class="forecast-day"><small>Сегодня</small><span class="forecast-icon">…</span><b>—°</b><em>—°</em></div>
+              <div class="forecast-day"><small>Завтра</small><span class="forecast-icon">…</span><b>—°</b><em>—°</em></div>
+              <div class="forecast-day"><small>Далее</small><span class="forecast-icon">…</span><b>—°</b><em>—°</em></div>
+            </div>
+          </section>
         </div>
       </div>
-      <section class="surface tools-card"><div class="section-label">ИНСТРУМЕНТЫ</div><div class="tools-grid">
+section class="surface tools-card"><div class="section-label">ИНСТРУМЕНТЫ</div><div class="tools-grid">
         <button><span class="tool-icon tint-blue"><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3m-8 0H5a1 1 0 0 1-1-1v-3M8 8h8v8H8z"/></svg></span><b>Область</b></button><button><span class="tool-icon tint-purple"><svg viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M8 12h8m-4-4v8"/></svg></span><b>Весь экран</b></button><button><span class="tool-icon tint-yellow"><svg viewBox="0 0 24 24"><path d="M4 19 10 5l6 14M6.5 13h7M15 10h5m-2.5-2.5v11"/></svg></span><b>Текст</b></button><button><span class="tool-icon tint-red"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="13" height="10" rx="2"/><path d="m17 10 4-2v8l-4-2"/></svg></span><b>Запись</b></button><button><span class="tool-icon tint-green"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10 5h4m-3 13h2"/></svg></span><b>Телефон</b></button><button><span class="tool-icon tint-pink"><svg viewBox="0 0 24 24"><path d="m12 3 8 9-8 9-8-9z"/><circle cx="12" cy="12" r="2"/></svg></span><b>Пипетка</b></button><button><span class="tool-icon tint-cyan"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h16"/></svg></span><b>Чистый текст</b></button><button><span class="tool-icon tint-gray"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg></span><b>Поиск</b></button>
       </div></section>
       <footer class="bottom-bar"><div class="bottom-status"><b>БУФЕР</b><span>Скопировано · <span id="clipboard-time">19:42</span></span><button disabled>Все ›</button></div><div class="bottom-colors"><span class="section-label">ТЕМА</span><div id="swatches" class="swatches"></div><button id="custom-color-toggle" class="custom-color-toggle" aria-label="Свой цвет" aria-expanded="false">＋</button><div id="custom-color-panel" class="custom-color-panel" hidden><div class="custom-color-heading"><span>СВОЙ ЦВЕТ</span><span id="custom-color-value">#FFC83D</span></div><input id="custom-color" type="color" value="#ffc83d"><button id="custom-color-apply">Применить</button></div></div></footer>
