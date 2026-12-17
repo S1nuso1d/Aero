@@ -4,11 +4,11 @@
   const island = $("island");
   const tauri = window.__TAURI__;
   const KEY = "aero.festive";
-  const DEFAULTS = { festive: true, snowDesktop: true, wallpaper: true, fireworks: true, countdown: true, density: "normal" };
+  const DEFAULTS = { festive: true, snowDesktop: true, fireworks: true, countdown: true, density: "normal" };
   const cfg = { ...DEFAULTS };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
-    for (const key of ["festive", "snowDesktop", "wallpaper", "fireworks", "countdown"]) {
+    for (const key of ["festive", "snowDesktop", "fireworks", "countdown"]) {
       if (typeof saved[key] === "boolean") cfg[key] = saved[key];
     }
     if (["low", "normal", "high"].includes(saved.density)) cfg.density = saved.density;
@@ -17,7 +17,6 @@
   let fullscreen = false, fullscreenKnown = false, paused = false, systemSuspended = false, stageOn = null;
   let demoTarget = null, firedFor = null, nyTimer = 0, lastNum = null;
   let fireworksActive = false, fireworksTimer = 0, stageRequest = 0;
-  let wallpaperOn = null, wallpaperRequest = 0;
   const call = (cmd, args) => (tauri?.core?.invoke ? tauri.core.invoke(cmd, args) : Promise.resolve());
   const emit = (name, payload) => { try { tauri?.event?.emit?.(name, payload)?.catch?.(() => {}); } catch {} };
 
@@ -119,7 +118,6 @@
     document.documentElement.classList.toggle("aero-effects-paused", blocked);
     window.dispatchEvent(new CustomEvent("aero-effects-paused", { detail: blocked }));
     syncStage();
-    syncWallpaper();
   }
   function syncStage() {
     const want = fullscreenKnown && cfg.festive && (cfg.snowDesktop || fireworksActive) && !effectsPaused();
@@ -133,17 +131,6 @@
     });
   }
 
-  function syncWallpaper() {
-    const want = fullscreenKnown && cfg.festive && cfg.wallpaper && !effectsPaused();
-    if (want === wallpaperOn) return;
-    const request = ++wallpaperRequest;
-    call("wallpaper_visible", { visible: want }).then(() => {
-      if (request === wallpaperRequest) wallpaperOn = want;
-    }).catch((error) => {
-      if (request === wallpaperRequest) wallpaperOn = null;
-      console.warn("Не удалось переключить живые обои:", error);
-    });
-  }
 
   function apply() {
     island.classList.toggle("festive-on", cfg.festive);
@@ -206,8 +193,7 @@
 
     const atmosphere = group("Атмосфера Aero", "Праздничное оформление и фон");
     atmosphere.body.append(
-      sw("festive", "Новогоднее оформление", "Гирлянда и шапочка на маскоте"),
-      sw("wallpaper", "Живые зимние обои", "Горы, луна, домики и северное сияние за значками рабочего стола")
+      sw("festive", "Новогоднее оформление", "Гирлянда и шапочка на маскоте")
     );
 
     const effects = group("Снег и эффекты", "Настрой визуальные эффекты");
