@@ -120,7 +120,7 @@
     syncStage();
   }
   function syncStage() {
-    const want = fullscreenKnown && cfg.festive && (cfg.snowDesktop || fireworksActive) && !effectsPaused();
+    const want = fullscreenKnown && cfg.festive && !effectsPaused();
     if (want === stageOn) return;
     const request = ++stageRequest;
     call("stage_visible", { visible: want }).then(() => {
