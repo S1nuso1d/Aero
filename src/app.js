@@ -1305,6 +1305,99 @@ window.addEventListener("focus", () => {
   if (!radioBusy.wifi && !radioBusy.bluetooth) void refreshSystemRadioState();
 });
 
+
+/* ---------- Яркость дисплея Windows ---------- */
+let displayMonitors = [];
+let selectedDisplayId = null;
+let brightnessTimer = null;
+let brightnessDragging = false;
+
+function renderDisplayBrightness(monitors) {
+  displayMonitors = Array.isArray(monitors) ? monitors : [];
+  const select = $("display-monitor-select");
+  const slider = $("display-brightness");
+  const value = $("display-brightness-value");
+  if (!select || !slider || !value) return;
+
+  const previousId = selectedDisplayId || select.value;
+  select.replaceChildren();
+  for (const monitor of displayMonitors) {
+    const option = document.createElement("option");
+    option.value = monitor.id;
+    option.textContent = monitor.name || "Монитор";
+    select.append(option);
+  }
+  if (!displayMonitors.length) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "Нет монитора";
+    select.append(option);
+    select.disabled = true;
+    slider.disabled = true;
+    value.textContent = "—";
+    selectedDisplayId = null;
+    return;
+  }
+
+  selectedDisplayId = displayMonitors.some((item) => item.id === previousId) ? previousId : displayMonitors[0].id;
+  select.value = selectedDisplayId;
+  select.disabled = displayMonitors.length < 2;
+  const active = displayMonitors.find((item) => item.id === selectedDisplayId);
+  if (active && !brightnessDragging) {
+    const brightness = Math.max(0, Math.min(100, Number(active.brightness) || 0));
+    slider.disabled = false;
+    slider.value = String(brightness);
+    slider.style.setProperty("--volume-progress", `${brightness}%`);
+    value.textContent = `${brightness}%`;
+  }
+}
+
+async function refreshDisplayBrightness() {
+  try {
+    renderDisplayBrightness(await callTauri("get_display_monitors"));
+  } catch (error) {
+    console.warn("Не удалось получить яркость монитора:", error);
+    renderDisplayBrightness([]);
+  }
+}
+
+async function applyDisplayBrightness(value) {
+  if (!selectedDisplayId) return;
+  const brightness = Math.max(0, Math.min(100, Math.round(Number(value))));
+  try {
+    await callTauri("set_display_brightness", { monitorId: selectedDisplayId, brightness });
+    const monitor = displayMonitors.find((item) => item.id === selectedDisplayId);
+    if (monitor) monitor.brightness = brightness;
+  } catch (error) {
+    console.warn("Не удалось изменить яркость:", error);
+    $("display-brightness-value").textContent = "Ошибка";
+  }
+}
+
+$("display-monitor-select")?.addEventListener("change", (event) => {
+  selectedDisplayId = event.currentTarget.value;
+  renderDisplayBrightness(displayMonitors);
+});
+$("display-brightness")?.addEventListener("pointerdown", () => { brightnessDragging = true; });
+$("display-brightness")?.addEventListener("input", (event) => {
+  brightnessDragging = true;
+  const value = Number(event.currentTarget.value);
+  $("display-brightness-value").textContent = `${value}%`;
+  event.currentTarget.style.setProperty("--volume-progress", `${value}%`);
+  window.clearTimeout(brightnessTimer);
+  brightnessTimer = window.setTimeout(() => { void applyDisplayBrightness(value); }, 80);
+});
+$("display-brightness")?.addEventListener("change", (event) => {
+  window.clearTimeout(brightnessTimer);
+  void applyDisplayBrightness(event.currentTarget.value).finally(() => {
+    brightnessDragging = false;
+    void refreshDisplayBrightness();
+  });
+});
+$("display-brightness")?.addEventListener("pointerup", () => { brightnessDragging = false; });
+$("display-brightness")?.addEventListener("blur", () => { brightnessDragging = false; });
+void refreshDisplayBrightness();
+
 /* ---------- Запуск ---------- */
 drawPanda(false);
 blinkLoop();
