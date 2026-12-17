@@ -960,7 +960,7 @@ mod display_brightness {
     struct WmiMonitorBrightnessMethods {
         active: bool,
         instance_name: String,
-        #[serde(rename = "__PATH")]
+        #[serde(rename = "__Path")]
         path: String,
     }
 
