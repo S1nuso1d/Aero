@@ -202,7 +202,7 @@ function collapseIsland() {
     // Сначала завершается CSS-анимация овала, затем уменьшается само окно Windows.
     window.setTimeout(() => {
       if (!expanded && !island.matches(":hover")) void resizeWindow(SIZE.closed);
-    }, 330);
+    }, 560);
   }, 240);
 }
 
