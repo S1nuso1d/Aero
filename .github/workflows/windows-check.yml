@@ -22,9 +22,14 @@ jobs:
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
       - name: Check JavaScript syntax
-        run: node --check src/app.js
-      - name: Format Rust sources
-        run: cargo fmt --manifest-path src-tauri/Cargo.toml --all
+        run: |
+          node --check src/runtime.js
+          node --check src/app.js
+          node --check src/mascots.js
+          node --check src/festive.js
+          node --check src/stage.js
+      - name: Run JavaScript tests
+        run: npm test
       - name: Verify Rust formatting
         run: cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
       - name: Check Windows Rust build
