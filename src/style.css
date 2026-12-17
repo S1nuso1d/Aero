@@ -2335,3 +2335,7 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 /* Keep the tomorrow forecast date readable on one line. */
 #screen-home .forecast-heading .forecast-date{font-size:9px!important;letter-spacing:0!important;line-height:1.15!important}
 @media(max-height:500px){#screen-home .forecast-heading .forecast-date{font-size:8px!important}}
+
+/* Larger tomorrow label requested for the home weather card. */
+#screen-home .forecast-heading .forecast-date{font-size:11px!important;line-height:1.15!important;letter-spacing:0!important}
+@media(max-height:500px){#screen-home .forecast-heading .forecast-date{font-size:10px!important}}
