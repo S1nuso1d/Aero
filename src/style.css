@@ -1427,21 +1427,6 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   justify-content:space-between;
   min-height:16px;
 }
-#screen-home .music-open-button{
-  display:grid;
-  place-items:center;
-  width:24px;
-  height:24px;
-  padding:0;
-  border:1px solid rgba(255,255,255,.1);
-  border-radius:8px;
-  background:rgba(255,255,255,.055);
-  color:var(--muted);
-  cursor:pointer;
-  transition:background .2s ease,color .2s ease,transform .2s ease;
-}
-#screen-home .music-open-button svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#screen-home .music-open-button:hover{background:rgba(255,255,255,.13);color:#fff;transform:translateY(-1px)}
 #screen-home .mini-track{gap:9px!important;margin-top:5px!important;min-height:0}
 #screen-home .mini-cover-wrap{width:34px!important;height:34px!important;flex:0 0 34px!important;border-radius:8px}
 #screen-home .mini-track-info{min-width:0}
@@ -1506,5 +1491,4 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   #screen-home .forecast-heading{padding-top:5px}
 }
 @media(prefers-reduced-motion:reduce){
-  #screen-home .music-open-button{transition:none}
-}
+  }
