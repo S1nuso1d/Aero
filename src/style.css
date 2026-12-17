@@ -1365,3 +1365,7 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   #screen-settings{padding-top:8px!important}
   #screen-settings .page-heading{padding-bottom:8px!important}
 }
+
+/* Explicitly override the generic active-screen display mode for these layouts. */
+#island #screen-home.active{display:grid!important}
+#island #screen-settings.active{display:flex!important}
