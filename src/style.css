@@ -3813,3 +3813,13 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   outline:2px solid rgba(255,255,255,.8);
   outline-offset:3px;
 }
+
+
+/* ---------- Navigation: larger crisp icon rail ---------- */
+.topbar .navigation{flex:0 0 300px;gap:9px;align-items:center}
+.topbar .navigation .nav-button{width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;padding:0;border-radius:50%;background:transparent;color:#aeb0bd;transition:background .18s ease,color .18s ease,transform .18s ease,box-shadow .18s ease}
+.topbar .navigation .nav-button svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}
+.topbar .navigation .nav-button:hover{background:rgba(255,255,255,.09);color:#fff;transform:translateY(-1px)}
+.topbar .navigation .nav-button.active{background:#f4f4f6;color:#17171d;border-radius:50%;box-shadow:0 2px 9px rgba(0,0,0,.24),inset 0 0 0 1px rgba(255,255,255,.35)}
+.topbar .navigation .nav-button:active{transform:scale(.94)}
+.topbar .navigation .nav-button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 80%,white);outline-offset:3px}
