@@ -1447,7 +1447,7 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 #screen-home .home-side{
   display:grid!important;
   grid-template-columns:minmax(0,1fr)!important;
-  grid-template-rows:120px minmax(0,1fr)!important;
+  grid-template-rows:146px minmax(0,1fr)!important;
   gap:8px!important;
   min-width:0;
   min-height:0;
@@ -1455,13 +1455,13 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 #screen-home .music-widget{
   display:grid!important;
   grid-template-columns:minmax(0,1fr);
-  grid-template-rows:14px 36px 22px 22px;
+  grid-template-rows:14px 52px 24px 22px;
   align-content:start;
   row-gap:2px;
   min-width:0;
   min-height:0;
   height:100%!important;
-  padding:9px 12px!important;
+  padding:10px 12px!important;
   overflow:hidden;
 }
 #screen-home .music-widget-heading{
@@ -1477,14 +1477,14 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   gap:8px!important;
   min-width:0;
   min-height:0;
-  height:36px;
+  height:52px;
   margin:0!important;
 }
 #screen-home .mini-cover-wrap{
-  width:32px!important;
-  height:32px!important;
-  flex:0 0 32px!important;
-  border-radius:8px;
+  width:48px!important;
+  height:48px!important;
+  flex:0 0 48px!important;
+  border-radius:10px;
 }
 #screen-home .mini-track-info{
   display:flex;
@@ -1499,7 +1499,7 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   overflow:hidden;
   text-overflow:ellipsis;
   white-space:nowrap;
-  font-size:10px!important;
+  font-size:12px!important;
   line-height:1.2;
 }
 #screen-home .mini-track-info small{
@@ -1507,7 +1507,7 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   overflow:hidden;
   text-overflow:ellipsis;
   white-space:nowrap;
-  font-size:8px!important;
+  font-size:9px!important;
   line-height:1.2;
 }
 #screen-home .home-media-timeline{
@@ -1518,7 +1518,7 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   width:94%;
   
   min-width:0;
-  height:22px;
+  height:24px;
   margin:0 auto!important;
 }
 #screen-home .home-media-timeline input{
@@ -1565,11 +1565,11 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 #screen-home .weather-dashboard{
   display:grid!important;
   grid-template-columns:minmax(0,1fr)!important;
-  grid-template-rows:18px 46px 30px 18px minmax(0,1fr)!important;
+  grid-template-rows:16px 45px 24px 16px minmax(0,1fr)!important;
   align-content:stretch;
   align-items:stretch!important;
   justify-content:stretch!important;
-  gap:4px!important;
+  gap:3px!important;
   width:100%;
   height:100%!important;
   min-width:0!important;
@@ -1581,7 +1581,7 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   display:flex!important;
   min-width:0!important;
   min-height:0!important;
-  height:18px!important;
+  height:16px!important;
   align-items:center!important;
   justify-content:space-between!important;
   gap:7px!important;
@@ -1622,7 +1622,7 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   display:flex!important;
   min-width:0!important;
   min-height:0!important;
-  height:46px!important;
+  height:45px!important;
   align-items:center!important;
   gap:9px!important;
   padding:0!important;
@@ -1673,8 +1673,8 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   gap:8px!important;
   min-width:0!important;
   min-height:0!important;
-  height:30px!important;
-  padding:2px 1px!important;
+  height:24px!important;
+  padding:1px!important;
   border-top:1px solid rgba(255,255,255,.055);
   border-bottom:1px solid rgba(255,255,255,.07);
 }
@@ -1832,20 +1832,22 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 #screen-home .bottom-status,#screen-home .bottom-colors{min-width:0;padding:0 9px!important}
 @media(max-height:500px){
   #island #screen-home.active{gap:7px!important;padding:9px!important}
-  #screen-home .home-side{grid-template-rows:112px minmax(0,1fr)!important;gap:7px!important}
+  #screen-home .home-side{grid-template-rows:136px minmax(0,1fr)!important;gap:7px!important}
   #screen-home .music-widget{padding:7px 10px!important}
+  #screen-home .mini-track{height:48px}
+  #screen-home .mini-cover-wrap{width:44px!important;height:44px!important;flex-basis:44px!important}
   #screen-home .weather-dashboard{
-    grid-template-rows:16px 40px 27px 16px minmax(0,1fr)!important;
+    grid-template-rows:14px 39px 22px 14px minmax(0,1fr)!important;
     gap:3px!important;
     padding:7px 9px!important;
   }
-  #screen-home .weather-heading{height:16px!important}
-  #screen-home .weather-current{height:40px!important}
+  #screen-home .weather-heading{height:14px!important}
+  #screen-home .weather-current{height:39px!important}
   #screen-home .weather-current .weather-icon{width:34px!important;height:34px!important;flex-basis:34px!important}
   #screen-home .weather-current .weather-icon svg{width:31px;height:31px}
   #screen-home .weather-current-main strong{font-size:22px!important}
-  #screen-home .weather-metrics{height:27px!important}
-  #screen-home .forecast-heading{height:16px!important}
+  #screen-home .weather-metrics{height:22px!important}
+  #screen-home .forecast-heading{height:14px!important}
   #screen-home .forecast-day{padding:3px 2px!important}
   #screen-home .tools-card{flex-basis:70px;height:70px!important;min-height:70px}
   #screen-home .tools-grid{height:43px!important}
