@@ -8,67 +8,6 @@ use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 
 mod stage;
 
-#[cfg(target_os = "windows")]
-mod wallpaper_host {
-    use tauri::WebviewWindow;
-    use windows::core::w;
-    use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
-    use windows::Win32::UI::WindowsAndMessaging::{
-        FindWindowExW, FindWindowW, GetSystemMetrics, SendMessageTimeoutW, SetParent,
-        SetWindowLongPtrW, SetWindowPos, GWL_STYLE, HWND_BOTTOM, SM_CXSCREEN,
-        SM_CYSCREEN, SMTO_NORMAL, SWP_NOACTIVATE, SWP_SHOWWINDOW, WS_CHILD, WS_POPUP,
-    };
-
-    pub fn attach(window: &WebviewWindow) -> Result<(), String> {
-        unsafe {
-            let progman = FindWindowW(w!("Progman"), None);
-            if progman.0.is_null() {
-                return Err("Не удалось найти окно рабочего стола Windows".into());
-            }
-
-            let mut result = 0usize;
-            let _ = SendMessageTimeoutW(
-                progman, 0x052C, WPARAM(0), LPARAM(0), SMTO_NORMAL, 1000, Some(&mut result),
-            );
-
-            let desktop_view = FindWindowExW(HWND(0), HWND(0), w!("SHELLDLL_DefView"), None);
-            if desktop_view.0.is_null() {
-                return Err("Не удалось найти слой значков рабочего стола".into());
-            }
-            let worker = FindWindowExW(HWND(0), desktop_view, w!("WorkerW"), None);
-            if worker.0.is_null() {
-                return Err("Windows не создала отдельный слой WorkerW для обоев".into());
-            }
-
-            let hwnd = window.hwnd().map_err(|error| error.to_string())?;
-            let style = windows::Win32::UI::WindowsAndMessaging::GetWindowLongPtrW(hwnd, GWL_STYLE);
-            let child_style = (style & !(WS_POPUP.0 as isize)) | WS_CHILD.0 as isize;
-            let _ = SetWindowLongPtrW(hwnd, GWL_STYLE, child_style);
-            let _ = SetParent(hwnd, worker);
-
-            let width = GetSystemMetrics(SM_CXSCREEN);
-            let height = GetSystemMetrics(SM_CYSCREEN);
-            if width <= 0 || height <= 0 {
-                return Err("Не удалось определить размер рабочего стола".into());
-            }
-            SetWindowPos(
-                hwnd, HWND_BOTTOM, 0, 0, width, height,
-                SWP_NOACTIVATE | SWP_SHOWWINDOW,
-            ).map_err(|error| error.to_string())?;
-            Ok(())
-        }
-    }
-}
-
-#[tauri::command]
-fn set_wallpaper_visible(app: AppHandle, visible: bool) -> Result<(), String> {
-    let window = app.get_webview_window("wallpaper")
-        .ok_or_else(|| "Окно живых обоев не найдено".to_string())?;
-    if visible { window.show() } else { window.hide() }
-        .map_err(|error| error.to_string())
-}
-
-
 /// Центрирует окно по горизонтали на основном мониторе с небольшим отступом сверху.
 fn center_top(win: &WebviewWindow, width: f64) -> Result<(), String> {
     let monitor = win
@@ -1739,7 +1678,6 @@ pub fn run() {
             media_previous,
             quit_app,
             stage::stage_visible,
-            set_wallpaper_visible
         ])
         .setup(|app| {
             start_media_monitor(app.handle().clone());
@@ -1778,14 +1716,6 @@ pub fn run() {
                 tray_builder = tray_builder.icon(icon.clone());
             }
             tray_builder.build(app)?;
-
-            if let Some(wallpaper) = app.get_webview_window("wallpaper") {
-                #[cfg(target_os = "windows")]
-                if let Err(error) = wallpaper_host::attach(&wallpaper) {
-                    eprintln!("Aero wallpaper host unavailable: {error}");
-                }
-                let _ = wallpaper.hide();
-            }
 
             if let Some(win) = app.get_webview_window("main") {
                 let _ = center_top(&win, 260.0);
