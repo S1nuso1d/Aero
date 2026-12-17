@@ -1492,3 +1492,15 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 }
 @media(prefers-reduced-motion:reduce){
   }
+
+
+/* Compact seek bar on the home music widget */
+#screen-home .music-widget .mini-seek-wrap{display:flex;flex-direction:column;gap:2px;margin-top:5px;min-width:0}
+#screen-home .music-widget .mini-seek{appearance:none;-webkit-appearance:none;width:100%;height:4px;margin:0;padding:0;border:0;border-radius:999px;background:rgba(255,255,255,.24);cursor:pointer;accent-color:#fff;outline:none}
+#screen-home .music-widget .mini-seek::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.25)}
+#screen-home .music-widget .mini-seek::-moz-range-thumb{width:9px;height:9px;border:0;border-radius:50%;background:#fff}
+#screen-home .music-widget .mini-seek:disabled{opacity:.35;cursor:not-allowed}
+#screen-home .music-widget .mini-seek-time{display:flex;justify-content:space-between;font-size:8px;line-height:1;color:rgba(255,255,255,.68);font-variant-numeric:tabular-nums}
+#screen-home .music-widget .mini-controls{margin-top:5px!important;padding-top:0!important}
+#screen-home .music-widget .mini-controls button{width:22px!important;height:22px!important}
+#screen-home .music-widget .mini-controls button svg{width:13px;height:13px}
