@@ -1323,7 +1323,7 @@ mod fullscreen {
     use windows::Win32::UI::WindowsAndMessaging::{
         DispatchMessageW, EnumWindows, GetClassNameW, GetForegroundWindow, GetMessageW, GetSystemMetrics, GetWindowLongW,
         GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible, MSG, TranslateMessage,
-        EVENT_SYSTEM_FOREGROUND, EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_SHOW, EVENT_OBJECT_HIDE, GWL_STYLE, GWL_EXSTYLE, SM_CXSCREEN, SM_CYSCREEN,
+        EVENT_SYSTEM_FOREGROUND, EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_SHOW, EVENT_OBJECT_HIDE, EVENT_OBJECT_DESTROY, GWL_STYLE, GWL_EXSTYLE, SM_CXSCREEN, SM_CYSCREEN,
         WS_CAPTION, WS_THICKFRAME, WS_EX_TOOLWINDOW, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
     };
 
@@ -1432,7 +1432,7 @@ mod fullscreen {
         _event_thread: u32,
         _event_time: u32,
     ) {
-        if event == EVENT_OBJECT_LOCATIONCHANGE || event == EVENT_SYSTEM_FOREGROUND || event == EVENT_OBJECT_SHOW || event == EVENT_OBJECT_HIDE {
+        if event == EVENT_OBJECT_LOCATIONCHANGE || event == EVENT_SYSTEM_FOREGROUND || event == EVENT_OBJECT_SHOW || event == EVENT_OBJECT_HIDE || event == EVENT_OBJECT_DESTROY {
             if object_id != 0 || child_id != 0 { return; }
             if let Some(app) = APP.get().and_then(|lock| lock.lock().ok().and_then(|guard| guard.clone())) {
                 publish_window_bounds(&app);
@@ -1498,7 +1498,7 @@ mod fullscreen {
                 0,
             );
 
-            let visibility_hook = SetWinEventHook(EVENT_OBJECT_SHOW, EVENT_OBJECT_HIDE, None, Some(on_win_event), 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+            let visibility_hook = SetWinEventHook(EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE, None, Some(on_win_event), 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
             if visibility_hook.is_invalid() {
                 let _ = UnhookWinEvent(foreground_hook);
                 let _ = UnhookWinEvent(location_hook);
