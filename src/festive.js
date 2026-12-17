@@ -132,6 +132,7 @@
   function apply() {
     island.classList.toggle("festive-on", cfg.festive);
     $("panda")?.classList.toggle("festive", cfg.festive);
+    $("topbar-mascot")?.classList.toggle("festive", cfg.festive);
     if (!cfg.festive || !cfg.fireworks) {
       fireworksActive = false;
       window.clearTimeout(fireworksTimer);
