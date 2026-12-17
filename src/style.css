@@ -1369,3 +1369,15 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 /* Explicitly override the generic active-screen display mode for these layouts. */
 #island #screen-home.active{display:grid!important}
 #island #screen-settings.active{display:flex!important}
+
+
+/* The expanded mascot mirrors the same idle, sleep, blink and music states. */
+.topbar-mascot .m-zzz{opacity:0}
+.topbar-mascot.sleeping .m-zzz{opacity:1;animation:m-zzz 2.6s ease-in-out infinite}
+.topbar-mascot.blink .eye,
+.topbar-mascot.sleeping .eye{transform:scaleY(.08)}
+.topbar-mascot .eye{transform-box:fill-box;transform-origin:50% 50%;transition:transform .09s ease}
+.topbar-mascot .m-eyes{transition:transform .35s ease}
+.topbar-mascot.act-look-l .m-eyes{transform:translateX(-1.2px)}
+.topbar-mascot.act-look-r .m-eyes{transform:translateX(1.2px)}
+.topbar-mascot.dancing .m-body{animation:m-bob .62s ease-in-out infinite alternate}
