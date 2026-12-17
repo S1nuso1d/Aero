@@ -38,22 +38,6 @@
         "focus": false,
         "focusable": false,
         "visible": false
-      },
-      {
-        "label": "wallpaper",
-        "title": "Aero Live Wallpaper",
-        "url": "wallpaper.html",
-        "width": 1920,
-        "height": 1080,
-        "decorations": false,
-        "transparent": true,
-        "alwaysOnBottom": true,
-        "skipTaskbar": true,
-        "resizable": false,
-        "shadow": false,
-        "focus": false,
-        "focusable": false,
-        "visible": false
       }
     ],
     "security": {
