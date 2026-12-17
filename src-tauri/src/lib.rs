@@ -5,6 +5,7 @@ use tauri::{
     AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewWindow,
 };
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
+use tauri_plugin_wallpaper::{AttachRequest, DetachRequest, WallpaperExt};
 
 mod stage;
 
@@ -1669,6 +1670,37 @@ fn media_previous() -> Result<(), String> {
     }
 }
 
+static WALLPAPER_ATTACHED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[tauri::command]
+fn wallpaper_visible(app: AppHandle, visible: bool) -> Result<(), String> {
+    let window = app
+        .get_webview_window("wallpaper")
+        .ok_or_else(|| "Окно живых обоев не найдено".to_string())?;
+
+    if visible {
+        if !WALLPAPER_ATTACHED.load(std::sync::atomic::Ordering::Acquire) {
+            app.wallpaper()
+                .attach(AttachRequest::new("wallpaper"))
+                .map_err(|error| format!("Не удалось разместить обои за значками рабочего стола: {error}"))?;
+            WALLPAPER_ATTACHED.store(true, std::sync::atomic::Ordering::Release);
+        }
+        window.show().map_err(|error| error.to_string())?;
+    } else {
+        if WALLPAPER_ATTACHED.load(std::sync::atomic::Ordering::Acquire) {
+            let _ = window.hide();
+            app.wallpaper()
+                .detach(DetachRequest::new("wallpaper"))
+                .map_err(|error| format!("Не удалось отключить живые обои: {error}"))?;
+            WALLPAPER_ATTACHED.store(false, std::sync::atomic::Ordering::Release);
+        } else {
+            let _ = window.hide();
+        }
+    }
+
+    Ok(())
+}
+
 #[tauri::command]
 fn quit_app(app: AppHandle) {
     app.exit(0);
@@ -1680,6 +1712,7 @@ pub fn run() {
             MacosLauncher::LaunchAgent,
             None,
         ))
+        .plugin(tauri_plugin_wallpaper::init())
         .invoke_handler(tauri::generate_handler![
             resize_island,
             set_island_visible,
@@ -1703,6 +1736,7 @@ pub fn run() {
             media_previous,
             quit_app,
             stage::stage_visible,
+            wallpaper_visible,
         ])
         .setup(|app| {
             start_media_monitor(app.handle().clone());
