@@ -67,34 +67,38 @@
             </div>
             <div class="mini-controls"><button id="home-prev" aria-label="Предыдущий трек"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 6l-9 6 9 6z"/></svg></button><button id="home-toggle" aria-label="Пауза или воспроизведение"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><button id="home-next" aria-label="Следующий трек"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 6l9 6-9 6z"/></svg></button></div>
           </section>
-          <section class="surface weather-card weather-dashboard" aria-label="Погода на сегодня и завтра">
-            <div class="weather-heading">
-              <div class="weather-title-group"><span class="section-label">ПОГОДА</span><strong id="city"></strong></div>
-              
-            </div>
-            <div class="weather-layout">
-              <div class="weather-current-panel">
-                <div class="weather-period-label">Сегодня</div>
-                <div class="weather-current">
-                  <span id="wicon" class="weather-icon"></span>
-                  <div class="weather-current-main">
-                    <strong id="temp">--°</strong>
-                    <span class="weather-description-row"><span id="wdesc">Загружаю погоду…</span><span class="weather-inline-wind"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h12a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M4 16h7"/></svg><b id="weather-wind">— км/ч</b></span></span>
-                    <small id="feels-like">Ощущается как —°</small>
-                  </div>
-                </div>
-              </div>
-              <div class="weather-forecast-panel">
-                <div class="forecast-heading"><small id="forecast-date" class="forecast-date">ЗАВТРА</small></div>
-                <div class="weather-forecast" id="weather-forecast" aria-live="polite">
-                  <div class="forecast-day">
-                    <span class="forecast-icon">…</span>
-                    <div class="forecast-temperatures"><em>—°</em><b>—°</b></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
+          <section class="surface weather-card weather-dashboard weather-v3" aria-label="Погода на сегодня и завтра">
+  <header class="weather-v3-header">
+    <span class="weather-v3-heading">ПОГОДА</span>
+    <strong id="city"></strong>
+  </header>
+  <div class="weather-v3-content">
+    <section class="weather-v3-today" aria-label="Сегодня">
+      <span class="weather-v3-label">Сегодня</span>
+      <div class="weather-v3-main">
+        <span id="wicon" class="weather-v3-icon" aria-hidden="true"></span>
+        <strong id="temp" class="weather-v3-temperature">--°</strong>
+      </div>
+      <div class="weather-v3-details">
+        <span id="wdesc" class="weather-v3-description">Загружаю погоду…</span>
+        <span class="weather-v3-wind">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h12a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M4 16h7"/></svg>
+          <b id="weather-wind">— км/ч</b>
+        </span>
+      </div>
+      <small id="feels-like" class="weather-v3-feels">Ощущается как —°</small>
+    </section>
+    <section class="weather-v3-tomorrow" aria-label="Завтра">
+      <span id="forecast-date" class="weather-v3-label">ЗАВТРА</span>
+      <div class="weather-v3-forecast" id="weather-forecast" aria-live="polite">
+        <div class="weather-v3-forecast-row">
+          <span class="weather-v3-forecast-icon">…</span>
+          <span class="weather-v3-temperatures"><em>—°</em><b>—°</b></span>
+        </div>
+      </div>
+    </section>
+  </div>
+</section>
         </div>
       </div>
       <section class="surface tools-card"><div class="section-label">ИНСТРУМЕНТЫ</div><div class="tools-grid">
