@@ -203,6 +203,7 @@ async function expandIsland() {
   if (runtime.snapshot().suspended || runtime.snapshot().fullscreen) return;
   island.classList.remove("is-collapsed");
   island.classList.add("is-expanded");
+  if (compactIsland) compactIsland.setAttribute("aria-expanded", "true");
   startMediaUpdates();
   if (activeView === "music") requestAnimationFrame(updateLyricsHighlight);
 }
@@ -211,19 +212,16 @@ function collapseIsland() {
   window.clearTimeout(closeTimer);
   if (!expanded) return;
 
-  // Небольшая задержка позволяет спокойно перемещать курсор между элементами панели.
-  closeTimer = window.setTimeout(() => {
-    if (island.matches(":hover")) return;
-    runtime.dispatch("COLLAPSE");
-    island.classList.remove("is-expanded");
-    island.classList.add("is-collapsed");
-    stopMediaAnimations();
+  runtime.dispatch("COLLAPSE");
+  island.classList.remove("is-expanded");
+  island.classList.add("is-collapsed");
+  if (compactIsland) compactIsland.setAttribute("aria-expanded", "false");
+  stopMediaAnimations();
 
-    // Сначала завершается CSS-анимация овала, затем уменьшается само окно Windows.
-    window.setTimeout(() => {
-      if (!expanded && !island.matches(":hover")) void resizeWindow(SIZE.closed);
-    }, 560);
-  }, 240);
+  // Сначала завершается CSS-анимация овала, затем уменьшается само окно Windows.
+  window.setTimeout(() => {
+    if (!expanded) void resizeWindow(SIZE.closed);
+  }, 560);
 }
 
 function showScreen(name) {
@@ -271,12 +269,23 @@ musicWidget?.addEventListener("keydown", (event) => {
   showScreen("music");
 });
 
-// Вся поверхность острова является зоной наведения: отдельной кнопки сворачивания нет.
-island.addEventListener("pointerenter", () => {
-  if (closeTimer !== null) window.clearTimeout(closeTimer);
-  void expandIsland();
+// Большая панель открывается только явным нажатием на компактный овал.
+const compactIsland = $("compact-island");
+compactIsland?.setAttribute("role", "button");
+compactIsland?.setAttribute("tabindex", "0");
+compactIsland?.setAttribute("aria-expanded", "false");
+compactIsland?.setAttribute("aria-label", "Открыть Aero");
+compactIsland?.addEventListener("click", () => {
+  if (!expanded) void expandIsland();
 });
-island.addEventListener("pointerleave", collapseIsland);
+compactIsland?.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  event.preventDefault();
+  if (!expanded) void expandIsland();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && expanded) collapseIsland();
+});
 
 // При первом запуске окно сразу принимает компактный размер.
 requestAnimationFrame(() => {
