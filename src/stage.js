@@ -228,17 +228,33 @@
     const currentRects = new Map(rects.map((rect) => [rect.id, rect]));
     const now = performance.now();
 
-    // A window that moves or disappears sheds the snow accumulated on its old edge.
+    // A single native move can produce a burst of bounds snapshots while Windows
+    // rearranges z-order. Only the window with the strongest real displacement
+    // sheds snow in this update; unrelated windows keep their accumulated profiles.
+    let movedWindow = null;
+    let largestDisplacement = 4;
     for (const [id, previous] of previousWindowRects) {
       const current = currentRects.get(id);
-      const moved = current && (
-        Math.abs(current.left - previous.left) > 4 ||
-        Math.abs(current.top - previous.top) > 4
-      );
-      if (!current || moved) {
+      if (!current) continue;
+      const dx = current.left - previous.left;
+      const dy = current.top - previous.top;
+      const displacement = Math.hypot(dx, dy);
+      if (displacement > largestDisplacement) {
+        largestDisplacement = displacement;
+        movedWindow = id;
+      }
+    }
+    if (movedWindow !== null) {
+      releaseWindowSnow(movedWindow);
+      windowPauseUntil.set(movedWindow, now + 1800);
+    }
+
+    // A missing HWND is treated as closed/minimized only when it is absent
+    // from the fresh enumeration; this path never clears profiles of visible windows.
+    for (const [id] of previousWindowRects) {
+      if (!currentRects.has(id)) {
         releaseWindowSnow(id);
-        if (current) windowPauseUntil.set(id, now + 1800);
-        else windowPauseUntil.delete(id);
+        windowPauseUntil.delete(id);
       }
     }
     previousWindowRects.clear();
