@@ -181,6 +181,19 @@
     react,
     preview: (id) => wrap(id, false),
   };
+  // The desktop stage is a separate Tauri webview with its own storage context.
+  // Send the selected mascot artwork explicitly instead of relying on localStorage sharing.
+  const tauriEvents = window.__TAURI__?.event;
+  const publishStageMascot = () => {
+    try {
+      const result = tauriEvents?.emit?.("aero-mascot-changed", { id: current, svg: wrap(current, false) });
+      result?.catch?.(() => {});
+    } catch {}
+  };
+  if (document.getElementById("island")) {
+    tauriEvents?.listen?.("aero-stage-ready", publishStageMascot)?.catch?.(() => {});
+    publishStageMascot();
+  }
   render();
   life();
 })();
