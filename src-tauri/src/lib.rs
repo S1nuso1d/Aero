@@ -80,6 +80,13 @@ struct MediaState {
 }
 
 #[derive(Clone, Serialize)]
+struct DisplayMonitor {
+    id: String,
+    name: String,
+    brightness: u32,
+}
+
+#[derive(Clone, Serialize)]
 struct AudioDevice {
     id: String,
     name: String,
@@ -847,6 +854,188 @@ mod system_audio {
     }
 }
 
+#[cfg(target_os = "windows")]
+mod display_brightness {
+    use super::DisplayMonitor;
+    use std::ffi::c_void;
+    use std::ptr::{null, null_mut};
+
+    #[repr(C)]
+    struct NativeRect {
+        left: i32,
+        top: i32,
+        right: i32,
+        bottom: i32,
+    }
+
+    #[repr(C)]
+    struct PhysicalMonitor {
+        handle: *mut c_void,
+        description: [u16; 128],
+    }
+
+    #[link(name = "user32")]
+    extern "system" {
+        fn EnumDisplayMonitors(
+            hdc: *mut c_void,
+            clip: *const NativeRect,
+            callback: Option<unsafe extern "system" fn(*mut c_void, *mut c_void, *mut NativeRect, isize) -> i32>,
+            data: isize,
+        ) -> i32;
+    }
+
+    #[link(name = "dxva2")]
+    extern "system" {
+        fn GetNumberOfPhysicalMonitorsFromHMONITOR(monitor: *mut c_void, count: *mut u32) -> i32;
+        fn GetPhysicalMonitorsFromHMONITOR(monitor: *mut c_void, count: u32, physical: *mut PhysicalMonitor) -> i32;
+        fn GetMonitorBrightness(monitor: *mut c_void, minimum: *mut u32, current: *mut u32, maximum: *mut u32) -> i32;
+        fn SetMonitorBrightness(monitor: *mut c_void, brightness: u32) -> i32;
+        fn DestroyPhysicalMonitors(count: u32, physical: *mut PhysicalMonitor) -> i32;
+    }
+
+    unsafe extern "system" fn collect_monitor(
+        monitor: *mut c_void,
+        _hdc: *mut c_void,
+        _rect: *mut NativeRect,
+        data: isize,
+    ) -> i32 {
+        if !monitor.is_null() {
+            let handles = &mut *(data as *mut Vec<*mut c_void>);
+            handles.push(monitor);
+        }
+        1
+    }
+
+    fn logical_monitors() -> Result<Vec<*mut c_void>, String> {
+        let mut handles = Vec::<*mut c_void>::new();
+        let result = unsafe {
+            EnumDisplayMonitors(
+                null_mut(),
+                null(),
+                Some(collect_monitor),
+                &mut handles as *mut _ as isize,
+            )
+        };
+        if result == 0 {
+            return Err("Windows не удалось перечислить подключённые мониторы".into());
+        }
+        Ok(handles)
+    }
+
+    unsafe fn physical_monitors(monitor: *mut c_void) -> Option<Vec<PhysicalMonitor>> {
+        let mut count = 0u32;
+        if GetNumberOfPhysicalMonitorsFromHMONITOR(monitor, &mut count) == 0 || count == 0 {
+            return None;
+        }
+        let mut items: Vec<PhysicalMonitor> = std::iter::repeat_with(|| PhysicalMonitor {
+            handle: null_mut(),
+            description: [0; 128],
+        }).take(count as usize).collect();
+        if GetPhysicalMonitorsFromHMONITOR(monitor, count, items.as_mut_ptr()) == 0 {
+            return None;
+        }
+        Some(items)
+    }
+
+    fn description(value: &[u16; 128]) -> String {
+        let end = value.iter().position(|unit| *unit == 0).unwrap_or(value.len());
+        let name = String::from_utf16_lossy(&value[..end]).trim().to_string();
+        if name.is_empty() { "Монитор".into() } else { name }
+    }
+
+    pub fn get_monitors() -> Result<Vec<DisplayMonitor>, String> {
+        let handles = logical_monitors()?;
+        let mut result = Vec::new();
+
+        for (display_index, handle) in handles.into_iter().enumerate() {
+            unsafe {
+                let Some(mut physical) = physical_monitors(handle) else { continue };
+                for (physical_index, item) in physical.iter().enumerate() {
+                    let (mut minimum, mut current, mut maximum) = (0u32, 0u32, 0u32);
+                    if GetMonitorBrightness(item.handle, &mut minimum, &mut current, &mut maximum) != 0
+                        && maximum > minimum
+                    {
+                        let brightness = (((current.saturating_sub(minimum)) as f64
+                            / (maximum - minimum) as f64) * 100.0).round() as u32;
+                        result.push(DisplayMonitor {
+                            id: format!("{display_index}:{physical_index}"),
+                            name: description(&item.description),
+                            brightness: brightness.min(100),
+                        });
+                    }
+                }
+                let _ = DestroyPhysicalMonitors(physical.len() as u32, physical.as_mut_ptr());
+            }
+        }
+
+        Ok(result)
+    }
+
+    pub fn set_brightness(id: &str, value: u32) -> Result<(), String> {
+        let mut parts = id.split(':');
+        let display_index: usize = parts.next().and_then(|part| part.parse().ok())
+            .ok_or_else(|| "Некорректный идентификатор монитора".to_string())?;
+        let physical_index: usize = parts.next().and_then(|part| part.parse().ok())
+            .ok_or_else(|| "Некорректный идентификатор монитора".to_string())?;
+        if parts.next().is_some() {
+            return Err("Некорректный идентификатор монитора".into());
+        }
+
+        let handles = logical_monitors()?;
+        let handle = *handles.get(display_index)
+            .ok_or_else(|| "Монитор больше не подключён".to_string())?;
+        unsafe {
+            let mut physical = physical_monitors(handle)
+                .ok_or_else(|| "Не удалось получить физический монитор".to_string())?;
+            let Some(item) = physical.get(physical_index) else {
+                let _ = DestroyPhysicalMonitors(physical.len() as u32, physical.as_mut_ptr());
+                return Err("Физический монитор больше недоступен".into());
+            };
+
+            let (mut minimum, mut current, mut maximum) = (0u32, 0u32, 0u32);
+            let result = if GetMonitorBrightness(item.handle, &mut minimum, &mut current, &mut maximum) == 0
+                || maximum <= minimum
+            {
+                Err("Монитор не поддерживает управление яркостью через DDC/CI".to_string())
+            } else {
+                let target = minimum + (((maximum - minimum) as f64 * value.min(100) as f64 / 100.0).round() as u32);
+                if SetMonitorBrightness(item.handle, target) == 0 {
+                    Err("Монитор отклонил команду изменения яркости. Проверьте поддержку DDC/CI".to_string())
+                } else {
+                    Ok(())
+                }
+            };
+            let _ = DestroyPhysicalMonitors(physical.len() as u32, physical.as_mut_ptr());
+            result
+        }
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+mod display_brightness {
+    use super::DisplayMonitor;
+    pub fn get_monitors() -> Result<Vec<DisplayMonitor>, String> {
+        Err("Управление яркостью доступно только в Windows".into())
+    }
+    pub fn set_brightness(_id: &str, _value: u32) -> Result<(), String> {
+        Err("Управление яркостью доступно только в Windows".into())
+    }
+}
+
+#[tauri::command]
+fn get_display_monitors() -> Result<Vec<DisplayMonitor>, String> {
+    std::thread::spawn(display_brightness::get_monitors)
+        .join()
+        .map_err(|_| "Поток обнаружения мониторов завершился аварийно".to_string())?
+}
+
+#[tauri::command]
+fn set_display_brightness(monitor_id: String, brightness: u32) -> Result<(), String> {
+    std::thread::spawn(move || display_brightness::set_brightness(&monitor_id, brightness))
+        .join()
+        .map_err(|_| "Поток изменения яркости завершился аварийно".to_string())?
+}
+
 #[tauri::command]
 fn get_audio_state() -> Result<AudioState, String> {
     std::thread::spawn(system_audio::get_audio_state)
@@ -1243,6 +1432,8 @@ pub fn run() {
             set_audio_volume,
             set_audio_mute,
             set_default_audio_device,
+            get_display_monitors,
+            set_display_brightness,
             open_sound_settings,
             get_autostart,
             set_autostart,
