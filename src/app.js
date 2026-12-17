@@ -687,6 +687,10 @@ async function loadLyrics(track) {
     return;
   }
   try {
+    const blockedUntil = Number(localStorage.getItem("aero.lrclib.blockedUntil") || 0);
+    if (Date.now() < blockedUntil) {
+      throw new Error("Сервис текстов временно ограничил запросы. Попробуй позже.");
+    }
     const headers = {"Lrclib-Client":"Aero/0.1.0 (https://github.com/S1nuso1d/Aero)"};
     const searchParams = new URLSearchParams({track_name:title,artist_name:artist});
     const searchEndpoint = `https://lrclib.net/api/search?${searchParams.toString()}`;
@@ -701,10 +705,6 @@ async function loadLyrics(track) {
       if (response.status === 404) response = await fetch(searchEndpoint, {headers});
     } else {
       response = await fetch(searchEndpoint, {headers});
-    }
-    const blockedUntil = Number(localStorage.getItem("aero.lrclib.blockedUntil") || 0);
-    if (Date.now() < blockedUntil) {
-      throw new Error("Сервис текстов временно ограничил запросы. Попробуй позже.");
     }
     if (!response.ok) {
       if (response.status === 404) throw new Error("Текст не найден");
