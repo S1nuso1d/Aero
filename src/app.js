@@ -122,7 +122,7 @@ async function getLocation() {
 async function weather() {
   try {
     const { lat, lon, city } = await getLocation();
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,relative_humidity_2m,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=4&timezone=auto`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,relative_humidity_2m,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=3&timezone=auto`;
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Погода: HTTP ${response.status}`);
     const payload = await response.json();
@@ -143,7 +143,7 @@ async function weather() {
     const daily = payload.daily;
     if (daily?.time?.length) {
       const weekday = new Intl.DateTimeFormat("ru-RU", { weekday: "short" });
-      $("weather-forecast").innerHTML = daily.time.slice(1, 4).map((date, index) => {
+      $("weather-forecast").innerHTML = daily.time.slice(1, 3).map((date, index) => {
         const dayIndex = index + 1;
         const [dayIcon] = describe(daily.weather_code[dayIndex]);
         const label = index === 0 ? "Завтра" : weekday.format(new Date(`${date}T12:00:00`)).replace(".", "");
