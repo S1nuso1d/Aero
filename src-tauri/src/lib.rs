@@ -86,6 +86,7 @@ struct DisplayMonitor {
     id: String,
     name: String,
     brightness: u32,
+    primary: bool,
 }
 
 
@@ -1002,6 +1003,14 @@ mod display_brightness {
     }
 
     #[repr(C)]
+    struct NativeMonitorInfo {
+        cb_size: u32,
+        rc_monitor: NativeRect,
+        rc_work: NativeRect,
+        flags: u32,
+    }
+
+    #[repr(C)]
     struct PhysicalMonitor {
         handle: *mut c_void,
         description: [u16; 128],
@@ -1015,6 +1024,7 @@ mod display_brightness {
             callback: Option<unsafe extern "system" fn(*mut c_void, *mut c_void, *mut NativeRect, isize) -> i32>,
             data: isize,
         ) -> i32;
+        fn GetMonitorInfoW(monitor: *mut c_void, info: *mut NativeMonitorInfo) -> i32;
     }
 
     #[link(name = "dxva2")]
@@ -1123,6 +1133,7 @@ mod display_brightness {
                     id: format!("wmi:{}", monitor.instance_name),
                     name: format!("Встроенный экран {}", index + 1),
                     brightness: (monitor.current_brightness as u32).min(100),
+                    primary: false,
                 });
             }
         }
@@ -1162,6 +1173,14 @@ mod display_brightness {
 
         for (display_index, handle) in handles.into_iter().enumerate() {
             unsafe {
+                let mut monitor_info = NativeMonitorInfo {
+                    cb_size: std::mem::size_of::<NativeMonitorInfo>() as u32,
+                    rc_monitor: NativeRect { left: 0, top: 0, right: 0, bottom: 0 },
+                    rc_work: NativeRect { left: 0, top: 0, right: 0, bottom: 0 },
+                    flags: 0,
+                };
+                let is_primary = GetMonitorInfoW(handle, &mut monitor_info) != 0
+                    && monitor_info.flags & 1 != 0;
                 let Some(mut physical) = physical_monitors(handle) else { continue };
                 for (physical_index, item) in physical.iter().enumerate() {
                     let (mut minimum, mut current, mut maximum) = (0u32, 0u32, 0u32);
@@ -1174,6 +1193,7 @@ mod display_brightness {
                             id: format!("{display_index}:{physical_index}"),
                             name: description(&item.description),
                             brightness: brightness.min(100),
+                            primary: is_primary,
                         });
                     }
                 }
@@ -1181,7 +1201,13 @@ mod display_brightness {
             }
         }
 
-        result.extend(internal_monitors().unwrap_or_default());
+        let mut internal = internal_monitors().unwrap_or_default();
+        if result.is_empty() {
+            if let Some(first) = internal.first_mut() {
+                first.primary = true;
+            }
+        }
+        result.extend(internal);
         Ok(result)
     }
 
