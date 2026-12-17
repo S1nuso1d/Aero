@@ -309,19 +309,53 @@
   }
 
   /* ---------- Салют ---------- */
-  let fxActive = false, fxUntil = 0, nextLaunch = 0, rockets = [], parts = [];
+  let fxActive = false, fxUntil = 0, nextLaunch = 0, rockets = [], parts = [], waves = [];
   const HUES = [0, 28, 48, 140, 190, 215, 285, 325];
   const rnd = (a, b) => a + Math.random() * (b - a);
-  function launch(t) {
-    const k = H / 1080, g = 0.12 * k, rise = H * rnd(0.35, 0.7);
-    rockets.push({ x: rnd(0.12, 0.88) * W, y: H, vx: rnd(-0.5, 0.5) * k, vy: -Math.sqrt(2 * g * rise), g, hue: HUES[Math.floor(Math.random() * HUES.length)] });
+  function launch() {
+    const k = Math.max(0.7, H / 1080), g = 0.105 * k, rise = H * rnd(0.38, 0.72);
+    rockets.push({
+      x: rnd(0.1, 0.9) * W, y: H + 4, vx: rnd(-0.55, 0.55) * k,
+      vy: -Math.sqrt(2 * g * rise), g, hue: HUES[Math.floor(Math.random() * HUES.length)],
+      trail: [], sparkle: 0
+    });
   }
   function burst(x, y, hue) {
-    const k = H / 1080, n = Math.round(rnd(60, 110)), ring = Math.random() < 0.35, sp = rnd(3.2, 5.6) * k;
-    for (let i = 0; i < n && parts.length < 800; i++) {
-      const a = (i / n) * 6.283 + rnd(-0.05, 0.05), v = ring ? sp : sp * Math.sqrt(Math.random());
-      const life = rnd(55, 95);
-      parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life, max: life, hue: hue + rnd(-12, 12), s: rnd(1.4, 2.6) * Math.max(k, 0.8) });
+    const k = Math.max(0.7, H / 1080);
+    const kind = Math.floor(Math.random() * 5);
+    const n = Math.round(rnd(105, 165));
+    const base = rnd(3.5, 5.9) * k;
+    const lifeBase = rnd(68, 105);
+    waves.push({ x, y, r: 3, life: 22, max: 22, hue });
+    for (let i = 0; i < n && parts.length < 1050; i++) {
+      const angle = (i / n) * Math.PI * 2 + rnd(-0.035, 0.035);
+      let speed = base * (kind === 0 || kind === 3 ? 0.92 + Math.random() * 0.12 : Math.sqrt(Math.random()));
+      if (kind === 1 && i % 2) speed *= 0.52;
+      if (kind === 2) speed *= 0.68 + Math.random() * 0.42;
+      const life = lifeBase * (kind === 4 ? rnd(0.8, 1.35) : rnd(0.72, 1.12));
+      const gravity = kind === 4 ? 0.105 * k : 0.045 * k;
+      parts.push({
+        x, y, px: x, py: y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        gravity, drag: kind === 4 ? 0.991 : 0.982,
+        life, max: life, hue: hue + rnd(-18, 18),
+        size: rnd(1.25, 2.45) * Math.max(k, 0.8),
+        twinkle: Math.random() < 0.38,
+        kind
+      });
+    }
+    // A compact secondary sparkle layer gives each burst a bright, crisp center.
+    for (let i = 0; i < 24 && parts.length < 1100; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = rnd(0.8, 2.1) * k;
+      const life = rnd(22, 42);
+      parts.push({
+        x, y, px: x, py: y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+        gravity: 0.06 * k, drag: 0.96, life, max: life,
+        hue: hue + rnd(-8, 8), size: rnd(1.8, 3.1) * Math.max(k, 0.8),
+        twinkle: true, kind: 5
+      });
     }
   }
   function startFireworks(sec) {
@@ -333,30 +367,75 @@
   }
   function fxStep(t, dt) {
     fctx.globalCompositeOperation = "destination-out";
-    fctx.fillStyle = "rgba(0,0,0,.24)";
+    fctx.fillStyle = "rgba(0,0,0,.2)";
     fctx.fillRect(0, 0, W, H);
     fctx.globalCompositeOperation = "lighter";
     if (t < fxUntil && t >= nextLaunch) {
       const left = fxUntil - t;
-      if (left < 1800 && !fxStep.finale) { fxStep.finale = true; for (let i = 0; i < 5; i++) setTimeout(() => launch(), i * 120); }
-      launch(); nextLaunch = t + (left < 3000 ? rnd(160, 320) : rnd(350, 900));
+      if (left < 2600 && !fxStep.finale) {
+        fxStep.finale = true;
+        for (let i = 0; i < 9; i++) setTimeout(() => launch(), i * 105);
+      }
+      launch();
+      nextLaunch = t + (left < 4200 ? rnd(125, 245) : rnd(300, 720));
     }
+
     for (let i = rockets.length - 1; i >= 0; i--) {
       const r = rockets[i];
+      const oldX = r.x, oldY = r.y;
       r.x += r.vx * dt; r.y += r.vy * dt; r.vy += r.g * dt;
-      fctx.fillStyle = `hsl(${r.hue} 100% 75%)`;
-      fctx.beginPath(); fctx.arc(r.x, r.y, 2, 0, 6.283); fctx.fill();
-      if (r.vy >= -1) { burst(r.x, r.y, r.hue); rockets.splice(i, 1); }
+      r.trail.push({ x: oldX, y: oldY });
+      if (r.trail.length > 9) r.trail.shift();
+      if (r.trail.length > 1) {
+        fctx.beginPath();
+        fctx.moveTo(r.trail[0].x, r.trail[0].y);
+        for (const point of r.trail) fctx.lineTo(point.x, point.y);
+        fctx.strokeStyle = `hsla(${r.hue},100%,78%,.62)`;
+        fctx.lineWidth = 2.2; fctx.stroke();
+      }
+      fctx.fillStyle = `hsla(${r.hue},100%,88%,.95)`;
+      fctx.shadowBlur = 12; fctx.shadowColor = `hsl(${r.hue} 100% 65%)`;
+      fctx.beginPath(); fctx.arc(r.x, r.y, 2.1, 0, 6.283); fctx.fill();
+      fctx.shadowBlur = 0;
+      r.sparkle++;
+      if (r.sparkle % 4 === 0 && parts.length < 1100) {
+        const life = rnd(12, 22);
+        parts.push({ x:r.x, y:r.y, px:r.x, py:r.y, vx:rnd(-.7,.7), vy:rnd(.1,1.1), gravity:.035, drag:.94, life, max:life, hue:r.hue, size:1.2, twinkle:true, kind:5 });
+      }
+      if (r.vy >= -0.65) { burst(r.x, r.y, r.hue); rockets.splice(i, 1); }
     }
-    const g = 0.05 * (H / 1080);
+
+    for (let i = waves.length - 1; i >= 0; i--) {
+      const wave = waves[i];
+      wave.r += 3.8 * dt;
+      wave.life -= dt;
+      fctx.beginPath(); fctx.arc(wave.x, wave.y, wave.r, 0, Math.PI * 2);
+      fctx.strokeStyle = `hsla(${wave.hue},100%,78%,${Math.max(0,wave.life/wave.max)*.45})`;
+      fctx.lineWidth = 2.2; fctx.stroke();
+      if (wave.life <= 0) waves.splice(i, 1);
+    }
+
     for (let i = parts.length - 1; i >= 0; i--) {
       const p = parts[i];
-      p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.985; p.vy = p.vy * 0.985 + g * dt;
-      if (--p.life <= 0) { parts.splice(i, 1); continue; }
-      fctx.fillStyle = `hsla(${p.hue},100%,${60 + 25 * (p.life / p.max)}%,${p.life / p.max})`;
-      fctx.beginPath(); fctx.arc(p.x, p.y, p.s, 0, 6.283); fctx.fill();
+      p.px = p.x; p.py = p.y;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.vx *= p.drag; p.vy = p.vy * p.drag + p.gravity * dt;
+      p.life -= dt;
+      if (p.life <= 0) { parts.splice(i, 1); continue; }
+      const alpha = Math.max(0, p.life / p.max);
+      const light = 58 + 30 * alpha;
+      if (!p.twinkle || Math.random() > .24) {
+        fctx.beginPath(); fctx.moveTo(p.px, p.py); fctx.lineTo(p.x, p.y);
+        fctx.strokeStyle = `hsla(${p.hue},100%,${light}%,${alpha*.82})`;
+        fctx.lineWidth = p.size; fctx.lineCap = "round"; fctx.stroke();
+      }
+      fctx.fillStyle = `hsla(${p.hue},100%,${Math.min(96,light+8)}%,${alpha})`;
+      fctx.shadowBlur = p.kind === 5 ? 7 : 4;
+      fctx.shadowColor = `hsl(${p.hue} 100% 65%)`;
+      fctx.beginPath(); fctx.arc(p.x, p.y, p.size, 0, 6.283); fctx.fill();
+      fctx.shadowBlur = 0;
     }
-    if (t >= fxUntil && !rockets.length && !parts.length) {
+    if (t >= fxUntil && !rockets.length && !parts.length && !waves.length) {
       fxActive = false; fxStep.finale = false;
       fctx.globalCompositeOperation = "source-over"; fctx.clearRect(0, 0, W, H); fxC.style.display = "none";
     }
@@ -409,7 +488,7 @@
       snowfalls.length = 0;
     }
     if (!cfg.festive || !cfg.fireworks) {
-      fxActive = false; rockets = []; parts = []; fxC.style.display = "none";
+      fxActive = false; rockets = []; parts = []; waves = []; fxC.style.display = "none";
     }
     ensureLoop();
   });
