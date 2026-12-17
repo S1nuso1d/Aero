@@ -241,7 +241,7 @@ function showScreen(name) {
   if (!expanded) void expandIsland();
   else void resizeWindow(currentExpandedSize());
 
-  if (valid === "music") {
+  if (expanded) {
     startMediaUpdates();
   } else {
     stopMediaAnimations();
@@ -370,6 +370,7 @@ let lyricsCache = {};
 let seekPending = false;
 let lastLyricsIndex = -1;
 let lyricsFrame = null;
+let playbackProgressTimer = null;
 
 const lyricsToggle = $("media-lyrics-toggle");
 const musicLayout = document.querySelector(".music-layout");
@@ -569,6 +570,9 @@ function renderMedia(state) {
     $("lyrics-status").textContent = "Нет трека";
     $("lyrics-content").innerHTML = '<div class="lyrics-placeholder">Запусти музыку, чтобы Aero нашёл строки композиции</div>';
   }
+
+  if (expanded && playing) startPlaybackProgress();
+  else stopPlaybackProgress();
 }
 
 function parseLrc(value) {
@@ -690,20 +694,40 @@ function escapeHtml(value) {
   })[char]);
 }
 
-function updateLyricsHighlight() {
-  if (!currentMedia) return;
+function updatePlaybackProgress() {
+  if (!currentMedia?.playing || seekPending) return;
   const position = estimatedPositionMs();
-  if (currentMedia.playing && !seekPending) {
-    $("media-current-time").textContent = formatTime(position);
-    $("home-current-time").textContent = formatTime(position);
-    if (currentMedia.duration_ms > 0 && !seekDragging) {
-      $("media-seek").value = Math.min(1000, Math.round(position / currentMedia.duration_ms * 1000));
-    }
-    if (currentMedia.duration_ms > 0 && !homeSeekDragging) {
-      $("home-seek").value = Math.min(1000, Math.round(position / currentMedia.duration_ms * 1000));
-    }
+  $("media-current-time").textContent = formatTime(position);
+  $("home-current-time").textContent = formatTime(position);
+  if (currentMedia.duration_ms > 0 && !seekDragging) {
+    $("media-seek").value = Math.min(1000, Math.round(position / currentMedia.duration_ms * 1000));
   }
-  if (!lyricsEntries.length) return;
+  if (currentMedia.duration_ms > 0 && !homeSeekDragging) {
+    $("home-seek").value = Math.min(1000, Math.round(position / currentMedia.duration_ms * 1000));
+  }
+}
+
+function stopPlaybackProgress() {
+  if (playbackProgressTimer !== null) window.clearTimeout(playbackProgressTimer);
+  playbackProgressTimer = null;
+}
+
+function playbackProgressTick() {
+  playbackProgressTimer = null;
+  if (!expanded || !currentMedia?.playing) return;
+  updatePlaybackProgress();
+  playbackProgressTimer = window.setTimeout(playbackProgressTick, 200);
+}
+
+function startPlaybackProgress() {
+  if (!expanded || !currentMedia?.playing || playbackProgressTimer !== null) return;
+  updatePlaybackProgress();
+  playbackProgressTimer = window.setTimeout(playbackProgressTick, 200);
+}
+
+function updateLyricsHighlight() {
+  if (!currentMedia || !lyricsEntries.length) return;
+  const position = estimatedPositionMs();
   let index = -1;
   for (let i=0;i<lyricsEntries.length;i++) {
     if (lyricsEntries[i].time <= position) index = i;
@@ -761,8 +785,10 @@ function lyricsAnimationFrame() {
 }
 
 function startMediaUpdates() {
-  // Metadata is delivered by native Windows events; only lyrics need a visual frame loop.
+  // Metadata is delivered by native Windows events. The lightweight local clock
+  // keeps both seek bars moving while either expanded screen is visible.
   if (!mediaEventsReady) void refreshMedia();
+  startPlaybackProgress();
   if (expanded && activeView === "music" && lyricsFrame === null) {
     lyricsFrame = window.requestAnimationFrame(lyricsAnimationFrame);
   }
@@ -771,6 +797,7 @@ function startMediaUpdates() {
 function stopMediaAnimations() {
   if (lyricsFrame !== null) window.cancelAnimationFrame(lyricsFrame);
   lyricsFrame = null;
+  stopPlaybackProgress();
 }
 
 async function connectTrayEvents() {
