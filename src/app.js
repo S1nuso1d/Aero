@@ -1374,6 +1374,14 @@ async function applyDisplayBrightness(value) {
   }
 }
 
+const displayDetailsToggle = $("display-details-toggle");
+const displayDetails = $("display-details");
+displayDetailsToggle?.addEventListener("click", () => {
+  const expanded = displayDetailsToggle.getAttribute("aria-expanded") !== "true";
+  displayDetailsToggle.setAttribute("aria-expanded", String(expanded));
+  if (displayDetails) displayDetails.hidden = !expanded;
+});
+
 $("display-monitor-select")?.addEventListener("change", (event) => {
   selectedDisplayId = event.currentTarget.value;
   renderDisplayBrightness(displayMonitors);
