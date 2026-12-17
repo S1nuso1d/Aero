@@ -235,8 +235,8 @@
     drawSky(t);
     drawAurora(t);
     drawMountains();
-    drawVillage();
     drawForeground();
+    drawVillage();
     drawSnow(t, dt);
   }
 
