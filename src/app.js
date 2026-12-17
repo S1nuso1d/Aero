@@ -726,13 +726,13 @@ function playbackProgressTick() {
   playbackProgressTimer = null;
   if (!expanded || !currentMedia?.playing) return;
   updatePlaybackProgress();
-  playbackProgressTimer = window.setTimeout(playbackProgressTick, 200);
+  playbackProgressTimer = window.setTimeout(playbackProgressTick, 80);
 }
 
 function startPlaybackProgress() {
   if (!expanded || !currentMedia?.playing || playbackProgressTimer !== null) return;
   updatePlaybackProgress();
-  playbackProgressTimer = window.setTimeout(playbackProgressTick, 200);
+  playbackProgressTimer = window.setTimeout(playbackProgressTick, 80);
 }
 
 function updateLyricsHighlight() {
