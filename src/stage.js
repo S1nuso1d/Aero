@@ -310,19 +310,8 @@
       sctx.fillStyle = underside;
       sctx.fill();
 
-      // Layer 4: ridge highlight, restricted to the actual snow contour.
-      sctx.beginPath();
-      for (let i = first; i <= last; i++) {
-        const x = edge.left + i * step;
-        const y = edge.top - heightAt(i);
-        if (i === first) sctx.moveTo(x, y);
-        else sctx.lineTo(x, y);
-      }
-      sctx.strokeStyle = "rgba(255,255,255,.96)";
-      sctx.lineWidth = 1.25;
-      sctx.lineCap = "round";
-      sctx.lineJoin = "round";
-      sctx.stroke();
+      // Keep the snow silhouette soft; a continuous bright ridge stroke
+      // reads as an unwanted white stripe on transparent desktop overlays.
 
       // Soft pillows and tiny crystals add depth without changing the silhouette.
       for (let i = first + 4; i < last - 4; i += 13) {
@@ -668,7 +657,6 @@
       drawSledActivities(t);
       drawSnowfalls(dt);
     }
-    drawSeason(dt, t);
     if (fxActive) fxStep(t, dt);
     else fctx.clearRect(0, 0, W, H);
     drawSeason(dt, t);
