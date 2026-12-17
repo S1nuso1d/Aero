@@ -174,7 +174,7 @@
     // Preserve the controls created in index.html: app.js has already attached
     // their native event handlers before this script builds the settings layout.
     const autoRow = page.querySelector("#auto")?.closest(".setting-row");
-    const themeRow = page.querySelector(".setting-row:has([data-screen='home'])");
+    const themeRow = page.querySelector("[data-screen='home']")?.closest(".setting-row");
     const quitRow = page.querySelector("#quit")?.closest(".setting-row");
 
     const mainColumn = document.createElement("div");
