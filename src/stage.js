@@ -637,7 +637,7 @@
   }
   seedSeasonParticles();
 
-  const running = () => !document.hidden && cfg.festive && (cfg.snowDesktop || fxActive || true);
+  const running = () => !document.hidden && cfg.festive;
   function clearStage() {
     sctx.clearRect(0, 0, W, H);
     fctx.clearRect(0, 0, W, H);
@@ -669,8 +669,9 @@
       drawSnowfalls(dt);
     }
     drawSeason(dt, t);
-    drawSeason(dt, t);
     if (fxActive) fxStep(t, dt);
+    else fctx.clearRect(0, 0, W, H);
+    drawSeason(dt, t);
     if (running()) frameTimer = window.setTimeout(() => frame(performance.now()), 33);
     else clearStage();
   }
