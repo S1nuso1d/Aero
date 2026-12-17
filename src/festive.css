@@ -594,3 +594,15 @@
   #screen-settings .settings-section{gap:5px}
   #screen-settings .settings-item-row{min-height:49px;padding:7px 10px}
 }
+
+/* ---------- Атмосфера времени суток и сезонов ---------- */
+#island{--aero-time-glow:rgba(255,255,255,0);transition:background-color .8s ease,box-shadow .8s ease}
+#island[data-daypart="morning"]{--aero-time-glow:rgba(255,190,115,.075)}
+#island[data-daypart="day"]{--aero-time-glow:rgba(255,231,170,.035)}
+#island[data-daypart="evening"]{--aero-time-glow:rgba(255,126,82,.09)}
+#island[data-daypart="night"]{--aero-time-glow:rgba(82,111,190,.11)}
+#island[data-daypart] .topbar{background-image:linear-gradient(115deg,var(--aero-time-glow),transparent 58%)}
+#island[data-daypart="morning"] .topbar-mascot{filter:drop-shadow(0 0 7px rgba(255,190,115,.2))}
+#island[data-daypart="evening"] .topbar-mascot{filter:drop-shadow(0 0 8px rgba(255,126,82,.24))}
+#island[data-daypart="night"] .topbar-mascot{filter:drop-shadow(0 0 8px rgba(115,145,220,.25))}
+@media(prefers-reduced-motion:reduce){#island{transition:none}}
