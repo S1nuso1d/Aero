@@ -537,7 +537,7 @@ function renderMedia(state) {
   $("media-cover-fallback").hidden = hasArtwork;
   $("home-cover-fallback").hidden = hasArtwork;
   $("home-title").textContent = available && state.title ? state.title : "Нет активного трека";
-  $("home-artist").textContent = available ? (state.artist || "Неизвестный исполнитель") : "Запусти музыку";
+  $("home-artist").textContent = available ? `${state.artist || "Неизвестный исполнитель"} · ${formatMediaSource(state.app)}` : "Запусти музыку";
   ["home-prev","home-toggle","home-next"].forEach((id) => { $(id).disabled = !available; });
   $("home-toggle").innerHTML = playing
     ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM15 5h3v14h-3z" fill="currentColor" stroke="none"/></svg>'
