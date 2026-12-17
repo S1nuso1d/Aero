@@ -1121,8 +1121,55 @@ async function toggleSystemRadio(kind) {
   }
 }
 
-$("wifi-tile")?.addEventListener("click", () => { void toggleSystemRadio("wifi"); });
-$("bluetooth-tile")?.addEventListener("click", () => { void toggleSystemRadio("bluetooth"); });
+async function openWindowsSettings(page) {
+  try {
+    await callTauri("open_system_settings", { page });
+  } catch (error) {
+    console.warn("Не удалось открыть настройки Windows:", error);
+  }
+}
+
+function bindRadioTile(kind) {
+  const tile = $(kind === "wifi" ? "wifi-tile" : "bluetooth-tile");
+  if (!tile) return;
+  let holdTimer = null;
+  let longPressTriggered = false;
+
+  const cancelHold = () => {
+    if (holdTimer !== null) window.clearTimeout(holdTimer);
+    holdTimer = null;
+  };
+
+  tile.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || tile.disabled) return;
+    longPressTriggered = false;
+    cancelHold();
+    holdTimer = window.setTimeout(() => {
+      holdTimer = null;
+      longPressTriggered = true;
+      tile.dataset.longPressTriggered = "true";
+      void openWindowsSettings(kind);
+    }, 600);
+  });
+  tile.addEventListener("pointerup", cancelHold);
+  tile.addEventListener("pointerleave", cancelHold);
+  tile.addEventListener("pointercancel", cancelHold);
+  tile.addEventListener("contextmenu", (event) => event.preventDefault());
+  tile.addEventListener("click", () => {
+    if (longPressTriggered || tile.dataset.longPressTriggered === "true") {
+      longPressTriggered = false;
+      delete tile.dataset.longPressTriggered;
+      return;
+    }
+    void toggleSystemRadio(kind);
+  });
+}
+
+bindRadioTile("wifi");
+bindRadioTile("bluetooth");
+$("display-night-light")?.addEventListener("click", () => {
+  void openWindowsSettings("nightlight");
+});
 void refreshSystemRadioState();
 
 let audioState = null;
@@ -1146,13 +1193,15 @@ function renderAudioSlider(direction, value) {
 }
 
 function renderMuteButton(direction, muted) {
-  const button = $("system-mute");
+  const button = $(direction === "output" ? "system-mute" : "input-mute");
   if (!button) return;
   const available = typeof muted === "boolean";
   button.disabled = !available;
   button.classList.toggle("is-muted", Boolean(muted));
   button.setAttribute("aria-pressed", String(Boolean(muted)));
-  const label = muted ? "Включить звук" : "Отключить звук";
+  const label = direction === "output"
+    ? (muted ? "Включить звук" : "Отключить звук")
+    : (muted ? "Включить микрофон" : "Отключить микрофон");
   button.setAttribute("aria-label", label);
   button.title = label;
 }
@@ -1195,6 +1244,7 @@ function renderAudioState(state) {
   if (!audioDragging.output) renderAudioSlider("output", state.output_volume);
   if (!audioDragging.input) renderAudioSlider("input", state.input_volume);
   renderMuteButton("output", state.output_muted);
+  renderMuteButton("input", state.input_muted);
   const microphoneTile = $("microphone-tile");
   if (microphoneTile) {
     const microphoneAvailable = typeof state.input_muted === "boolean";
@@ -1217,6 +1267,7 @@ async function refreshAudioState() {
     renderAudioSlider("output", null);
     renderAudioSlider("input", null);
     renderMuteButton("output", null);
+    renderMuteButton("input", null);
     const microphoneTile = $("microphone-tile");
     if (microphoneTile) {
       microphoneTile.disabled = true;
@@ -1269,7 +1320,7 @@ function bindAudioSlider(direction, inputId) {
 async function toggleAudioMute(direction) {
   const current = direction === "output" ? audioState?.output_muted : audioState?.input_muted;
   if (typeof current !== "boolean") return;
-  const control = direction === "output" ? $("system-mute") : $("microphone-tile");
+  const control = direction === "output" ? $("system-mute") : $("input-mute");
   if (control) control.disabled = true;
   try {
     await callTauri("set_audio_mute", { direction, muted: !current });
@@ -1294,6 +1345,7 @@ async function selectAudioDevice(direction, deviceId) {
 bindAudioSlider("output", "system-volume");
 bindAudioSlider("input", "input-volume");
 $("system-mute")?.addEventListener("click", () => { void toggleAudioMute("output"); });
+$("input-mute")?.addEventListener("click", () => { void toggleAudioMute("input"); });
 $("microphone-tile")?.addEventListener("click", () => { void toggleAudioMute("input"); });
 $("output-device-select")?.addEventListener("change", (event) => {
   void selectAudioDevice("output", event.currentTarget.value);
@@ -1385,14 +1437,6 @@ async function applyDisplayBrightness(value) {
     $("display-brightness-value").textContent = "Ошибка";
   }
 }
-
-const displayDetailsToggle = $("display-details-toggle");
-const displayDetails = $("display-details");
-displayDetailsToggle?.addEventListener("click", () => {
-  const expanded = displayDetailsToggle.getAttribute("aria-expanded") !== "true";
-  displayDetailsToggle.setAttribute("aria-expanded", String(expanded));
-  if (displayDetails) displayDetails.hidden = !expanded;
-});
 
 $("display-monitor-select")?.addEventListener("change", (event) => {
   selectedDisplayId = event.currentTarget.value;
