@@ -122,7 +122,7 @@ async function getLocation() {
 async function weather() {
   try {
     const { lat, lon, city } = await getLocation();
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,relative_humidity_2m,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=2&timezone=auto`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=2&timezone=auto`;
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Погода: HTTP ${response.status}`);
     const payload = await response.json();
@@ -138,7 +138,6 @@ async function weather() {
     $("wdesc").textContent = description;
     $("feels-like").textContent = `Ощущается как ${Math.round(current.apparent_temperature)}°`;
     $("city").textContent = city;
-    $("weather-humidity").textContent = `${Math.round(current.relative_humidity_2m)}%`;
     $("weather-wind").textContent = `${Math.round(current.wind_speed_10m)} км/ч`;
 
     const daily = payload.daily;
