@@ -476,6 +476,16 @@ function formatTime(ms) {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2,"0")}`;
 }
 
+function setHomeSeekPosition(position, duration) {
+  const slider = $("home-seek");
+  if (!slider) return;
+  const progress = duration > 0
+    ? Math.max(0, Math.min(100, Number(position) / Number(duration) * 100))
+    : 0;
+  slider.value = String(Math.round(progress * 10));
+  slider.style.setProperty("--seek-progress", `${progress}%`);
+}
+
 function renderMedia(state) {
   currentMedia = state;
   runtime.dispatch("MEDIA_CHANGED", {
@@ -542,7 +552,7 @@ function renderMedia(state) {
     $("media-seek").value = duration > 0 ? Math.round(position / duration * 1000) : 0;
   }
   if (!seekPending && !homeSeekDragging) {
-    $("home-seek").value = duration > 0 ? Math.round(position / duration * 1000) : 0;
+    setHomeSeekPosition(position, duration);
   }
   $("media-seek").disabled = !available || duration <= 0 || state?.can_seek === false;
   $("home-seek").disabled = !available || duration <= 0 || state?.can_seek === false;
@@ -703,7 +713,7 @@ function updatePlaybackProgress() {
     $("media-seek").value = Math.min(1000, Math.round(position / currentMedia.duration_ms * 1000));
   }
   if (currentMedia.duration_ms > 0 && !homeSeekDragging) {
-    $("home-seek").value = Math.min(1000, Math.round(position / currentMedia.duration_ms * 1000));
+    setHomeSeekPosition(position, currentMedia.duration_ms);
   }
 }
 
@@ -942,6 +952,8 @@ $("media-seek").addEventListener("blur", () => { seekDragging = false; });
 $("home-seek").addEventListener("pointerdown", () => { homeSeekDragging = true; });
 $("home-seek").addEventListener("input", (event) => {
   homeSeekDragging = true;
+  const progress = Number(event.currentTarget.value) / 10;
+  event.currentTarget.style.setProperty("--seek-progress", `${progress}%`);
   const position = Number(event.currentTarget.value) / 1000 * (currentMedia?.duration_ms || 0);
   $("home-current-time").textContent = formatTime(position);
   $("media-current-time").textContent = formatTime(position);
