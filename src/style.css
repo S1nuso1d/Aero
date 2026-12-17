@@ -3184,3 +3184,93 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   white-space:nowrap!important;
 }
 #screen-home .weather-metrics{display:none!important}
+
+
+/* Match the Today and Tomorrow labels and keep wind clearly on the same line. */
+#screen-home .weather-period-label,
+#screen-home .forecast-heading .forecast-date{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:5px!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:rgba(207,216,237,.72)!important;
+  font-size:10px!important;
+  font-weight:500!important;
+  letter-spacing:0!important;
+  line-height:1.2!important;
+  text-transform:none!important;
+  white-space:nowrap!important;
+}
+#screen-home .weather-period-label #today-label-icon{
+  width:13px!important;height:13px!important;
+  opacity:.8!important;
+}
+#screen-home .weather-period-label #today-label-icon svg{
+  width:13px!important;height:13px!important;
+}
+#screen-home .forecast-heading .forecast-title{
+  font-size:9px!important;
+  font-weight:500!important;
+  letter-spacing:.06em!important;
+  color:rgba(207,216,237,.55)!important;
+}
+#screen-home .weather-current{
+  grid-template-columns:25px minmax(0,1fr)!important;
+  column-gap:6px!important;
+}
+#screen-home .weather-current .weather-icon{
+  width:25px!important;height:25px!important;
+}
+#screen-home .weather-current .weather-icon svg{
+  width:23px!important;height:23px!important;
+}
+#screen-home .weather-current-main #temp{
+  font-size:18px!important;
+  font-weight:600!important;
+  letter-spacing:-.025em!important;
+}
+#screen-home .weather-description-row{
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:7px!important;
+  white-space:nowrap!important;
+}
+#screen-home .weather-current-main #wdesc{
+  flex:0 1 auto!important;
+  min-width:0!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
+}
+#screen-home .weather-inline-wind{
+  display:inline-flex!important;
+  flex:0 0 auto!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:4px!important;
+  white-space:nowrap!important;
+  color:rgba(207,216,237,.78)!important;
+}
+#screen-home .weather-inline-wind svg{
+  display:block!important;
+  flex:0 0 13px!important;
+  width:13px!important;height:13px!important;
+  stroke:#9dbcf2!important;
+  stroke-width:1.8!important;
+  fill:none!important;
+  opacity:1!important;
+}
+#screen-home .weather-inline-wind b{
+  font-size:9px!important;
+  font-weight:500!important;
+  line-height:1!important;
+}
