@@ -8,6 +8,9 @@ use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 
 mod stage;
 
+#[derive(Clone, Debug, Serialize, PartialEq)]
+struct WindowBounds { id: i64, left: i32, top: i32, right: i32, bottom: i32 }
+
 /// Центрирует окно по горизонтали на основном мониторе с небольшим отступом сверху.
 fn center_top(win: &WebviewWindow, width: f64) -> Result<(), String> {
     let monitor = win
