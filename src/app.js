@@ -380,7 +380,7 @@ try { savedAccent = localStorage.getItem("accent") || SWATCHES[0]; } catch {}
 setAccent(/^#[0-9a-f]{6}$/i.test(savedAccent) ? savedAccent : SWATCHES[0]);
 
 callTauri("get_autostart")
-  .then((enabled) => { $("auto").checked = Boolean(enabled); })
+  .then((enabled) => { $("auto").checked = Boolean(enabled); window.dispatchEvent(new CustomEvent("aero-autostart-state", { detail: Boolean(enabled) })); })
   .catch((error) => console.warn("Не удалось проверить автозапуск:", error));
 
 $("auto").addEventListener("change", async (event) => {
