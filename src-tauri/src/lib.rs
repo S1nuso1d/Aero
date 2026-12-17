@@ -1079,18 +1079,24 @@ mod display_brightness {
             };
 
             let (mut minimum, mut current, mut maximum) = (0u32, 0u32, 0u32);
-            let result = if GetMonitorBrightness(item.handle, &mut minimum, &mut current, &mut maximum) == 0
-                || maximum <= minimum
-            {
-                Err("Монитор не поддерживает управление яркостью через DDC/CI".to_string())
-            } else {
-                let target = minimum + (((maximum - minimum) as f64 * value.min(100) as f64 / 100.0).round() as u32);
-                if SetMonitorBrightness(item.handle, target) == 0 {
-                    Err("Монитор отклонил команду изменения яркости. Проверьте поддержку DDC/CI".to_string())
+            let result =
+                if GetMonitorBrightness(item.handle, &mut minimum, &mut current, &mut maximum) == 0
+                    || maximum <= minimum
+                {
+                    Err("Монитор не поддерживает управление яркостью через DDC/CI".to_string())
                 } else {
-                    Ok(())
-                }
-            };
+                    let target = minimum
+                        + (((maximum - minimum) as f64 * value.min(100) as f64 / 100.0).round()
+                            as u32);
+                    if SetMonitorBrightness(item.handle, target) == 0 {
+                        Err(
+                            "Монитор отклонил команду изменения яркости. Проверьте поддержку DDC/CI"
+                                .to_string(),
+                        )
+                    } else {
+                        Ok(())
+                    }
+                };
             let _ = DestroyPhysicalMonitors(physical.len() as u32, physical.as_mut_ptr());
             result
         }
