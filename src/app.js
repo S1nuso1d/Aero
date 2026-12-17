@@ -688,21 +688,24 @@ async function loadLyrics(track) {
   }
   try {
     const headers = {"Lrclib-Client":"Aero/0.1.0 (https://github.com/S1nuso1d/Aero)"};
-    let endpoint;
+    const searchParams = new URLSearchParams({track_name:title,artist_name:artist});
+    const searchEndpoint = `https://lrclib.net/api/search?${searchParams.toString()}`;
+    let response;
     if (album && duration > 0) {
-      const params = new URLSearchParams({
+      const exactParams = new URLSearchParams({
         track_name:title, artist_name:artist, album_name:album, duration:String(duration)
       });
-      endpoint = `https://lrclib.net/api/get?${params.toString()}`;
+      response = await fetch(`https://lrclib.net/api/get?${exactParams.toString()}`, {headers});
+      // Exact album metadata from Windows is often incomplete. Fall back to
+      // title/artist search instead of leaving the lyrics pane empty on 404.
+      if (response.status === 404) response = await fetch(searchEndpoint, {headers});
     } else {
-      const params = new URLSearchParams({track_name:title,artist_name:artist});
-      endpoint = `https://lrclib.net/api/search?${params.toString()}`;
+      response = await fetch(searchEndpoint, {headers});
     }
     const blockedUntil = Number(localStorage.getItem("aero.lrclib.blockedUntil") || 0);
     if (Date.now() < blockedUntil) {
       throw new Error("Сервис текстов временно ограничил запросы. Попробуй позже.");
     }
-    const response = await fetch(endpoint, {headers});
     if (!response.ok) {
       if (response.status === 404) throw new Error("Текст не найден");
       if (response.status === 429 || response.status === 503) {
