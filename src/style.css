@@ -2331,38 +2331,3 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   #screen-home .forecast-day .forecast-icon{flex-basis:22px!important;width:22px!important;height:22px!important}
   #screen-home .forecast-day .forecast-icon svg{width:20px!important;height:20px!important}
 }
-
-
-
-/* Forecast date on its own line, with clearer typography. */
-#screen-home .weather-forecast-panel{
-  grid-template-rows:40px minmax(0,1fr)!important;
-}
-#screen-home .forecast-heading{
-  height:40px!important;
-  gap:4px!important;
-}
-#screen-home .forecast-heading .forecast-date{
-  display:flex!important;
-  flex-direction:column!important;
-  align-items:flex-start!important;
-  gap:3px!important;
-  font-size:10px!important;
-  line-height:1.1!important;
-  font-weight:700!important;
-  letter-spacing:.025em!important;
-}
-#screen-home .forecast-heading .forecast-date-detail{
-  display:block!important;
-  font-size:10px!important;
-  line-height:1.1!important;
-  font-weight:650!important;
-  color:var(--text)!important;
-  letter-spacing:.02em!important;
-}
-@media(max-height:500px){
-  #screen-home .weather-forecast-panel{grid-template-rows:36px minmax(0,1fr)!important}
-  #screen-home .forecast-heading{height:36px!important;gap:3px!important}
-  #screen-home .forecast-heading .forecast-date,
-  #screen-home .forecast-heading .forecast-date-detail{font-size:9px!important}
-}
