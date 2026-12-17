@@ -4040,3 +4040,36 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 #screen-home .system-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important}
 #screen-home .system-tile b{font-size:9px!important;letter-spacing:-.02em!important}
 #screen-home .system-tile small{font-size:8px!important}
+
+
+/* Unified system controls: identical slider lengths and always-visible monitor selection. */
+#screen-home .audio-control-row{gap:6px!important}
+#screen-home .audio-control-row .system-volume{
+  min-width:0!important;width:0!important;flex:1 1 0!important;
+}
+#screen-home .audio-control-row .system-volume-value{
+  width:27px!important;flex:0 0 27px!important;text-align:right!important;
+}
+#screen-home .audio-control-row .audio-mute{
+  width:24px!important;height:24px!important;flex:0 0 24px!important;
+}
+#screen-home .display-control-row>.display-brightness-icon{
+  width:16px!important;height:16px!important;flex:0 0 16px!important;
+  fill:none!important;stroke:#b9c5dc!important;stroke-width:1.7!important;
+}
+#screen-home .display-control-row #display-brightness-value{
+  color:#c7cbd6!important;font-size:9px!important;
+}
+#screen-home .display-control-row #display-monitor-select{
+  flex:0 1 118px!important;width:118px!important;min-width:76px!important;max-width:118px!important;
+}
+#screen-home .display-control-row .night-light-button{
+  color:#cbd2e2!important;
+}
+#screen-home .display-control-row .night-light-button:hover{
+  color:#ffd58a!important;border-color:rgba(255,205,120,.35)!important;
+  background:rgba(255,190,90,.09)!important;
+}
+#screen-home .display-control-row .night-light-button svg{
+  width:15px!important;height:15px!important;
+}
