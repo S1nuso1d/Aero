@@ -2339,3 +2339,43 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 /* Larger tomorrow label requested for the home weather card. */
 #screen-home .forecast-heading .forecast-date{font-size:11px!important;line-height:1.15!important;letter-spacing:0!important}
 @media(max-height:500px){#screen-home .forecast-heading .forecast-date{font-size:10px!important}}
+
+
+/* Two-line forecast date and compact low/high temperature pair. */
+#screen-home .weather-forecast-panel{grid-template-rows:38px minmax(0,1fr)!important}
+#screen-home .forecast-heading{height:38px!important;gap:3px!important;align-items:flex-start!important;justify-content:center!important}
+#screen-home .forecast-heading .forecast-date{
+  display:block!important;
+  white-space:pre-line!important;
+  font-size:11px!important;
+  line-height:1.2!important;
+  letter-spacing:0!important;
+}
+#screen-home .forecast-day .forecast-temperatures{
+  flex-direction:row!important;
+  align-items:baseline!important;
+  justify-content:center!important;
+  gap:5px!important;
+  white-space:nowrap!important;
+}
+#screen-home .forecast-day .forecast-temperatures em{
+  font-size:13px!important;
+  line-height:1!important;
+  font-style:normal!important;
+  color:var(--muted)!important;
+}
+#screen-home .forecast-day .forecast-temperatures em::after{
+  content:" /";
+  color:var(--muted)!important;
+}
+#screen-home .forecast-day .forecast-temperatures b{
+  font-size:15px!important;
+  line-height:1!important;
+}
+@media(max-height:500px){
+  #screen-home .weather-forecast-panel{grid-template-rows:36px minmax(0,1fr)!important}
+  #screen-home .forecast-heading{height:36px!important}
+  #screen-home .forecast-heading .forecast-date{font-size:10px!important}
+  #screen-home .forecast-day .forecast-temperatures em{font-size:12px!important}
+  #screen-home .forecast-day .forecast-temperatures b{font-size:14px!important}
+}
