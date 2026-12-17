@@ -11,19 +11,38 @@ mod stage;
 
 #[cfg(target_os = "windows")]
 fn apply_native_glass_frame(window: &WebviewWindow) -> Result<(), String> {
-    use windows::Win32::Graphics::Dwm::{DwmExtendFrameIntoClientArea, MARGINS};
+    use windows::Win32::Foundation::HWND;
+
+    #[repr(C)]
+    struct DwmMargins {
+        cx_left_width: i32,
+        cx_right_width: i32,
+        cy_top_height: i32,
+        cy_bottom_height: i32,
+    }
+
+    #[link(name = "dwmapi")]
+    extern "system" {
+        fn DwmExtendFrameIntoClientArea(
+            hwnd: HWND,
+            margins: *const DwmMargins,
+        ) -> i32;
+    }
 
     let hwnd = window.hwnd().map_err(|error| error.to_string())?;
-    let margins = MARGINS {
-        cxLeftWidth: -1,
-        cxRightWidth: -1,
-        cyTopHeight: -1,
-        cyBottomHeight: -1,
+    let margins = DwmMargins {
+        cx_left_width: -1,
+        cx_right_width: -1,
+        cy_top_height: -1,
+        cy_bottom_height: -1,
     };
 
-    unsafe {
-        DwmExtendFrameIntoClientArea(hwnd, &margins)
-            .map_err(|error| format!("Не удалось включить прозрачную DWM-композицию: {error}"))?;
+    let result = unsafe { DwmExtendFrameIntoClientArea(hwnd, &margins) };
+    if result < 0 {
+        return Err(format!(
+            "Не удалось включить прозрачную DWM-композицию (HRESULT: 0x{:08X})",
+            result as u32
+        ));
     }
 
     Ok(())
