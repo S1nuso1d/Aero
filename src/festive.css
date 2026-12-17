@@ -367,3 +367,18 @@
   #screen-settings .quit-button,
   #screen-settings .mascot-chip{transition:none!important}
 }
+
+
+/* Synchronized New Year celebration */
+#panda.act-dance .m-body,
+.topbar-mascot.act-dance .m-body{
+  animation:m-bob .24s ease-in-out infinite alternate;
+}
+#island.ny-celebrating .compact-island,
+#island.ny-celebrating:not(.is-collapsed){
+  box-shadow:0 0 0 1px rgba(255,214,130,.18),0 0 30px rgba(255,190,92,.18);
+}
+@media(prefers-reduced-motion:reduce){
+  #panda.act-dance .m-body,
+  .topbar-mascot.act-dance .m-body{animation:none!important}
+}
