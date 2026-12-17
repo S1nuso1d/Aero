@@ -3941,3 +3941,36 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 .topbar .navigation .nav-button.active{background:#f4f4f6;color:#17171d;border-radius:50%;box-shadow:0 2px 9px rgba(0,0,0,.24),inset 0 0 0 1px rgba(255,255,255,.35)}
 .topbar .navigation .nav-button:active{transform:scale(.94)}
 .topbar .navigation .nav-button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 80%,white);outline-offset:3px}
+
+
+/* Home dashboard: restore brightness and give each radio tile enough vertical room. */
+#screen-home .system-grid{
+  height:136px!important;
+  min-height:136px!important;
+  flex:0 0 136px!important;
+  grid-template-rows:repeat(2,minmax(64px,1fr))!important;
+  row-gap:7px!important;
+  padding-top:4px!important;
+  overflow:visible!important;
+}
+#screen-home .system-tile{
+  min-height:64px!important;
+  height:64px!important;
+  gap:3px!important;
+  justify-content:center!important;
+  overflow:visible!important;
+}
+#screen-home .system-tile .system-icon{flex:0 0 31px!important;width:31px!important;height:31px!important;min-height:31px!important;min-width:31px!important}
+#screen-home .system-tile .system-icon svg{width:19px!important;height:19px!important;flex-basis:19px!important;min-width:19px!important;min-height:19px!important}
+#screen-home .system-tile b{line-height:12px!important;min-height:12px!important}
+#screen-home .system-tile small{line-height:11px!important;min-height:11px!important;margin-top:0!important}
+#screen-home .controls-card{gap:3px!important}
+#screen-home .display-control-row{gap:6px!important}
+#screen-home .display-control-row select.device-select{flex:0 1 104px!important;width:104px!important;min-width:72px!important;max-width:104px!important}
+#screen-home .display-control-row #display-brightness{min-width:22px!important;flex:1 1 auto!important}
+#screen-home .display-control-row #display-brightness-value{width:27px!important;flex:0 0 27px!important}
+
+/* Navigation rail: larger targets and more legible glyphs. */
+.topbar .navigation{flex:0 0 330px!important;gap:12px!important}
+.topbar .navigation .nav-button{width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;flex:0 0 46px!important}
+.topbar .navigation .nav-button svg{width:26px!important;height:26px!important;flex:0 0 26px!important}
