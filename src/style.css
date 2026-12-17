@@ -2393,3 +2393,13 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 @media(max-height:500px){
   #screen-home #feels-like{font-size:10px!important;line-height:1.2!important}
 }
+
+
+/* Align today's weather icon with the temperature baseline area. */
+#screen-home .weather-current .weather-icon{
+  align-self:start!important;
+  margin-top:2px!important;
+}
+#screen-home .weather-current .weather-icon svg{
+  display:block!important;
+}
