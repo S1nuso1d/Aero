@@ -3763,7 +3763,7 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 #screen-home .display-control-row{gap:9px!important}
 #screen-home .display-control-row>.display-brightness-icon{
   width:16px!important;height:16px!important;flex:0 0 16px!important;
-  fill:none!important;stroke:#fff!important;stroke-width:1.7!important;
+  fill:none!important;stroke:#b9c5dc!important;stroke-width:1.7!important;
 }
 #screen-home .display-control-row #display-brightness{order:2;min-width:24px!important;flex:1 1 auto!important}
 #screen-home .display-details-toggle{
@@ -3797,7 +3797,7 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 }
 #screen-home .display-control-row>svg{
   width:15px!important;height:15px!important;flex:0 0 15px!important;
-  fill:none!important;stroke:#e6c77d!important;stroke-width:1.6!important;
+  fill:none!important;stroke:#b9c5dc!important;stroke-width:1.6!important;
 }
 #screen-home .display-control-row #display-brightness{
   min-width:22px!important;flex:1 1 auto!important;
