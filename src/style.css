@@ -1381,3 +1381,24 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 .topbar-mascot.act-look-l .m-eyes{transform:translateX(-1.2px)}
 .topbar-mascot.act-look-r .m-eyes{transform:translateX(1.2px)}
 .topbar-mascot.dancing .m-body{animation:m-bob .62s ease-in-out infinite alternate}
+
+/* Final compact anchors: keep idle weather vertically centered regardless of prior layout rules. */
+#island.is-collapsed .compact-island:not(.has-media) .compact-weather{
+  position:absolute!important;
+  top:50%!important;
+  right:17px!important;
+  bottom:auto!important;
+  left:auto!important;
+  align-self:center!important;
+  justify-self:end!important;
+  margin:0!important;
+  transform:translate3d(0,-50%,0)!important;
+  transform-origin:center!important;
+}
+#island.is-collapsed{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  padding:0!important;
+  border-radius:999px!important;
+}
