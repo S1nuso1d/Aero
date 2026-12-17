@@ -1044,15 +1044,13 @@ function renderAudioSlider(direction, value) {
 }
 
 function renderMuteButton(direction, muted) {
-  const button = $(direction === "output" ? "system-mute" : "input-mute");
+  const button = $("system-mute");
   if (!button) return;
   const available = typeof muted === "boolean";
   button.disabled = !available;
   button.classList.toggle("is-muted", Boolean(muted));
   button.setAttribute("aria-pressed", String(Boolean(muted)));
-  const label = direction === "output"
-    ? (muted ? "Включить звук" : "Отключить звук")
-    : (muted ? "Включить микрофон" : "Отключить микрофон");
+  const label = muted ? "Включить звук" : "Отключить звук";
   button.setAttribute("aria-label", label);
   button.title = label;
 }
@@ -1086,7 +1084,6 @@ function renderAudioState(state) {
   if (!audioDragging.output) renderAudioSlider("output", state.output_volume);
   if (!audioDragging.input) renderAudioSlider("input", state.input_volume);
   renderMuteButton("output", state.output_muted);
-  renderMuteButton("input", state.input_muted);
   populateAudioDevices("output-device-select", state.output_devices, state.output_device_id, "Нет устройства");
   populateAudioDevices("input-device-select", state.input_devices, state.input_device_id, "Нет микрофона");
 }
@@ -1100,7 +1097,6 @@ async function refreshAudioState() {
     renderAudioSlider("output", null);
     renderAudioSlider("input", null);
     renderMuteButton("output", null);
-    renderMuteButton("input", null);
     populateAudioDevices("output-device-select", [], null, "Аудио недоступно");
     populateAudioDevices("input-device-select", [], null, "Микрофон недоступен");
   }
@@ -1172,7 +1168,7 @@ async function selectAudioDevice(direction, deviceId) {
 bindAudioSlider("output", "system-volume");
 bindAudioSlider("input", "input-volume");
 $("system-mute")?.addEventListener("click", () => { void toggleAudioMute("output"); });
-$("input-mute")?.addEventListener("click", () => { void toggleAudioMute("input"); });
+$("microphone-tile")?.addEventListener("click", () => { void toggleAudioMute("input"); });
 $("output-device-select")?.addEventListener("change", (event) => {
   void selectAudioDevice("output", event.currentTarget.value);
 });
