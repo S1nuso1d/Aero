@@ -2331,3 +2331,7 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   #screen-home .forecast-day .forecast-icon{flex-basis:22px!important;width:22px!important;height:22px!important}
   #screen-home .forecast-day .forecast-icon svg{width:20px!important;height:20px!important}
 }
+
+/* Keep the tomorrow forecast date readable on one line. */
+#screen-home .forecast-heading .forecast-date{font-size:9px!important;letter-spacing:0!important;line-height:1.15!important}
+@media(max-height:500px){#screen-home .forecast-heading .forecast-date{font-size:8px!important}}
