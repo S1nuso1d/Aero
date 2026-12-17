@@ -754,6 +754,8 @@ mod system_power {
 
 #[cfg(target_os = "windows")]
 mod system_audio {
+    #![allow(non_snake_case)]
+
     use super::{AudioDevice, AudioState};
     use std::ffi::c_void;
     use windows::core::{interface, IUnknown, IUnknown_Vtbl, GUID, HRESULT, PCWSTR};
@@ -775,7 +777,6 @@ mod system_audio {
     // Windows does not publish a supported API for changing the default endpoint.
     // This long-standing COM interface is isolated here so it can be replaced if needed.
     #[interface("f8679f50-850a-41cf-9c72-430f290290c8")]
-    #[allow(non_snake_case)]
     unsafe trait IPolicyConfig: IUnknown {
         unsafe fn GetMixFormat(&self, id: PCWSTR, format: *mut *mut c_void) -> HRESULT;
         unsafe fn GetDeviceFormat(&self, id: PCWSTR, def: i32, format: *mut *mut c_void) -> HRESULT;
