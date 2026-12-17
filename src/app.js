@@ -142,13 +142,11 @@ async function weather() {
 
     const daily = payload.daily;
     if (daily?.time?.length) {
-      const weekday = new Intl.DateTimeFormat("ru-RU", { weekday: "short" });
-      $("weather-forecast").innerHTML = daily.time.slice(0, 2).map((date, index) => {
-        const dayIndex = index;
+      const dayIndex = 1;
+      if (daily.time.length > dayIndex) {
         const [dayIcon] = describe(daily.weather_code[dayIndex]);
-        const label = index === 0 ? "Сегодня" : "Завтра";
-        return `<div class="forecast-day"><small class="forecast-day-label">${label}</small><span class="forecast-icon">${ICONS[dayIcon]}</span><b>${Math.round(daily.temperature_2m_max[dayIndex])}°</b><em>${Math.round(daily.temperature_2m_min[dayIndex])}°</em></div>`;
-      }).join("");
+        $("weather-forecast").innerHTML = `<div class="forecast-day"><span class="forecast-icon">${ICONS[dayIcon]}</span><div class="forecast-temperatures"><b>${Math.round(daily.temperature_2m_max[dayIndex])}°</b><em>${Math.round(daily.temperature_2m_min[dayIndex])}°</em></div></div>`;
+      }
     }
   } catch (error) {
     $("wdesc").textContent = "Нет связи с погодой";
