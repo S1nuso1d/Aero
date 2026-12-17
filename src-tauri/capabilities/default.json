@@ -3,8 +3,7 @@
   "identifier": "default",
   "windows": [
     "main",
-    "stage",
-    "wallpaper"
+    "stage"
   ],
   "permissions": [
     "core:default"
