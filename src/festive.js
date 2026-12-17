@@ -77,7 +77,7 @@
     const s = nyState(Date.now());
     const celebrating = s.left <= 0 && s.left > -s.win;
     if (demoTarget && s.left <= -s.win) demoTarget = null;
-    if (celebrating && firedFor !== s.target) { firedFor = s.target; fireFireworks(s.demo ? 8 : 30); window.AeroMascots.react("dance", s.demo ? 8000 : 12000); emit("aero-new-year", { year: new Date(s.target).getFullYear(), demo: s.demo }); }
+    if (cfg.festive && celebrating && firedFor !== s.target) { firedFor = s.target; fireFireworks(s.demo ? 8 : 30); window.AeroMascots.react("dance", s.demo ? 8000 : 12000); emit("aero-new-year", { year: new Date(s.target).getFullYear(), demo: s.demo }); }
 
     const show = cfg.festive && cfg.countdown;
     chip.hidden = !show;
