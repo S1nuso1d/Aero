@@ -3692,3 +3692,82 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 #screen-home .audio-control-row select.device-select{
   height:23px!important;
 }
+
+
+/* Home dashboard refinement: crisp, undistorted radio icons and readable labels. */
+#screen-home .system-grid{
+  align-items:stretch!important;
+}
+#screen-home .system-tile{
+  min-width:0!important;
+  min-height:0!important;
+  gap:4px!important;
+  justify-content:center!important;
+  padding:2px 1px!important;
+}
+#screen-home .system-icon{
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 36px!important;
+  width:36px!important;
+  height:36px!important;
+  min-width:36px!important;
+  min-height:36px!important;
+  aspect-ratio:1 / 1!important;
+  margin:0 0 1px!important;
+  border-radius:50%!important;
+}
+#screen-home .system-icon svg{
+  display:block!important;
+  flex:0 0 21px!important;
+  width:21px!important;
+  height:21px!important;
+  min-width:21px!important;
+  min-height:21px!important;
+  max-width:none!important;
+  max-height:none!important;
+  aspect-ratio:1 / 1!important;
+  object-fit:contain!important;
+  overflow:visible!important;
+}
+#screen-home .system-tile b{
+  display:block!important;
+  max-width:100%!important;
+  font-family:"Segoe UI Variable","Segoe UI",sans-serif!important;
+  font-size:10px!important;
+  font-weight:650!important;
+  line-height:1.25!important;
+  letter-spacing:0!important;
+  white-space:nowrap!important;
+}
+#screen-home .system-tile small{
+  display:block!important;
+  max-width:100%!important;
+  font-family:"Segoe UI Variable","Segoe UI",sans-serif!important;
+  font-size:9px!important;
+  font-weight:450!important;
+  line-height:1.25!important;
+  white-space:nowrap!important;
+  color:rgba(207,216,237,.78)!important;
+}
+#screen-home .section-label{
+  font-size:10px!important;
+  line-height:1.4!important;
+  letter-spacing:.12em!important;
+}
+#screen-home .audio-control-row .system-volume-value,
+#screen-home .display-control-row #display-brightness-value{
+  font-size:10px!important;
+  font-weight:600!important;
+  line-height:1.2!important;
+}
+#screen-home select.device-select{
+  font-size:10px!important;
+  font-weight:500!important;
+}
+#screen-home .audio-control-row>svg,
+#screen-home .display-control-row>svg{
+  flex:0 0 16px!important;
+  width:16px!important;
+  height:16px!important;
+}
