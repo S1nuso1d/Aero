@@ -85,7 +85,7 @@
 
     const live = show && ((s.left > 0 && s.left <= 60000) || celebrating);
     island.classList.toggle("ny-live", live);
-    island.classList.toggle("ny-celebrating", show && celebrating);
+    island.classList.toggle("ny-celebrating", cfg.festive && celebrating);
     island.classList.toggle("ny-celebrating", show && celebrating);
     final.classList.toggle("party", celebrating);
     const num = final.querySelector(".ny-num");
