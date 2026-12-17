@@ -14,6 +14,10 @@
   const previousWindowRects = new Map();
   const windowPauseUntil = new Map();
   const snowfalls = [];
+  const sledActivities = new Map();
+  const SLED_SNOW_THRESHOLD = 26;
+  const SLED_RIDE_DURATION = 5200;
+  const mascotSprites = new Map();
   // One normalized snow-cap silhouette shared by every window, regardless of size.
   const SNOW_CAP_PROFILE = (() => {
     const count = 181;
@@ -81,6 +85,109 @@
     for (const [key, edge] of windowEdges) {
       if (edge.windowId === windowId) windowEdges.delete(key);
     }
+    sledActivities.delete(windowId);
+  }
+
+  function mascotSprite() {
+    const id = window.AeroMascots?.get?.() || "panda";
+    if (mascotSprites.has(id)) return mascotSprites.get(id);
+    const svg = window.AeroMascots?.preview?.(id);
+    if (!svg) return null;
+    const image = new Image();
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    mascotSprites.set(id, image);
+    return image;
+  }
+
+  function startSledRide(edgeKey, edge) {
+    if (sledActivities.has(edge.windowId)) return;
+    sledActivities.set(edge.windowId, {
+      edgeKey,
+      startedAt: performance.now(),
+      seed: edge.seed || 0
+    });
+  }
+
+  function drawSledActivities(now) {
+    for (const [windowId, ride] of sledActivities) {
+      const edge = windowEdges.get(ride.edgeKey);
+      if (!edge || !edge.profile?.length) {
+        sledActivities.delete(windowId);
+        continue;
+      }
+      const elapsed = now - ride.startedAt;
+      const progress = Math.min(1, elapsed / SLED_RIDE_DURATION);
+      const travel = progress * progress * (3 - 2 * progress);
+      const width = edge.right - edge.left;
+      const step = width / Math.max(1, edge.profile.length - 1);
+      const x = edge.left + width * (0.17 + travel * 0.66);
+      const index = Math.max(0, Math.min(edge.profile.length - 1, Math.round((x - edge.left) / step)));
+      const heightAt = (i) => {
+        const profile = edge.profile;
+        const a = profile[Math.max(0, i - 2)];
+        const b = profile[Math.max(0, i - 1)];
+        const c = profile[i];
+        const d = profile[Math.min(profile.length - 1, i + 1)];
+        const e = profile[Math.min(profile.length - 1, i + 2)];
+        return (a + 2 * b + 3 * c + 2 * d + e) / 9;
+      };
+      const surfaceY = edge.top - heightAt(index);
+      const nextY = edge.top - heightAt(Math.min(edge.profile.length - 1, index + 2));
+      const prevY = edge.top - heightAt(Math.max(0, index - 2));
+      const slope = Math.max(-0.16, Math.min(0.16, Math.atan2(nextY - prevY, Math.max(1, step * 4)) * 0.55));
+      const bob = Math.sin(elapsed * 0.012) * 1.2;
+      const mascot = mascotSprite();
+
+      sctx.save();
+      sctx.translate(x, surfaceY - 1 + bob);
+      sctx.rotate(slope);
+
+      // A small wooden sled with curved metal runners.
+      sctx.globalAlpha = Math.min(1, progress * 7, (1 - progress) * 7 + 0.15);
+      sctx.fillStyle = "rgba(54,75,105,.18)";
+      sctx.beginPath();
+      sctx.ellipse(0, 1, 21, 3.2, 0, 0, Math.PI * 2);
+      sctx.fill();
+      sctx.lineCap = "round";
+      sctx.lineJoin = "round";
+      sctx.strokeStyle = "#8b4e36";
+      sctx.lineWidth = 3.2;
+      sctx.beginPath();
+      sctx.moveTo(-20, -4);
+      sctx.quadraticCurveTo(-15, 2, -7, 1);
+      sctx.lineTo(13, 1);
+      sctx.quadraticCurveTo(20, 1, 22, -5);
+      sctx.stroke();
+      sctx.strokeStyle = "#d5e3f3";
+      sctx.lineWidth = 1.25;
+      sctx.beginPath();
+      sctx.moveTo(-21, -1);
+      sctx.quadraticCurveTo(-15, 5, -7, 4);
+      sctx.lineTo(13, 4);
+      sctx.quadraticCurveTo(21, 4, 23, -2);
+      sctx.stroke();
+      sctx.fillStyle = "#b85d3e";
+      sctx.beginPath();
+      sctx.roundRect(-15, -8, 29, 5, 2);
+      sctx.fill();
+
+      if (mascot?.complete && mascot.naturalWidth) {
+        sctx.drawImage(mascot, -14, -38, 28, 27);
+      }
+      // A few kicked-up snow crystals follow the sled.
+      sctx.globalAlpha = Math.max(0, 1 - progress) * 0.75;
+      sctx.fillStyle = "#fff";
+      for (let i = 0; i < 4; i++) {
+        const drift = ((elapsed * 0.035 + i * 13 + ride.seed) % 22);
+        sctx.beginPath();
+        sctx.arc(-19 - drift, -2 - (i % 2) * 5, 1.1 + (i % 2) * 0.45, 0, Math.PI * 2);
+        sctx.fill();
+      }
+      sctx.restore();
+
+      if (progress >= 1) sledActivities.delete(windowId);
+    }
+    sctx.globalAlpha = 1;
   }
 
   function drawWindowSnow(dt) {
@@ -118,6 +225,10 @@
       const heightAt = (i, scale = 1) => smooth(i) * scale;
       const maxHeight = Math.max(0, ...profile);
       if (maxHeight < 0.35) continue;
+      if (maxHeight >= SLED_SNOW_THRESHOLD && !edge.activityTriggered) {
+        edge.activityTriggered = true;
+        startSledRide(edge.key, edge);
+      }
 
       let first = 0, last = profile.length - 1;
       while (first < profile.length && heightAt(first) < 0.35) first++;
@@ -296,10 +407,12 @@
           ? previous.profile
           : Array.from({ length: samples }, () => 0);
         next.set(key, {
+          key,
           windowId: rect.id,
           left, right, top: rect.top,
           profile,
           progress: previous?.progress || 0,
+          activityTriggered: previous?.activityTriggered || false,
           seed: Number(rect.id.slice(-4)) + index * 17 || 0
         });
       });
@@ -470,6 +583,7 @@
     }
     if (cfg.snowDesktop) {
       drawWindowSnow(dt);
+      drawSledActivities(t);
       drawSnowfalls(dt);
     }
     if (fxActive) fxStep(t, dt);
@@ -486,6 +600,7 @@
     if (!cfg.snowDesktop) {
       windowEdges.clear();
       snowfalls.length = 0;
+      sledActivities.clear();
     }
     if (!cfg.festive || !cfg.fireworks) {
       fxActive = false; rockets = []; parts = []; waves = []; fxC.style.display = "none";
@@ -500,7 +615,15 @@
   if (typeof listen === "function") {
     listen("aero-festive", (e) => { if (e.payload?.type === "fireworks") startFireworks(Number(e.payload.seconds) || 25); }).catch(() => {});
     listen("aero-window-bounds", (e) => updateWindowEdges(e.payload)).catch(() => {});
-    listen("aero-clear-window-snow", () => { for (const edge of windowEdges.values()) { edge.profile.fill(0); edge.progress = 0; } snowfalls.length = 0; }).catch(() => {});
+    listen("aero-clear-window-snow", () => {
+      for (const edge of windowEdges.values()) {
+        edge.profile.fill(0);
+        edge.progress = 0;
+        edge.activityTriggered = false;
+      }
+      sledActivities.clear();
+      snowfalls.length = 0;
+    }).catch(() => {});
   }
   resize(); ensureLoop();
 })();
