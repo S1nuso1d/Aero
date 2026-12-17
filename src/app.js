@@ -1074,8 +1074,17 @@ function populateAudioDevices(selectId, devices, selectedId, unavailableLabel) {
     option.textContent = device.name || "Аудиоустройство";
     select.append(option);
   }
-  select.value = selectedId || "";
-  select.disabled = !selectedId || !list.some((device) => device.id === selectedId);
+  if (selectedId && list.some((device) => device.id === selectedId)) {
+    select.value = selectedId;
+  } else {
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Выбрать устройство…";
+    placeholder.selected = true;
+    select.prepend(placeholder);
+    select.value = "";
+  }
+  select.disabled = false;
 }
 
 function renderAudioState(state) {
