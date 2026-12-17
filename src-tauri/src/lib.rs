@@ -10,7 +10,7 @@ use tauri_plugin_wallpaper::{AttachRequest, DetachRequest, WallpaperExt};
 mod stage;
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
-struct WindowBounds { id: i64, left: i32, top: i32, right: i32, bottom: i32 }
+struct WindowBounds { id: i64, left: i32, top: i32, right: i32, bottom: i32, changed: bool }
 
 /// Центрирует окно по горизонтали на основном мониторе с небольшим отступом сверху.
 fn center_top(win: &WebviewWindow, width: f64) -> Result<(), String> {
@@ -1331,8 +1331,14 @@ mod fullscreen {
     static LAST_STATE: AtomicBool = AtomicBool::new(false);
     static LAST_WINDOWS: OnceLock<Mutex<Vec<super::WindowBounds>>> = OnceLock::new();
 
+    struct WindowCollectContext {
+        items: Vec<super::WindowBounds>,
+        changed_hwnd: Option<HWND>,
+    }
+
     unsafe extern "system" fn collect_window(hwnd: HWND, data: LPARAM) -> BOOL {
-        let items = &mut *(data.0 as *mut Vec<super::WindowBounds>);
+        let context = &mut *(data.0 as *mut WindowCollectContext);
+        let items = &mut context.items;
         if !IsWindowVisible(hwnd).as_bool() || IsIconic(hwnd).as_bool() || is_shell_desktop_window(hwnd) { return BOOL(1); }
         let mut pid = 0;
         GetWindowThreadProcessId(hwnd, Some(&mut pid));
@@ -1342,13 +1348,14 @@ mod fullscreen {
         let sw = GetSystemMetrics(SM_CXSCREEN);
         let sh = GetSystemMetrics(SM_CYSCREEN);
         if rect.right <= 0 || rect.bottom <= 0 || rect.left >= sw || rect.top >= sh { return BOOL(1); }
-        items.push(super::WindowBounds { id: hwnd.0 as isize as i64, left: rect.left.max(0), top: rect.top.max(0), right: rect.right.min(sw), bottom: rect.bottom.min(sh) });
+        items.push(super::WindowBounds { id: hwnd.0 as isize as i64, left: rect.left.max(0), top: rect.top.max(0), right: rect.right.min(sw), bottom: rect.bottom.min(sh), changed: context.changed_hwnd == Some(hwnd) });
         BOOL(1)
     }
 
-    fn publish_window_bounds(app: &AppHandle) {
-        let mut items = Vec::new();
-        unsafe { let _ = EnumWindows(Some(collect_window), LPARAM(&mut items as *mut _ as isize)); }
+    fn publish_window_bounds(app: &AppHandle, changed_hwnd: Option<HWND>) {
+        let mut context = WindowCollectContext { items: Vec::new(), changed_hwnd };
+        unsafe { let _ = EnumWindows(Some(collect_window), LPARAM(&mut context as *mut _ as isize)); }
+        let items = context.items;
         let lock = LAST_WINDOWS.get_or_init(|| Mutex::new(Vec::new()));
         let Ok(mut previous) = lock.lock() else { return; };
         if *previous == items { return; }
@@ -1426,7 +1433,7 @@ mod fullscreen {
     unsafe extern "system" fn on_win_event(
         _hook: HWINEVENTHOOK,
         event: u32,
-        _hwnd: HWND,
+        hwnd: HWND,
         object_id: i32,
         child_id: i32,
         _event_thread: u32,
@@ -1435,7 +1442,7 @@ mod fullscreen {
         if event == EVENT_OBJECT_LOCATIONCHANGE || event == EVENT_SYSTEM_FOREGROUND || event == EVENT_OBJECT_SHOW || event == EVENT_OBJECT_HIDE || event == EVENT_OBJECT_DESTROY {
             if object_id != 0 || child_id != 0 { return; }
             if let Some(app) = APP.get().and_then(|lock| lock.lock().ok().and_then(|guard| guard.clone())) {
-                publish_window_bounds(&app);
+                publish_window_bounds(&app, (event == EVENT_OBJECT_LOCATIONCHANGE).then_some(hwnd));
             }
         }
 
