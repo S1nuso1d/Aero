@@ -131,7 +131,6 @@ async function weather() {
 
     const [icon, description] = describe(current.weather_code);
     $("wicon").innerHTML = ICONS[icon];
-    $("today-label-icon").innerHTML = ICONS[icon];
     $("temp").textContent = `${Math.round(current.temperature_2m)}°`;
     if ($("compact-weather-icon")) $("compact-weather-icon").innerHTML = ICONS[icon];
     if ($("compact-temp")) $("compact-temp").textContent = `${Math.round(current.temperature_2m)}°`;
