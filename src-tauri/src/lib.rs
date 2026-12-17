@@ -79,6 +79,25 @@ struct MediaState {
     volume: Option<f32>,
 }
 
+#[derive(Clone, Serialize)]
+struct AudioDevice {
+    id: String,
+    name: String,
+    is_default: bool,
+}
+
+#[derive(Clone, Serialize)]
+struct AudioState {
+    output_volume: Option<f32>,
+    output_muted: Option<bool>,
+    input_volume: Option<f32>,
+    input_muted: Option<bool>,
+    output_device_id: Option<String>,
+    input_device_id: Option<String>,
+    output_devices: Vec<AudioDevice>,
+    input_devices: Vec<AudioDevice>,
+}
+
 impl MediaState {
     fn unavailable() -> Self {
         Self {
@@ -584,84 +603,276 @@ mod system_power {
 
 #[cfg(target_os = "windows")]
 mod system_audio {
+    use super::{AudioDevice, AudioState};
+    use std::ffi::c_void;
+    use windows::core::{interface, IUnknown, GUID, HRESULT, PCWSTR};
+    use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
     use windows::Win32::Media::Audio::{
-        eMultimedia, eRender, Endpoints::IAudioEndpointVolume, IMMDeviceEnumerator,
-        MMDeviceEnumerator,
+        eCapture, eCommunications, eConsole, eMultimedia, eRender, DEVICE_STATE_ACTIVE,
+        EDataFlow, ERole, IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator,
     };
+    use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
     use windows::Win32::System::Com::{
-        CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED,
+        CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_ALL,
+        COINIT_MULTITHREADED, STGM_READ,
     };
+    use windows::Win32::System::Com::StructuredStorage::PropVariantToStringWithDefault;
+    use windows::Win32::UI::Shell::PropertiesSystem::IPropertyStore;
 
-    fn with_endpoint<T>(
-        action: impl FnOnce(&IAudioEndpointVolume) -> Result<T, String>,
-    ) -> Result<T, String> {
+    const CLSID_POLICY_CONFIG_CLIENT: GUID =
+        GUID::from_u128(0x870af99c_171d_4f9e_af0d_e63df40c2bc9);
+
+    // Windows does not publish a supported API for changing the default endpoint.
+    // This long-standing COM interface is isolated here so it can be replaced if needed.
+    #[interface("f8679f50-850a-41cf-9c72-430f290290c8")]
+    unsafe trait IPolicyConfig: IUnknown {
+        unsafe fn GetMixFormat(&self, id: PCWSTR, format: *mut *mut c_void) -> HRESULT;
+        unsafe fn GetDeviceFormat(&self, id: PCWSTR, def: i32, format: *mut *mut c_void) -> HRESULT;
+        unsafe fn ResetDeviceFormat(&self, id: PCWSTR) -> HRESULT;
+        unsafe fn SetDeviceFormat(&self, id: PCWSTR, end: *mut c_void, mix: *mut c_void) -> HRESULT;
+        unsafe fn GetProcessingPeriod(&self, id: PCWSTR, def: i32, default_period: *mut i64, min_period: *mut i64) -> HRESULT;
+        unsafe fn SetProcessingPeriod(&self, id: PCWSTR, period: *mut i64) -> HRESULT;
+        unsafe fn GetShareMode(&self, id: PCWSTR, mode: *mut c_void) -> HRESULT;
+        unsafe fn SetShareMode(&self, id: PCWSTR, mode: *mut c_void) -> HRESULT;
+        unsafe fn GetPropertyValue(&self, id: PCWSTR, key: *const c_void, value: *mut c_void) -> HRESULT;
+        unsafe fn SetPropertyValue(&self, id: PCWSTR, key: *const c_void, value: *mut c_void) -> HRESULT;
+        unsafe fn SetDefaultEndpoint(&self, id: PCWSTR, role: ERole) -> HRESULT;
+        unsafe fn SetEndpointVisibility(&self, id: PCWSTR, visible: i32) -> HRESULT;
+    }
+
+    fn with_com<T>(action: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
         unsafe {
             CoInitializeEx(None, COINIT_MULTITHREADED)
                 .ok()
                 .map_err(|error| format!("Не удалось инициализировать Windows Audio: {error}"))?;
-
-            let result = (|| {
-                let enumerator: IMMDeviceEnumerator = CoCreateInstance(
-                    &MMDeviceEnumerator,
-                    None,
-                    CLSCTX_ALL,
-                )
-                .map_err(|error| error.to_string())?;
-                let device = enumerator
-                    .GetDefaultAudioEndpoint(eRender, eMultimedia)
-                    .map_err(|error| error.to_string())?;
-                let endpoint = device
-                    .Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None)
-                    .map_err(|error| error.to_string())?;
-                action(&endpoint)
-            })();
-
+            let result = action();
             CoUninitialize();
             result
         }
     }
 
-    pub fn get_volume() -> Result<f32, String> {
-        with_endpoint(|endpoint| unsafe {
-            endpoint.GetMasterVolumeLevelScalar().map_err(|error| error.to_string())
+    fn enumerator() -> Result<IMMDeviceEnumerator, String> {
+        unsafe {
+            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
+                .map_err(|error| format!("Не удалось получить список аудиоустройств: {error}"))
+        }
+    }
+
+    fn device_id(device: &IMMDevice) -> Result<String, String> {
+        unsafe {
+            let id = device.GetId().map_err(|error| error.to_string())?;
+            let value = id.to_string().map_err(|error| error.to_string())?;
+            CoTaskMemFree(Some(id.0 as *const c_void));
+            Ok(value)
+        }
+    }
+
+    fn device_name(device: &IMMDevice) -> String {
+        unsafe {
+            let Ok(store) = device.OpenPropertyStore(STGM_READ) else {
+                return "Аудиоустройство".into();
+            };
+            let Ok(value) = store.GetValue(&PKEY_Device_FriendlyName) else {
+                return "Аудиоустройство".into();
+            };
+            PropVariantToStringWithDefault(&value, PCWSTR::null())
+                .to_string()
+                .unwrap_or_else(|_| "Аудиоустройство".into())
+        }
+    }
+
+    fn endpoint_volume(device: &IMMDevice) -> Result<IAudioEndpointVolume, String> {
+        unsafe {
+            device.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None)
+                .map_err(|error| error.to_string())
+        }
+    }
+
+    fn default_device(enumerator: &IMMDeviceEnumerator, flow: EDataFlow) -> Option<IMMDevice> {
+        unsafe { enumerator.GetDefaultAudioEndpoint(flow, eMultimedia).ok() }
+    }
+
+    fn list_devices(
+        enumerator: &IMMDeviceEnumerator,
+        flow: EDataFlow,
+        default_id: Option<&str>,
+    ) -> Result<Vec<AudioDevice>, String> {
+        unsafe {
+            let collection = enumerator
+                .EnumAudioEndpoints(flow, DEVICE_STATE_ACTIVE)
+                .map_err(|error| error.to_string())?;
+            let count = collection.GetCount().map_err(|error| error.to_string())?;
+            let mut devices = Vec::with_capacity(count as usize);
+            for index in 0..count {
+                let device = collection.Item(index).map_err(|error| error.to_string())?;
+                let id = device_id(&device)?;
+                devices.push(AudioDevice {
+                    name: device_name(&device),
+                    is_default: default_id == Some(id.as_str()),
+                    id,
+                });
+            }
+            Ok(devices)
+        }
+    }
+
+    fn endpoint_snapshot(device: Option<&IMMDevice>) -> (Option<f32>, Option<bool>, Option<String>) {
+        let Some(device) = device else { return (None, None, None); };
+        let id = device_id(device).ok();
+        let Ok(volume) = endpoint_volume(device) else { return (None, None, id); };
+        unsafe {
+            (
+                volume.GetMasterVolumeLevelScalar().ok(),
+                volume.GetMute().ok().map(|value| value.as_bool()),
+                id,
+            )
+        }
+    }
+
+    pub fn get_audio_state() -> Result<AudioState, String> {
+        with_com(|| {
+            let enumerator = enumerator()?;
+            let output = default_device(&enumerator, eRender);
+            let input = default_device(&enumerator, eCapture);
+            let (output_volume, output_muted, output_device_id) = endpoint_snapshot(output.as_ref());
+            let (input_volume, input_muted, input_device_id) = endpoint_snapshot(input.as_ref());
+            let output_devices = list_devices(&enumerator, eRender, output_device_id.as_deref())?;
+            let input_devices = list_devices(&enumerator, eCapture, input_device_id.as_deref())?;
+            Ok(AudioState {
+                output_volume,
+                output_muted,
+                input_volume,
+                input_muted,
+                output_device_id,
+                input_device_id,
+                output_devices,
+                input_devices,
+            })
         })
     }
 
-    pub fn set_volume(volume: f32) -> Result<(), String> {
-        if !volume.is_finite() {
+    fn flow_from_direction(direction: &str) -> Result<EDataFlow, String> {
+        match direction {
+            "output" => Ok(eRender),
+            "input" => Ok(eCapture),
+            _ => Err("Неизвестное направление аудио".into()),
+        }
+    }
+
+    pub fn set_volume(direction: &str, level: f32) -> Result<(), String> {
+        if !level.is_finite() {
             return Err("Громкость должна быть числом от 0 до 1".into());
         }
-        let normalized = volume.clamp(0.0, 1.0);
-        with_endpoint(|endpoint| unsafe {
-            endpoint
-                .SetMasterVolumeLevelScalar(normalized, std::ptr::null())
-                .map_err(|error| error.to_string())
+        let flow = flow_from_direction(direction)?;
+        with_com(|| {
+            let enumerator = enumerator()?;
+            let device = enumerator.GetDefaultAudioEndpoint(flow, eMultimedia)
+                .map_err(|error| error.to_string())?;
+            let endpoint = endpoint_volume(&device)?;
+            unsafe {
+                endpoint.SetMasterVolumeLevelScalar(level.clamp(0.0, 1.0), std::ptr::null())
+                    .map_err(|error| error.to_string())
+            }
         })
+    }
+
+    pub fn set_mute(direction: &str, muted: bool) -> Result<(), String> {
+        let flow = flow_from_direction(direction)?;
+        with_com(|| {
+            let enumerator = enumerator()?;
+            let device = enumerator.GetDefaultAudioEndpoint(flow, eMultimedia)
+                .map_err(|error| error.to_string())?;
+            let endpoint = endpoint_volume(&device)?;
+            unsafe {
+                endpoint.SetMute(muted, std::ptr::null())
+                    .map_err(|error| error.to_string())
+            }
+        })
+    }
+
+    pub fn set_default_device(direction: &str, device_id: &str) -> Result<(), String> {
+        let flow = flow_from_direction(direction)?;
+        with_com(|| {
+            let enumerator = enumerator()?;
+            let devices = list_devices(&enumerator, flow, None)?;
+            if !devices.iter().any(|device| device.id == device_id) {
+                return Err("Выбранное аудиоустройство больше недоступно".into());
+            }
+            let policy: IPolicyConfig = unsafe {
+                CoCreateInstance(&CLSID_POLICY_CONFIG_CLIENT, None, CLSCTX_ALL)
+                    .map_err(|error| format!("Windows не разрешила сменить устройство вывода: {error}"))?
+            };
+            let wide: Vec<u16> = device_id.encode_utf16().chain(std::iter::once(0)).collect();
+            for role in [eConsole, eMultimedia, eCommunications] {
+                unsafe {
+                    policy.SetDefaultEndpoint(PCWSTR(wide.as_ptr()), role)
+                        .ok()
+                        .map_err(|error| format!("Не удалось назначить аудиоустройство по умолчанию: {error}"))?;
+                }
+            }
+            Ok(())
+        })
+    }
+
+    pub fn get_volume() -> Result<f32, String> {
+        get_audio_state()?.output_volume.ok_or_else(|| "Устройство вывода звука недоступно".into())
+    }
+
+    pub fn set_system_volume(volume: f32) -> Result<(), String> {
+        set_volume("output", volume)
     }
 }
 
 #[cfg(not(target_os = "windows"))]
 mod system_audio {
+    use super::AudioState;
+    pub fn get_audio_state() -> Result<AudioState, String> {
+        Err("Управление аудиоустройствами доступно только в Windows".into())
+    }
+    pub fn set_volume(_direction: &str, _level: f32) -> Result<(), String> {
+        Err("Управление громкостью доступно только в Windows".into())
+    }
+    pub fn set_mute(_direction: &str, _muted: bool) -> Result<(), String> {
+        Err("Управление звуком доступно только в Windows".into())
+    }
+    pub fn set_default_device(_direction: &str, _device_id: &str) -> Result<(), String> {
+        Err("Переключение аудиоустройств доступно только в Windows".into())
+    }
     pub fn get_volume() -> Result<f32, String> {
         Err("Системная громкость доступна только в Windows".into())
     }
-    pub fn set_volume(_volume: f32) -> Result<(), String> {
+    pub fn set_system_volume(volume: f32) -> Result<(), String> {
+        let _ = volume;
         Err("Системная громкость доступна только в Windows".into())
     }
 }
 
 #[tauri::command]
-fn get_system_volume() -> Result<f32, String> {
-    std::thread::spawn(system_audio::get_volume)
+fn get_audio_state() -> Result<AudioState, String> {
+    std::thread::spawn(system_audio::get_audio_state)
         .join()
-        .map_err(|_| "Поток чтения системной громкости завершился аварийно".to_string())?
+        .map_err(|_| "Поток чтения аудиоустройств завершился аварийно".to_string())?
 }
 
 #[tauri::command]
-fn set_system_volume(volume: f32) -> Result<(), String> {
-    std::thread::spawn(move || system_audio::set_volume(volume))
+fn set_audio_volume(direction: String, volume: f32) -> Result<(), String> {
+    std::thread::spawn(move || system_audio::set_volume(&direction, volume))
         .join()
-        .map_err(|_| "Поток изменения системной громкости завершился аварийно".to_string())?
+        .map_err(|_| "Поток изменения громкости завершился аварийно".to_string())?
+}
+
+#[tauri::command]
+fn set_audio_mute(direction: String, muted: bool) -> Result<(), String> {
+    std::thread::spawn(move || system_audio::set_mute(&direction, muted))
+        .join()
+        .map_err(|_| "Поток отключения звука завершился аварийно".to_string())?
+}
+
+#[tauri::command]
+fn set_default_audio_device(direction: String, device_id: String) -> Result<(), String> {
+    std::thread::spawn(move || system_audio::set_default_device(&direction, &device_id))
+        .join()
+        .map_err(|_| "Поток переключения аудиоустройства завершился аварийно".to_string())?
 }
 
 #[tauri::command]
@@ -1028,6 +1239,10 @@ pub fn run() {
             get_fullscreen_state,
             get_system_volume,
             set_system_volume,
+            get_audio_state,
+            set_audio_volume,
+            set_audio_mute,
+            set_default_audio_device,
             open_sound_settings,
             get_autostart,
             set_autostart,
