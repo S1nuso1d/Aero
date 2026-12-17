@@ -2993,3 +2993,42 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   #screen-home .weather-current .weather-icon svg{width:33px!important;height:33px!important}
   #screen-home .weather-current-main #temp{font-size:25px!important}
 }
+
+
+/* Simplify current weather metrics: wind only, with no empty humidity column. */
+#screen-home .weather-current-panel{
+  grid-template-rows:28px minmax(0,1fr) 27px!important;
+  gap:4px!important;
+}
+#screen-home .weather-metrics{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  height:27px!important;
+  min-height:27px!important;
+  padding:4px 0 0!important;
+  border-top:1px solid rgba(255,255,255,.075)!important;
+  gap:0!important;
+}
+#screen-home .weather-metrics>span{
+  display:grid!important;
+  grid-template-columns:18px auto!important;
+  grid-template-rows:auto auto!important;
+  align-items:center!important;
+  column-gap:7px!important;
+  row-gap:1px!important;
+  width:max-content!important;
+  max-width:100%!important;
+}
+#screen-home .weather-metrics>span svg{
+  grid-column:1!important;
+  grid-row:1 / 3!important;
+  width:16px!important;
+  height:16px!important;
+}
+#screen-home .weather-metrics>span b{font-size:11px!important;line-height:1.05!important}
+#screen-home .weather-metrics>span small{font-size:8px!important;line-height:1.05!important}
+@media(max-height:500px){
+  #screen-home .weather-current-panel{grid-template-rows:25px minmax(0,1fr) 25px!important;gap:3px!important}
+  #screen-home .weather-metrics{height:25px!important;min-height:25px!important}
+}
