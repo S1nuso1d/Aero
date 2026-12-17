@@ -4,14 +4,15 @@
   const island = $("island");
   const tauri = window.__TAURI__;
   const KEY = "aero.festive";
-  const DEFAULTS = { festive: true, snowDesktop: true, fireworks: true, countdown: true, density: "normal" };
+  const DEFAULTS = { festive: true, snowDesktop: true, fireworks: true, countdown: true, wallpaperEnabled: false, wallpaperScene: "aurora", density: "normal" };
   const cfg = { ...DEFAULTS };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
-    for (const key of ["festive", "snowDesktop", "fireworks", "countdown"]) {
+    for (const key of ["festive", "snowDesktop", "fireworks", "countdown", "wallpaperEnabled"]) {
       if (typeof saved[key] === "boolean") cfg[key] = saved[key];
     }
     if (["low", "normal", "high"].includes(saved.density)) cfg.density = saved.density;
+    if (["aurora", "moonlit", "village", "forest"].includes(saved.wallpaperScene)) cfg.wallpaperScene = saved.wallpaperScene;
   } catch {}
 
   let fullscreen = false, fullscreenKnown = false, paused = false, systemSuspended = false, stageOn = null;
@@ -139,6 +140,8 @@
     }
     publishPauseState();
     renderNY();
+    call("set_wallpaper_visible", { visible: cfg.wallpaperEnabled }).catch((error) => console.warn("Не удалось изменить видимость живых обоев:", error));
+    emit("aero-wallpaper-config", { enabled: cfg.wallpaperEnabled, scene: cfg.wallpaperScene });
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch {}
@@ -201,6 +204,13 @@
     );
     festiveColumn.appendChild(atmosphere.section);
 
+    const wallpapers = group("Живые обои", "Анимированные зимние сцены за значками рабочего стола");
+    wallpapers.body.append(
+      sw("wallpaperEnabled", "Живые обои Aero", "Показывать сцену на рабочем столе Windows"),
+      row('<div><b>Сцена</b><small>Выбери атмосферу рабочего стола</small></div><select class="festive-select" data-key="wallpaperScene" aria-label="Сцена живых обоев"><option value="aurora">Северное сияние</option><option value="moonlit">Лунные горы</option><option value="village">Зимняя деревня</option><option value="forest">Тихий лес</option></select>', "wallpaper-scene-row")
+    );
+    festiveColumn.appendChild(wallpapers.section);
+
     const effects = group("Снег и эффекты", "Настрой праздничные эффекты");
     effects.body.append(
       sw("snowDesktop", "Снегопад на рабочем столе", "Лёгкий снег поверх рабочего стола"),
@@ -213,6 +223,7 @@
 
     page.replaceChildren(mainColumn, festiveColumn);
     page.querySelector('[data-key="density"]').value = cfg.density;
+    page.querySelector('[data-key="wallpaperScene"]').value = cfg.wallpaperScene;
 
     page.addEventListener("change", (event) => {
       const key = event.target?.dataset?.key;
