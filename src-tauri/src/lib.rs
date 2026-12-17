@@ -1677,6 +1677,11 @@ fn media_previous() -> Result<(), String> {
 }
 
 
+#[tauri::command]
+fn quit_app(app: tauri::AppHandle) {
+    app.exit(0);
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_autostart::init(
