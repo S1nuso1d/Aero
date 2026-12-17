@@ -1313,6 +1313,7 @@ window.addEventListener("focus", () => {
 /* ---------- Яркость дисплея Windows ---------- */
 let displayMonitors = [];
 let selectedDisplayId = null;
+let displaySelectionWasManual = false;
 let brightnessTimer = null;
 let brightnessDragging = false;
 
@@ -1324,11 +1325,12 @@ function renderDisplayBrightness(monitors) {
   if (!select || !slider || !value) return;
 
   const previousId = selectedDisplayId || select.value;
+  const defaultMonitor = displayMonitors.find((item) => item.primary) || displayMonitors[0];
   select.replaceChildren();
   for (const monitor of displayMonitors) {
     const option = document.createElement("option");
     option.value = monitor.id;
-    option.textContent = `${monitor.name || "Монитор"}${monitor.primary ? " · основной" : ""}`;
+    option.textContent = `${monitor.name || "Монитор"}${monitor.primary ? " · по умолчанию" : ""}`;
     select.append(option);
   }
   if (!displayMonitors.length) {
@@ -1343,9 +1345,13 @@ function renderDisplayBrightness(monitors) {
     return;
   }
 
-  const primaryMonitor = displayMonitors.find((item) => item.primary);
-  const defaultMonitorId = primaryMonitor?.id || displayMonitors[0].id;
-  selectedDisplayId = displayMonitors.some((item) => item.id === previousId) ? previousId : defaultMonitorId;
+  // On launch (and until the user picks another screen), follow the Windows
+  // primary display just like audio controls follow the current default endpoint.
+  const previousSelectionIsAvailable = displayMonitors.some((item) => item.id === previousId);
+  selectedDisplayId = displaySelectionWasManual && previousSelectionIsAvailable
+    ? previousId
+    : defaultMonitor.id;
+  if (!previousSelectionIsAvailable) displaySelectionWasManual = false;
   select.value = selectedDisplayId;
   select.disabled = displayMonitors.length < 2;
   const active = displayMonitors.find((item) => item.id === selectedDisplayId);
@@ -1390,6 +1396,7 @@ displayDetailsToggle?.addEventListener("click", () => {
 
 $("display-monitor-select")?.addEventListener("change", (event) => {
   selectedDisplayId = event.currentTarget.value;
+  displaySelectionWasManual = true;
   renderDisplayBrightness(displayMonitors);
 });
 $("display-brightness")?.addEventListener("pointerdown", () => { brightnessDragging = true; });
