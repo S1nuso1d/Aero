@@ -2379,3 +2379,17 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   #screen-home .forecast-day .forecast-temperatures em{font-size:12px!important}
   #screen-home .forecast-day .forecast-temperatures b{font-size:14px!important}
 }
+
+
+/* Make the current feels-like temperature easier to read. */
+#screen-home #feels-like{
+  display:block!important;
+  font-size:11px!important;
+  line-height:1.25!important;
+  font-weight:600!important;
+  color:var(--text)!important;
+  opacity:.88!important;
+}
+@media(max-height:500px){
+  #screen-home #feels-like{font-size:10px!important;line-height:1.2!important}
+}
