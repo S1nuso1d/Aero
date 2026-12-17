@@ -382,3 +382,50 @@
   #panda.act-dance .m-body,
   .topbar-mascot.act-dance .m-body{animation:none!important}
 }
+
+
+/* --- Soft snow caps on Aero's own header and compact island --- */
+@keyframes aero-snow-settle{
+  from{height:1px;opacity:.55}
+  to{height:6px;opacity:1}
+}
+#island.festive-on.is-expanded::before{
+  content:"";
+  position:absolute;
+  z-index:6;
+  top:0;
+  left:24px;
+  right:24px;
+  height:6px;
+  pointer-events:none;
+  border-radius:0 0 55% 55%;
+  background:
+    radial-gradient(ellipse at 12% 100%,rgba(255,255,255,.98) 0 28%,transparent 31%),
+    radial-gradient(ellipse at 37% 100%,rgba(239,247,255,.96) 0 34%,transparent 37%),
+    radial-gradient(ellipse at 68% 100%,rgba(255,255,255,.98) 0 31%,transparent 34%),
+    linear-gradient(180deg,#fff 0%,#eaf3fb 72%,rgba(216,231,245,.8) 100%);
+  box-shadow:0 2px 7px rgba(205,228,248,.24);
+  animation:aero-snow-settle 34s ease-out both;
+}
+#island.festive-on.is-collapsed .compact-island::before{
+  content:"";
+  position:absolute;
+  z-index:10;
+  top:-1px;
+  left:16px;
+  right:16px;
+  height:5px;
+  pointer-events:none;
+  border-radius:50% 50% 42% 42%;
+  background:
+    radial-gradient(ellipse at 18% 100%,#fff 0 24%,transparent 28%),
+    radial-gradient(ellipse at 52% 100%,#f8fbff 0 30%,transparent 34%),
+    radial-gradient(ellipse at 82% 100%,#fff 0 23%,transparent 27%),
+    linear-gradient(180deg,#fff,#e4eff8);
+  box-shadow:0 2px 6px rgba(220,237,251,.28);
+  animation:aero-snow-settle 28s ease-out both;
+}
+@media(prefers-reduced-motion:reduce){
+  #island.festive-on::before,
+  #island.festive-on .compact-island::before{animation:none!important;height:6px}
+}
