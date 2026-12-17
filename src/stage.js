@@ -579,7 +579,65 @@
   }
 
   /* ---------- Основной цикл: 30 кадров/с и полная пауза вне видимого слоя ---------- */
-  const running = () => !document.hidden && cfg.festive && (cfg.snowDesktop || fxActive);
+
+  /* ---------- Сезонная атмосфера ---------- */
+  const seasonForDate = (date = new Date()) => {
+    const month = date.getMonth();
+    if (month === 2 || month === 3 || month === 4) return "spring";
+    if (month === 5 || month === 6 || month === 7) return "summer";
+    if (month === 8 || month === 9 || month === 10) return "autumn";
+    return "winter";
+  };
+  let season = seasonForDate(), seasonalParticles = [];
+  function seedSeasonParticles() {
+    const count = Math.min(42, Math.max(18, Math.round(W * H / 90000)));
+    seasonalParticles = Array.from({ length: count }, () => ({
+      x: Math.random() * W, y: Math.random() * H,
+      size: season === "summer" ? rnd(1.2, 2.8) : rnd(2.2, 5),
+      speed: season === "summer" ? rnd(.12, .38) : rnd(.35, .9),
+      drift: rnd(.25, .9), phase: Math.random() * Math.PI * 2,
+      rotation: Math.random() * Math.PI * 2, spin: rnd(-.025, .025),
+      alpha: rnd(.28, .72), hue: rnd(0, 1)
+    }));
+  }
+  function drawSeason(dt, t) {
+    const current = seasonForDate();
+    if (current !== season) { season = current; seedSeasonParticles(); }
+    const palette = season === "spring" ? ["#ffd1e1", "#f7b8d0", "#fff0f5"]
+      : season === "summer" ? ["#b8ff9b", "#e7ff9a", "#fff2a6"]
+      : season === "autumn" ? ["#d87936", "#e9a34b", "#a94f2b", "#efc36a"]
+      : ["#eaf5ff", "#c8e5ff", "#ffffff"];
+    for (const p of seasonalParticles) {
+      p.y += p.speed * dt;
+      p.x += Math.sin(t * .00035 + p.phase) * p.drift * dt;
+      p.rotation += p.spin * dt;
+      if (p.y > H + 12) { p.y = -12; p.x = Math.random() * W; }
+      if (p.x < -12) p.x = W + 12; else if (p.x > W + 12) p.x = -12;
+      const color = palette[Math.floor(p.hue * palette.length)];
+      const pulse = season === "summer" ? .55 + .45 * Math.sin(t * .002 + p.phase) : 1;
+      fctx.globalAlpha = p.alpha * pulse;
+      fctx.fillStyle = color;
+      if (season === "summer") {
+        fctx.shadowBlur = 10; fctx.shadowColor = color;
+        fctx.beginPath(); fctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); fctx.fill();
+        fctx.shadowBlur = 0;
+      } else if (season === "autumn") {
+        fctx.save(); fctx.translate(p.x, p.y); fctx.rotate(p.rotation);
+        fctx.beginPath(); fctx.ellipse(0, 0, p.size * 1.5, p.size * .72, 0, 0, Math.PI * 2); fctx.fill();
+        fctx.restore();
+      } else if (season === "spring") {
+        fctx.save(); fctx.translate(p.x, p.y); fctx.rotate(p.rotation);
+        fctx.beginPath(); fctx.ellipse(0, 0, p.size * .72, p.size * 1.45, 0, 0, Math.PI * 2); fctx.fill();
+        fctx.restore();
+      } else {
+        fctx.beginPath(); fctx.arc(p.x, p.y, p.size * .55, 0, Math.PI * 2); fctx.fill();
+      }
+    }
+    fctx.globalAlpha = 1;
+  }
+  seedSeasonParticles();
+
+  const running = () => !document.hidden && cfg.festive && (cfg.snowDesktop || fxActive || true);
   function clearStage() {
     sctx.clearRect(0, 0, W, H);
     fctx.clearRect(0, 0, W, H);
@@ -610,6 +668,8 @@
       drawSledActivities(t);
       drawSnowfalls(dt);
     }
+    drawSeason(dt, t);
+    drawSeason(dt, t);
     if (fxActive) fxStep(t, dt);
     if (running()) frameTimer = window.setTimeout(() => frame(performance.now()), 33);
     else clearStage();
