@@ -1404,6 +1404,103 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 }
 
 
+/* Smooth, custom home-player seek bar */
+@property --seek-progress {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+#screen-home .home-media-timeline{
+  gap:2px;
+}
+#screen-home .home-media-timeline input{
+  --seek-progress:0%;
+  appearance:none;
+  -webkit-appearance:none;
+  display:block;
+  width:100%;
+  height:12px!important;
+  padding:0;
+  margin:0;
+  border:0;
+  outline:none;
+  background:transparent;
+  cursor:pointer;
+  transition:opacity .2s ease;
+}
+#screen-home .home-media-timeline input::-webkit-slider-runnable-track{
+  height:4px;
+  border-radius:999px;
+  background:
+    linear-gradient(90deg,
+      rgba(255,255,255,.98) 0%,
+      rgba(255,255,255,.98) var(--seek-progress),
+      rgba(255,255,255,.17) var(--seek-progress),
+      rgba(255,255,255,.17) 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.045);
+  transition:background .12s linear;
+}
+#screen-home .home-media-timeline input::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  appearance:none;
+  width:10px;
+  height:10px;
+  margin-top:-3px;
+  border:2px solid rgba(255,255,255,.98);
+  border-radius:50%;
+  background:#24242b;
+  box-shadow:0 0 0 3px rgba(255,255,255,.10),0 1px 5px rgba(0,0,0,.38);
+  transform:scale(.82);
+  transition:transform .16s ease,box-shadow .16s ease;
+}
+#screen-home .home-media-timeline input:hover::-webkit-slider-thumb,
+#screen-home .home-media-timeline input:active::-webkit-slider-thumb{
+  transform:scale(1.08);
+  box-shadow:0 0 0 4px rgba(255,255,255,.13),0 1px 7px rgba(0,0,0,.42);
+}
+#screen-home .home-media-timeline input::-moz-range-track{
+  height:4px;
+  border-radius:999px;
+  background:rgba(255,255,255,.17);
+}
+#screen-home .home-media-timeline input::-moz-range-progress{
+  height:4px;
+  border-radius:999px;
+  background:rgba(255,255,255,.98);
+}
+#screen-home .home-media-timeline input::-moz-range-thumb{
+  width:7px;
+  height:7px;
+  border:2px solid rgba(255,255,255,.98);
+  border-radius:50%;
+  background:#24242b;
+  box-shadow:0 0 0 3px rgba(255,255,255,.10),0 1px 5px rgba(0,0,0,.38);
+  transition:transform .16s ease,box-shadow .16s ease;
+}
+#screen-home .home-media-timeline input:focus-visible::-webkit-slider-thumb{
+  box-shadow:0 0 0 4px rgba(255,255,255,.2),0 1px 7px rgba(0,0,0,.42);
+}
+#screen-home .home-media-timeline input:disabled{
+  opacity:.38;
+  cursor:not-allowed;
+}
+#screen-home .home-media-timeline .media-time-row{
+  color:rgba(255,255,255,.58);
+  letter-spacing:.01em;
+  transition:color .18s ease;
+}
+#screen-home .home-media-timeline:has(input:not(:disabled)) .media-time-row{
+  color:rgba(255,255,255,.72);
+}
+@media(prefers-reduced-motion:reduce){
+  #screen-home .home-media-timeline input,
+  #screen-home .home-media-timeline input::-webkit-slider-thumb,
+  #screen-home .home-media-timeline input::-moz-range-thumb,
+  #screen-home .home-media-timeline .media-time-row{
+    transition:none!important;
+  }
+}
+
 /* ---------- Home dashboard: unified, non-overlapping player and weather ---------- */
 #island #screen-home.active{
   display:flex!important;
