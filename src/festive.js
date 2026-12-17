@@ -209,7 +209,7 @@
       sw("countdown", "Обратный отсчёт", "До Нового года; в последнюю минуту — секунды"),
       sw("fireworks", "Салют", "Фейерверк в полночь и при проверке"),
       row('<div><b>Плотность снега</b><small>Влияет на количество частиц</small></div><select class="festive-select" data-key="density" aria-label="Плотность снега"><option value="low">Мало</option><option value="normal">Обычно</option><option value="high">Много</option></select>', "density-row"),
-      row('<div><b>Предпросмотр</b><small>Проверь эффекты Aero</small></div><div class="btn-row"><button type="button" class="secondary-button" data-test="count">Отсчёт 10 с</button><button type="button" class="secondary-button" data-test="fw">Салют</button></div>', "settings-preview-row")
+      row('<div><b>Предпросмотр</b><small>Проверь эффекты Aero</small></div><div class="btn-row"><button type="button" class="secondary-button" data-test="count">Отсчёт 10 с</button><button type="button" class="secondary-button" data-test="fw">Салют</button><button type="button" class="secondary-button" data-test="clear-snow">Очистить снег</button></div>', "settings-preview-row")
     );
     festiveColumn.appendChild(effects.section);
 
@@ -226,6 +226,7 @@
       const test = event.target.closest("[data-test]")?.dataset.test;
       if (test === "count") { demoTarget = Date.now() + 10500; firedFor = null; lastNum = null; nyLoop(); }
       if (test === "fw") fireFireworks(10);
+      if (test === "clear-snow") emit("aero-clear-window-snow", {});
       const chip = event.target.closest(".mascot-chip");
       if (chip) { window.AeroMascots.set(chip.dataset.id); paintPicker(); }
     });
