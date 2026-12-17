@@ -3558,14 +3558,3 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
  #screen-home .weather-v3-icon,#screen-home .weather-v3-forecast-icon{flex-basis:22px!important;width:22px!important;height:22px!important}
  #screen-home .weather-v3-icon svg,#screen-home .weather-v3-forecast-icon svg{width:20px!important;height:20px!important}
 }
-
-/* Weather V3: make the feels-like reading clearly visible */
-#screen-home .weather-v3-feels{
- display:block!important;align-self:flex-start!important;
- margin-top:1px!important;padding-top:6px!important;
- border-top:1px solid rgba(255,255,255,.07)!important;
- font-size:10px!important;font-weight:500!important;
- line-height:1.35!important;letter-spacing:.01em!important;
- color:rgba(207,216,237,.78)!important;
- white-space:nowrap!important;overflow:visible!important;
-}
