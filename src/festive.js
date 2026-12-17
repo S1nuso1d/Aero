@@ -261,7 +261,7 @@
 
     const appearance = section("Внешний вид");
     if (accentPicker) {
-      accentPicker.classList.add("settings-accent-picker");
+      accentPicker.classList.add("settings-accent-picker", "accent-picker");
       const accentContent = editorBody("Цвет акцента", "Выбери один из готовых цветов или задай собственный.", accentPicker);
       entry(appearance, "Цвет акцента", "Цвет выделения элементов интерфейса", labelColor(localStorage.getItem("accent") || "#ffc83d"), accentContent, "accent");
     }
@@ -343,6 +343,10 @@
         const item = list.querySelector('[data-setting="accent"] .settings-entry-value');
         if (item) item.textContent = labelColor(button.dataset.c);
       });
+    });
+    $("custom-color-apply")?.addEventListener("click", () => {
+      const item = list.querySelector('[data-setting="accent"] .settings-entry-value');
+      if (item) item.textContent = labelColor($("custom-color")?.value);
     });
     const autoValue = autoRow?.querySelector("#auto")?.checked;
     if (autoValue !== undefined) list.querySelector('[data-setting="autostart"] .settings-entry-value').textContent = autoValue ? "Включено" : "Выключено";
