@@ -64,10 +64,18 @@
 
   function render() {
     const node = el();
-    if (!node) return;
-    node.dataset.ready = "true";
-    node.dataset.mascot = current;
-    node.innerHTML = wrap(current, true);
+    const headerMascot = document.getElementById("topbar-mascot");
+    if (node) {
+      node.dataset.ready = "true";
+      node.dataset.mascot = current;
+      node.innerHTML = wrap(current, true);
+    }
+    if (headerMascot) {
+      headerMascot.dataset.mascot = current;
+      headerMascot.setAttribute("aria-label", MASCOTS[current].name);
+      headerMascot.innerHTML = wrap(current, true);
+      headerMascot.classList.toggle("festive", Boolean(node?.classList.contains("festive")));
+    }
   }
   function set(id) {
     if (!MASCOTS[id]) return;
@@ -77,12 +85,13 @@
     react("hello", 900);
   }
   function react(name, ms) {
-    const node = el();
-    if (!node) return;
-    node.classList.remove("act-" + name);
-    void node.offsetWidth;
-    node.classList.add("act-" + name);
-    window.setTimeout(() => node.classList.remove("act-" + name), ms);
+    const nodes = [el(), document.getElementById("topbar-mascot")].filter(Boolean);
+    for (const node of nodes) {
+      node.classList.remove("act-" + name);
+      void node.offsetWidth;
+      node.classList.add("act-" + name);
+      window.setTimeout(() => node.classList.remove("act-" + name), ms);
+    }
   }
 
   /* ---------- «Жизнь» маскота: без фонового цикла при паузе ---------- */
