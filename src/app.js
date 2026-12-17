@@ -1022,66 +1022,166 @@ $("media-volume").disabled = true;
 $("media-volume-value").textContent = "—";
 
 
-/* ---------- Системная громкость Windows ---------- */
-let systemVolumeDragging = false;
-let systemVolumeTimer = null;
+/* ---------- Системное аудио Windows ---------- */
+let audioState = null;
+const audioSliderTimers = { output: null, input: null };
+const audioDragging = { output: false, input: false };
 
-function renderSystemVolume(value) {
-  const slider = $("system-volume");
-  const label = $("system-volume-value");
-  if (!slider || !label || !Number.isFinite(Number(value))) return;
-  const normalized = Math.max(0, Math.min(100, Math.round(Number(value))));
-  slider.value = String(normalized);
-  slider.style.setProperty("--volume-progress", `${normalized}%`);
+function renderAudioSlider(direction, value) {
+  const input = $(direction === "output" ? "system-volume" : "input-volume");
+  const label = $(direction === "output" ? "system-volume-value" : "input-volume-value");
+  if (!input || !label) return;
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    input.disabled = true;
+    label.textContent = "—";
+    return;
+  }
+  const normalized = Math.max(0, Math.min(100, Math.round(value * 100)));
+  input.disabled = false;
+  input.value = String(normalized);
+  input.style.setProperty("--volume-progress", `${normalized}%`);
   label.textContent = `${normalized}%`;
 }
 
-async function refreshSystemVolume() {
+function renderMuteButton(direction, muted) {
+  const button = $(direction === "output" ? "system-mute" : "input-mute");
+  if (!button) return;
+  const available = typeof muted === "boolean";
+  button.disabled = !available;
+  button.classList.toggle("is-muted", Boolean(muted));
+  button.setAttribute("aria-pressed", String(Boolean(muted)));
+  const label = direction === "output"
+    ? (muted ? "Включить звук" : "Отключить звук")
+    : (muted ? "Включить микрофон" : "Отключить микрофон");
+  button.setAttribute("aria-label", label);
+  button.title = label;
+}
+
+function populateAudioDevices(selectId, devices, selectedId, unavailableLabel) {
+  const select = $(selectId);
+  if (!select) return;
+  const list = Array.isArray(devices) ? devices : [];
+  select.replaceChildren();
+  if (!list.length) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = unavailableLabel;
+    select.append(option);
+    select.disabled = true;
+    return;
+  }
+  for (const device of list) {
+    const option = document.createElement("option");
+    option.value = device.id;
+    option.textContent = device.name || "Аудиоустройство";
+    select.append(option);
+  }
+  select.value = selectedId || "";
+  select.disabled = !selectedId || !list.some((device) => device.id === selectedId);
+}
+
+function renderAudioState(state) {
+  audioState = state;
+  if (!state) return;
+  if (!audioDragging.output) renderAudioSlider("output", state.output_volume);
+  if (!audioDragging.input) renderAudioSlider("input", state.input_volume);
+  renderMuteButton("output", state.output_muted);
+  renderMuteButton("input", state.input_muted);
+  populateAudioDevices("output-device-select", state.output_devices, state.output_device_id, "Нет устройства");
+  populateAudioDevices("input-device-select", state.input_devices, state.input_device_id, "Нет микрофона");
+}
+
+async function refreshAudioState() {
   try {
-    const value = await callTauri("get_system_volume");
-    renderSystemVolume(Number(value) * 100);
-    $("system-volume").disabled = false;
+    const state = await callTauri("get_audio_state");
+    renderAudioState(state);
   } catch (error) {
-    $("system-volume").disabled = true;
-    $("system-volume-value").textContent = "—";
-    console.warn("Системная громкость Windows недоступна:", error);
+    console.warn("Не удалось получить состояние аудиоустройств Windows:", error);
+    renderAudioSlider("output", null);
+    renderAudioSlider("input", null);
+    renderMuteButton("output", null);
+    renderMuteButton("input", null);
+    populateAudioDevices("output-device-select", [], null, "Аудио недоступно");
+    populateAudioDevices("input-device-select", [], null, "Микрофон недоступен");
   }
 }
 
-async function applySystemVolume(value) {
+async function applyAudioVolume(direction, value) {
   try {
-    await callTauri("set_system_volume", { volume: Math.max(0, Math.min(1, Number(value) / 100)) });
+    await callTauri("set_audio_volume", {
+      direction,
+      volume: Math.max(0, Math.min(1, Number(value) / 100)),
+    });
   } catch (error) {
-    console.warn("Не удалось изменить системную громкость:", error);
-    $("system-volume-value").textContent = "Ошибка";
+    console.warn("Не удалось изменить громкость:", error);
+    const label = $(direction === "output" ? "system-volume-value" : "input-volume-value");
+    if (label) label.textContent = "Ошибка";
   }
 }
 
-$("system-volume").addEventListener("input", (event) => {
-  systemVolumeDragging = true;
-  const value = Number(event.currentTarget.value);
-  renderSystemVolume(value);
-  window.clearTimeout(systemVolumeTimer);
-  systemVolumeTimer = window.setTimeout(() => { void applySystemVolume(value); }, 70);
-});
+function bindAudioSlider(direction, inputId) {
+  const input = $(inputId);
+  if (!input) return;
+  input.addEventListener("pointerdown", () => { audioDragging[direction] = true; });
+  input.addEventListener("input", (event) => {
+    audioDragging[direction] = true;
+    const value = Number(event.currentTarget.value);
+    renderAudioSlider(direction, value / 100);
+    window.clearTimeout(audioSliderTimers[direction]);
+    audioSliderTimers[direction] = window.setTimeout(() => {
+      void applyAudioVolume(direction, value);
+    }, 75);
+  });
+  input.addEventListener("change", (event) => {
+    const value = Number(event.currentTarget.value);
+    window.clearTimeout(audioSliderTimers[direction]);
+    void applyAudioVolume(direction, value).finally(() => {
+      audioDragging[direction] = false;
+      void refreshAudioState();
+    });
+  });
+  input.addEventListener("pointerup", () => { audioDragging[direction] = false; });
+  input.addEventListener("blur", () => { audioDragging[direction] = false; });
+}
 
-$("system-volume").addEventListener("change", (event) => {
-  systemVolumeDragging = false;
-  window.clearTimeout(systemVolumeTimer);
-  void applySystemVolume(Number(event.currentTarget.value));
-});
-
-$("system-volume").addEventListener("blur", () => { systemVolumeDragging = false; });
-$("device-select").addEventListener("click", async () => {
+async function toggleAudioMute(direction) {
+  const current = direction === "output" ? audioState?.output_muted : audioState?.input_muted;
+  if (typeof current !== "boolean") return;
+  const button = $(direction === "output" ? "system-mute" : "input-mute");
+  if (button) button.disabled = true;
   try {
-    await callTauri("open_sound_settings");
+    await callTauri("set_audio_mute", { direction, muted: !current });
   } catch (error) {
-    console.warn("Не удалось открыть настройки звука Windows:", error);
+    console.warn("Не удалось переключить отключение звука:", error);
   }
+  await refreshAudioState();
+}
+
+async function selectAudioDevice(direction, deviceId) {
+  if (!deviceId) return;
+  const select = $(direction === "output" ? "output-device-select" : "input-device-select");
+  if (select) select.disabled = true;
+  try {
+    await callTauri("set_default_audio_device", { direction, deviceId });
+  } catch (error) {
+    console.warn("Не удалось переключить аудиоустройство:", error);
+  }
+  await refreshAudioState();
+}
+
+bindAudioSlider("output", "system-volume");
+bindAudioSlider("input", "input-volume");
+$("system-mute")?.addEventListener("click", () => { void toggleAudioMute("output"); });
+$("input-mute")?.addEventListener("click", () => { void toggleAudioMute("input"); });
+$("output-device-select")?.addEventListener("change", (event) => {
+  void selectAudioDevice("output", event.currentTarget.value);
 });
-void refreshSystemVolume();
+$("input-device-select")?.addEventListener("change", (event) => {
+  void selectAudioDevice("input", event.currentTarget.value);
+});
+void refreshAudioState();
 window.addEventListener("focus", () => {
-  if (!systemVolumeDragging) void refreshSystemVolume();
+  if (!audioDragging.output && !audioDragging.input) void refreshAudioState();
 });
 
 /* ---------- Запуск ---------- */
