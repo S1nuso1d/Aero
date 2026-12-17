@@ -11,6 +11,9 @@
   };
   let cfg = read(), W = 0, H = 0, flakes = [], frameTimer = 0, last = 0;
   const windowEdges = new Map();
+  const previousWindowRects = new Map();
+  const windowPauseUntil = new Map();
+  const snowfalls = [];
 
   const sprite = document.createElement("canvas");
   sprite.width = sprite.height = 32;
@@ -34,30 +37,121 @@
   }
 
 
+  function releaseWindowSnow(windowId) {
+    const edges = [...windowEdges.values()].filter((edge) => edge.windowId === windowId);
+    for (const edge of edges) {
+      const samples = edge.profile || [];
+      const stride = Math.max(1, Math.floor(samples.length / 90));
+      for (let i = 0; i < samples.length; i += stride) {
+        const height = samples[i] || 0;
+        if (height < 0.8) continue;
+        const x = edge.left + (i / Math.max(1, samples.length - 1)) * (edge.right - edge.left);
+        const count = Math.min(5, Math.max(1, Math.ceil(height / 9)));
+        for (let n = 0; n < count && snowfalls.length < 1800; n++) {
+          snowfalls.push({
+            x: x + rnd(-3, 3),
+            y: edge.top - height * rnd(0.65, 1),
+            vx: rnd(-1.8, 1.8),
+            vy: rnd(-0.4, 1.2),
+            gravity: rnd(0.08, 0.16),
+            size: rnd(1.3, 3.8),
+            life: rnd(34, 76),
+            max: 76,
+            spin: rnd(-0.08, 0.08)
+          });
+        }
+      }
+    }
+    for (const [key, edge] of windowEdges) {
+      if (edge.windowId === windowId) windowEdges.delete(key);
+    }
+  }
+
   function drawWindowSnow(dt) {
     for (const edge of windowEdges.values()) {
-      edge.depth = Math.min(13, edge.depth + 0.012 * dt);
-      const left = edge.left, right = edge.right, y = edge.top;
-      if (right <= left || y < -16 || y > H + 4) continue;
-      const depth = edge.depth;
-      sctx.beginPath();
-      sctx.moveTo(left, y);
-      sctx.lineTo(right, y);
-      sctx.lineTo(right, y + depth * 0.48);
-      for (let x = right; x >= left; x -= 9) {
-        const bump = 1.2 + Math.sin((x + edge.seed) * 0.075) * 1.1;
-        sctx.lineTo(x, y + depth * 0.48 + bump);
+      const width = edge.right - edge.left;
+      if (width <= 0 || edge.top < -60 || edge.top > H + 4) continue;
+      const profile = edge.profile;
+      const pauseUntil = windowPauseUntil.get(edge.windowId) || 0;
+      if (performance.now() >= pauseUntil) {
+        const growth = 0.008 + Math.random() * 0.012;
+        for (let i = 0; i < profile.length; i++) {
+          // A slightly uneven snow surface grows into a visible rounded drift.
+          const local = growth * (0.55 + Math.random() * 0.9);
+          profile[i] = Math.min(46, profile[i] + local * dt);
+        }
       }
-      sctx.lineTo(left, y);
+
+      const step = width / Math.max(1, profile.length - 1);
+      const smooth = (i) => {
+        const a = profile[Math.max(0, i - 1)];
+        const b = profile[i];
+        const c = profile[Math.min(profile.length - 1, i + 1)];
+        return (a + b * 2 + c) / 4;
+      };
+      const maxHeight = Math.max(0, ...profile);
+      if (maxHeight < 0.35) continue;
+
+      const gradient = sctx.createLinearGradient(0, edge.top - maxHeight, 0, edge.top + 2);
+      gradient.addColorStop(0, "rgba(255,255,255,.98)");
+      gradient.addColorStop(0.55, "rgba(239,247,255,.94)");
+      gradient.addColorStop(1, "rgba(204,222,242,.88)");
+      sctx.beginPath();
+      sctx.moveTo(edge.left, edge.top + 1);
+      for (let i = 0; i < profile.length; i++) {
+        const x = edge.left + i * step;
+        const h = smooth(i);
+        sctx.lineTo(x, edge.top - h);
+      }
+      sctx.lineTo(edge.right, edge.top + 1);
       sctx.closePath();
-      sctx.fillStyle = "rgba(238,246,255,.88)";
-      sctx.shadowColor = "rgba(220,237,255,.34)";
-      sctx.shadowBlur = 5;
+      sctx.fillStyle = gradient;
+      sctx.shadowColor = "rgba(216,235,255,.42)";
+      sctx.shadowBlur = 7;
       sctx.fill();
       sctx.shadowBlur = 0;
-      sctx.fillStyle = "rgba(255,255,255,.62)";
-      sctx.fillRect(left, y, Math.max(0, right - left), 1);
+
+      // Crisp icy rim and subtle sparkle make the growing ridge read as snow.
+      sctx.beginPath();
+      for (let i = 0; i < profile.length; i++) {
+        const x = edge.left + i * step;
+        const y = edge.top - smooth(i);
+        if (i === 0) sctx.moveTo(x, y);
+        else sctx.lineTo(x, y);
+      }
+      sctx.strokeStyle = "rgba(255,255,255,.92)";
+      sctx.lineWidth = 1.15;
+      sctx.stroke();
+      sctx.fillStyle = "rgba(255,255,255,.42)";
+      for (let i = 2; i < profile.length - 2; i += 7) {
+        if (profile[i] > 3 && Math.sin(i * 12.989 + edge.seed) > 0.15) {
+          sctx.fillRect(edge.left + i * step, edge.top - smooth(i) + 1, 1.4, 1.4);
+        }
+      }
     }
+  }
+
+  function drawSnowfalls(dt) {
+    for (let i = snowfalls.length - 1; i >= 0; i--) {
+      const p = snowfalls[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx += p.spin * dt;
+      p.vx *= 0.992;
+      p.vy += p.gravity * dt;
+      p.life -= dt;
+      if (p.life <= 0 || p.y > H + 24 || p.x < -24 || p.x > W + 24) {
+        snowfalls.splice(i, 1);
+        continue;
+      }
+      const alpha = Math.min(1, p.life / p.max);
+      sctx.globalAlpha = alpha;
+      sctx.fillStyle = "#f7fbff";
+      sctx.beginPath();
+      sctx.arc(p.x, p.y, p.size, 0, 6.283);
+      sctx.fill();
+    }
+    sctx.globalAlpha = 1;
   }
 
   function updateWindowEdges(payload) {
@@ -71,12 +165,30 @@
       top: rect.top / dpr - originY,
       bottom: rect.bottom / dpr - originY
     }));
+    const currentRects = new Map(rects.map((rect) => [rect.id, rect]));
+    const now = performance.now();
+
+    // A window that moves or disappears sheds the snow accumulated on its old edge.
+    for (const [id, previous] of previousWindowRects) {
+      const current = currentRects.get(id);
+      const moved = current && (
+        Math.abs(current.left - previous.left) > 4 ||
+        Math.abs(current.top - previous.top) > 4
+      );
+      if (!current || moved) {
+        releaseWindowSnow(id);
+        if (current) windowPauseUntil.set(id, now + 1800);
+        else windowPauseUntil.delete(id);
+      }
+    }
+    previousWindowRects.clear();
+    for (const [id, rect] of currentRects) previousWindowRects.set(id, rect);
+
     const next = new Map();
     for (let i = 0; i < rects.length; i++) {
       const rect = rects[i];
       let segments = [[rect.left, rect.right]];
-      // EnumWindows returns topmost windows first. Remove portions hidden by
-      // any window above this one so snow never appears over an occluding window.
+      // EnumWindows returns topmost windows first. Clip edges hidden by windows above.
       for (let j = 0; j < i && segments.length; j++) {
         const above = rects[j];
         if (above.top > rect.top || above.bottom <= rect.top) continue;
@@ -91,12 +203,17 @@
         segments = remaining;
       }
       segments.forEach(([left, right], index) => {
-        if (right - left < 14 || rect.top < -16 || rect.top > H + 4) return;
+        if (right - left < 14 || rect.top < -60 || rect.top > H + 4) return;
         const key = rect.id + ":" + index;
         const previous = windowEdges.get(key);
+        const samples = Math.max(8, Math.min(180, Math.ceil((right - left) / 7)));
+        const profile = previous?.profile?.length === samples
+          ? previous.profile
+          : Array.from({ length: samples }, () => 0);
         next.set(key, {
+          windowId: rect.id,
           left, right, top: rect.top,
-          depth: previous?.depth || 0,
+          profile,
           seed: Number(rect.id.slice(-4)) + index * 17 || 0
         });
       });
@@ -186,7 +303,10 @@
       }
       sctx.globalAlpha = 1;
     }
-    if (cfg.snowDesktop) drawWindowSnow(dt);
+    if (cfg.snowDesktop) {
+      drawWindowSnow(dt);
+      drawSnowfalls(dt);
+    }
     if (fxActive) fxStep(t, dt);
     if (running()) frameTimer = window.setTimeout(() => frame(performance.now()), 33);
     else clearStage();
@@ -198,6 +318,10 @@
     const oldSnow = cfg.snowDesktop;
     cfg = read();
     if (oldDensity !== cfg.density || oldSnow !== cfg.snowDesktop) resize();
+    if (!cfg.snowDesktop) {
+      windowEdges.clear();
+      snowfalls.length = 0;
+    }
     if (!cfg.festive || !cfg.fireworks) {
       fxActive = false; rockets = []; parts = []; fxC.style.display = "none";
     }
