@@ -71,10 +71,16 @@
             </select>
           </div>
           <div class="volume-strip audio-control-row display-control-row">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/></svg>
-            <select id="display-monitor-select" class="device-select" aria-label="Монитор"></select>
+            <svg class="display-brightness-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/></svg>
             <input id="display-brightness" class="system-volume" type="range" min="0" max="100" value="50" disabled aria-label="Яркость экрана">
-            <span id="display-brightness-value" class="system-volume-value">—</span>
+            <button id="display-details-toggle" class="display-details-toggle" type="button" aria-label="Настройки монитора" aria-expanded="false" aria-controls="display-details">
+              <span id="display-brightness-value" class="system-volume-value">—</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+            </button>
+          </div>
+          <div id="display-details" class="display-details" hidden>
+            <span>Монитор</span>
+            <select id="display-monitor-select" class="device-select" aria-label="Монитор"></select>
           </div>
           </section>
         <div class="home-side">
@@ -166,7 +172,7 @@
           </div>
           <div class="media-equalizer" id="media-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         </section>
-        <section class="lyrics-card"><div class="lyrics-heading"><span id="lyrics-status">Ожидание трека</span></div><div id="lyrics-content" class="lyrics-content"><div class="lyrics-placeholder">Здесь появятся строки композиции</div></div></section>
+        <section class="lyrics-card" aria-label="Текст песни"><div id="lyrics-content" class="lyrics-content"></div></section>
       </div>
     </section>
 
