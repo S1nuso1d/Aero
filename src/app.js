@@ -152,7 +152,7 @@ async function weather() {
           .replace(/\.$/, "")
           .toLocaleUpperCase("ru-RU");
         const shortDate = String(day).padStart(2, "0") + "." + String(month).padStart(2, "0");
-        $("forecast-date").innerHTML = `<span>ЗАВТРА</span><span class="forecast-date-detail">${weekday} · ${shortDate}</span>`;
+        $("forecast-date").textContent = "ЗАВТРА · " + weekday + " · " + shortDate;
         $("weather-forecast").innerHTML = `<div class="forecast-day"><span class="forecast-icon">${ICONS[dayIcon]}</span><div class="forecast-temperatures"><b>${Math.round(daily.temperature_2m_max[dayIndex])}°</b><em>${Math.round(daily.temperature_2m_min[dayIndex])}°</em></div></div>`;
       }
     }
