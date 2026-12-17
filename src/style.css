@@ -424,7 +424,7 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   height:100%;
   object-fit:cover;
   opacity:0;
-  transition:opacity .2s ease;
+  transition:--seek-progress .18s linear,opacity .2s ease;
 }
 .compact-cover-wrap img.visible{opacity:1}
 .compact-cover-wrap span{
