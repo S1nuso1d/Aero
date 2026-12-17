@@ -186,6 +186,7 @@
   if (typeof listen === "function") {
     listen("aero-festive", (e) => { if (e.payload?.type === "fireworks") startFireworks(Number(e.payload.seconds) || 25); }).catch(() => {});
     listen("aero-window-bounds", (e) => updateWindowEdges(e.payload)).catch(() => {});
+    listen("aero-clear-window-snow", () => { for (const edge of windowEdges.values()) edge.depth = 0; }).catch(() => {});
   }
   resize(); ensureLoop();
 })();
