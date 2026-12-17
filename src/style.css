@@ -3659,3 +3659,36 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 @media(prefers-reduced-motion:reduce){
   #wifi-tile,#bluetooth-tile{transition:none}
 }
+
+
+/* Restore the original home dashboard geometry while keeping the third
+   native brightness row inside the controls card. */
+#screen-home .controls-card{
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  gap:2px;
+}
+#screen-home .system-grid{
+  flex:0 0 124px;
+  height:124px;
+  min-height:124px;
+  padding-top:5px;
+}
+#screen-home .system-tile{gap:2px}
+#screen-home .system-icon{
+  width:32px;
+  height:32px;
+  margin-bottom:1px;
+}
+#screen-home .system-icon svg{width:16px;height:16px}
+#screen-home .system-tile b{font-size:9px;line-height:1.15}
+#screen-home .system-tile small{font-size:8px;line-height:1.1}
+#screen-home .audio-control-row{
+  flex:0 0 27px!important;
+  height:27px!important;
+  min-height:27px!important;
+}
+#screen-home .audio-control-row select.device-select{
+  height:23px!important;
+}
