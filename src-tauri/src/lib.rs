@@ -106,7 +106,6 @@ mod system_radios {
     fn with_winrt<T>(action: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
         unsafe {
             RoInitialize(RO_INIT_MULTITHREADED)
-                .ok()
                 .map_err(|error| format!("Не удалось инициализировать Windows Runtime: {error}"))?;
             let result = action();
             RoUninitialize();
@@ -917,7 +916,7 @@ mod system_audio {
         let flow = flow_from_direction(direction)?;
         with_com(|| {
             let enumerator = enumerator()?;
-            let device = enumerator.GetDefaultAudioEndpoint(flow, eMultimedia)
+            let device = unsafe { enumerator.GetDefaultAudioEndpoint(flow, eMultimedia) }
                 .map_err(|error| error.to_string())?;
             let endpoint = endpoint_volume(&device)?;
             unsafe {
@@ -1323,7 +1322,8 @@ mod fullscreen {
         Mutex, OnceLock,
     };
     use tauri::{AppHandle, Emitter};
-    use windows::Win32::Foundation::{BOOL, HWND, LPARAM, RECT};
+    use windows::Win32::Foundation::{HWND, LPARAM, RECT};
+    use windows_core::BOOL;
     use windows::Win32::Graphics::Gdi::{
         GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
     };
@@ -1437,7 +1437,7 @@ mod fullscreen {
     unsafe extern "system" fn on_win_event(
         _hook: HWINEVENTHOOK,
         event: u32,
-        hwnd: HWND,
+        _hwnd: HWND,
         object_id: i32,
         child_id: i32,
         _event_thread: u32,
@@ -1523,7 +1523,7 @@ mod fullscreen {
                 if result.0 <= 0 {
                     break;
                 }
-                TranslateMessage(&message);
+                let _ = TranslateMessage(&message);
                 DispatchMessageW(&message);
             }
 
