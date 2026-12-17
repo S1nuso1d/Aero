@@ -2951,3 +2951,45 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   #screen-home .forecast-day .forecast-temperatures em{font-size:12px!important}
   #screen-home .forecast-day .forecast-temperatures b{font-size:15px!important}
 }
+
+
+/* Keep today's large weather symbol beside the min/max temperature range. */
+#screen-home .weather-current{
+  grid-template-columns:42px minmax(0,1fr)!important;
+  grid-template-rows:auto auto auto!important;
+  align-items:center!important;
+  column-gap:9px!important;
+  row-gap:3px!important;
+}
+#screen-home .weather-current .weather-icon{
+  display:grid!important;
+  grid-column:1!important;
+  grid-row:1!important;
+  place-items:center!important;
+  width:42px!important;
+  height:42px!important;
+  align-self:center!important;
+}
+#screen-home .weather-current .weather-icon svg{
+  display:block!important;
+  width:40px!important;
+  height:40px!important;
+}
+#screen-home .weather-current-main #temp{
+  grid-column:2!important;
+  grid-row:1!important;
+  align-self:center!important;
+  font-size:clamp(23px,2.7vw,32px)!important;
+}
+#screen-home .weather-current-main #wdesc,
+#screen-home .weather-current-main #feels-like{
+  grid-column:1 / -1!important;
+}
+#screen-home .weather-current-main #wdesc{grid-row:2!important}
+#screen-home .weather-current-main #feels-like{grid-row:3!important}
+@media(max-height:500px){
+  #screen-home .weather-current{grid-template-columns:35px minmax(0,1fr)!important;column-gap:7px!important}
+  #screen-home .weather-current .weather-icon{width:35px!important;height:35px!important}
+  #screen-home .weather-current .weather-icon svg{width:33px!important;height:33px!important}
+  #screen-home .weather-current-main #temp{font-size:25px!important}
+}
