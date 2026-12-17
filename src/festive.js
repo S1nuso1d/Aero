@@ -350,6 +350,10 @@
     });
     const autoValue = autoRow?.querySelector("#auto")?.checked;
     if (autoValue !== undefined) list.querySelector('[data-setting="autostart"] .settings-entry-value').textContent = autoValue ? "Включено" : "Выключено";
+    window.addEventListener("aero-autostart-state", (event) => {
+      const item = list.querySelector('[data-setting="autostart"] .settings-entry-value');
+      if (item) item.textContent = event.detail ? "Включено" : "Выключено";
+    });
   }
   /* ---------- События приложения ---------- */
   const listen = tauri?.event?.listen;
