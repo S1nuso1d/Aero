@@ -774,8 +774,8 @@ mod system_audio {
 
     // Windows does not publish a supported API for changing the default endpoint.
     // This long-standing COM interface is isolated here so it can be replaced if needed.
-    #[interface("f8679f50-850a-41cf-9c72-430f290290c8")]
     #[allow(non_snake_case)]
+    #[interface("f8679f50-850a-41cf-9c72-430f290290c8")]
     unsafe trait IPolicyConfig: IUnknown {
         unsafe fn GetMixFormat(&self, id: PCWSTR, format: *mut *mut c_void) -> HRESULT;
         unsafe fn GetDeviceFormat(&self, id: PCWSTR, def: i32, format: *mut *mut c_void) -> HRESULT;
