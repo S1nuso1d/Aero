@@ -392,6 +392,7 @@ lyricsToggle?.addEventListener("click", () => {
 
 setLyricsVisible(true);
 let seekDragging = false;
+let homeSeekDragging = false;
 let positionAnchorMs = 0;
 let positionAnchorAt = 0;
 let positionAnchorPlaying = false;
@@ -535,10 +536,15 @@ function renderMedia(state) {
   const position = estimatedPositionMs();
   $("media-duration").textContent = formatTime(duration);
   $("media-current-time").textContent = formatTime(position);
+  $("home-duration").textContent = formatTime(duration);
   if (!seekPending && !seekDragging) {
     $("media-seek").value = duration > 0 ? Math.round(position / duration * 1000) : 0;
   }
+  if (!seekPending && !homeSeekDragging) {
+    $("home-seek").value = duration > 0 ? Math.round(position / duration * 1000) : 0;
+  }
   $("media-seek").disabled = !available || duration <= 0 || state?.can_seek === false;
+  $("home-seek").disabled = !available || duration <= 0 || state?.can_seek === false;
   const volumeAvailable = available && typeof state?.volume === "number" && Number.isFinite(state.volume);
   $("media-volume").disabled = !volumeAvailable;
   if (volumeAvailable && !volumeDragging && !volumePumpRunning && volumePendingValue === null) {
@@ -689,8 +695,12 @@ function updateLyricsHighlight() {
   const position = estimatedPositionMs();
   if (currentMedia.playing && !seekPending) {
     $("media-current-time").textContent = formatTime(position);
+    $("home-current-time").textContent = formatTime(position);
     if (currentMedia.duration_ms > 0 && !seekDragging) {
       $("media-seek").value = Math.min(1000, Math.round(position / currentMedia.duration_ms * 1000));
+    }
+    if (currentMedia.duration_ms > 0 && !homeSeekDragging) {
+      $("home-seek").value = Math.min(1000, Math.round(position / currentMedia.duration_ms * 1000));
     }
   }
   if (!lyricsEntries.length) return;
@@ -868,14 +878,20 @@ async function connectMediaEvents() {
   // Initial snapshot closes the race between native monitor startup and JS listener registration.
   await refreshMedia();
 }
-async function seekMedia(value) {
+async function seekMedia(value, source = "media") {
   if (!currentMedia?.duration_ms) return;
   seekPending = true;
   const position = Math.round(Number(value) / 1000 * currentMedia.duration_ms);
   $("media-current-time").textContent = formatTime(position);
+  $("home-current-time").textContent = formatTime(position);
   try { await callTauri("media_seek",{positionMs:position}); }
   catch (error) { console.warn("Перемотка недоступна:",error); }
-  window.setTimeout(() => { seekPending = false; seekDragging = false; void refreshMedia(); },350);
+  window.setTimeout(() => {
+    seekPending = false;
+    seekDragging = false;
+    homeSeekDragging = false;
+    void refreshMedia();
+  },350);
 }
 
 $("home-prev").addEventListener("click", () => runMediaCommand("media_previous"));
@@ -896,6 +912,19 @@ $("media-seek").addEventListener("change", async (event) => {
 });
 $("media-seek").addEventListener("pointerup", () => { seekDragging = false; });
 $("media-seek").addEventListener("blur", () => { seekDragging = false; });
+$("home-seek").addEventListener("pointerdown", () => { homeSeekDragging = true; });
+$("home-seek").addEventListener("input", (event) => {
+  homeSeekDragging = true;
+  const position = Number(event.currentTarget.value) / 1000 * (currentMedia?.duration_ms || 0);
+  $("home-current-time").textContent = formatTime(position);
+  $("media-current-time").textContent = formatTime(position);
+});
+$("home-seek").addEventListener("change", async (event) => {
+  await seekMedia(event.currentTarget.value, "home");
+  homeSeekDragging = false;
+});
+$("home-seek").addEventListener("pointerup", () => { homeSeekDragging = false; });
+$("home-seek").addEventListener("blur", () => { homeSeekDragging = false; });
 
 async function flushVolumeUpdates() {
   if (volumePumpRunning) return;
