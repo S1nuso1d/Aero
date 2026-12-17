@@ -3771,3 +3771,45 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   width:16px!important;
   height:16px!important;
 }
+
+
+/* Circular navigation affordances: the selected screen is marked by a true circle. */
+.topbar .navigation{
+  align-items:center;
+  gap:8px;
+}
+.topbar .navigation .nav-button{
+  box-sizing:border-box!important;
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 31px!important;
+  width:31px!important;
+  min-width:31px!important;
+  height:31px!important;
+  min-height:31px!important;
+  padding:0!important;
+  border-radius:50%!important;
+  overflow:hidden;
+  transition:background .16s ease,color .16s ease,transform .16s ease,box-shadow .16s ease!important;
+}
+.topbar .navigation .nav-button svg{
+  display:block;
+  width:16px!important;
+  height:16px!important;
+  flex:0 0 16px;
+}
+.topbar .navigation .nav-button:hover{
+  border-radius:50%!important;
+  background:rgba(255,255,255,.12)!important;
+  color:#fff!important;
+}
+.topbar .navigation .nav-button.active{
+  border-radius:50%!important;
+  background:#f4f4f6!important;
+  color:#17171d!important;
+  box-shadow:0 2px 9px rgba(0,0,0,.24)!important;
+}
+.topbar .navigation .nav-button:focus-visible{
+  outline:2px solid rgba(255,255,255,.8);
+  outline-offset:3px;
+}
