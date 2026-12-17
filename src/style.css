@@ -921,3 +921,107 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
     transition:none!important;
   }
 }
+
+
+/* ---------- Refined Dynamic Island morph: smooth expand / collapse ---------- */
+#island.aero-window{
+  transition:
+    width .56s cubic-bezier(.22,1,.36,1),
+    height .56s cubic-bezier(.22,1,.36,1),
+    padding .48s cubic-bezier(.22,1,.36,1),
+    border-radius .56s cubic-bezier(.22,1,.36,1),
+    box-shadow .48s ease,
+    background .4s ease;
+  will-change:width,height,border-radius;
+}
+#island.is-collapsed{
+  transition:
+    width .56s cubic-bezier(.22,1,.36,1),
+    height .56s cubic-bezier(.22,1,.36,1),
+    padding .48s cubic-bezier(.22,1,.36,1),
+    border-radius .56s cubic-bezier(.22,1,.36,1),
+    box-shadow .48s ease;
+}
+#island .compact-island{
+  display:flex!important;
+  opacity:0;
+  visibility:hidden;
+  transform:translateY(-9px) scale(.94);
+  transform-origin:top center;
+  transition:
+    opacity .24s ease,
+    transform .56s cubic-bezier(.22,1,.36,1),
+    visibility 0s linear .56s;
+  will-change:opacity,transform;
+}
+#island.is-collapsed .compact-island{
+  opacity:1;
+  visibility:visible;
+  transform:translateY(0) scale(1);
+  transition:
+    opacity .3s ease .06s,
+    transform .56s cubic-bezier(.22,1,.36,1),
+    visibility 0s;
+}
+#island .topbar{
+  opacity:0;
+  visibility:hidden;
+  transform:translateY(-10px);
+  transition:
+    opacity .28s ease,
+    transform .48s cubic-bezier(.22,1,.36,1),
+    visibility 0s linear .48s;
+  will-change:opacity,transform;
+}
+#island.is-expanded .topbar{
+  opacity:1;
+  visibility:visible;
+  transform:translateY(0);
+  transition:
+    opacity .34s ease .12s,
+    transform .52s cubic-bezier(.22,1,.36,1) .04s,
+    visibility 0s;
+}
+#island .screen.active{
+  display:block!important;
+  opacity:0;
+  visibility:hidden;
+  transform:translateY(15px) scale(.988);
+  filter:blur(3px);
+  animation:none!important;
+  transition:
+    opacity .32s ease,
+    transform .56s cubic-bezier(.22,1,.36,1),
+    filter .48s ease,
+    visibility 0s linear .48s;
+  will-change:opacity,transform,filter;
+}
+#island.is-expanded .screen.active{
+  opacity:1;
+  visibility:visible;
+  transform:translateY(0) scale(1);
+  filter:blur(0);
+  transition:
+    opacity .38s ease .12s,
+    transform .58s cubic-bezier(.22,1,.36,1) .04s,
+    filter .48s ease .08s,
+    visibility 0s;
+}
+#island.is-collapsed .screen.active{
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+}
+#island.is-expanded .compact-island{pointer-events:none}
+@media(prefers-reduced-motion:reduce){
+  #island.aero-window,
+  #island.is-collapsed,
+  #island .compact-island,
+  #island .topbar,
+  #island .screen.active{
+    transition:none!important;
+    transform:none!important;
+    filter:none!important;
+    animation:none!important;
+  }
+}
