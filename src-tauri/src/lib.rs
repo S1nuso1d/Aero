@@ -755,7 +755,7 @@ mod system_power {
 mod system_audio {
     use super::{AudioDevice, AudioState};
     use std::ffi::c_void;
-    use windows::core::{interface, IUnknown, GUID, HRESULT, PCWSTR};
+    use windows::core::{interface, IUnknown, IUnknown_Vtbl, GUID, HRESULT, PCWSTR};
     use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
     use windows::Win32::Media::Audio::{
         eCapture, eCommunications, eConsole, eMultimedia, eRender, DEVICE_STATE_ACTIVE,
@@ -767,7 +767,6 @@ mod system_audio {
         COINIT_MULTITHREADED, STGM_READ,
     };
     use windows::Win32::System::Com::StructuredStorage::PropVariantToStringWithDefault;
-    use windows::Win32::UI::Shell::PropertiesSystem::IPropertyStore;
 
     const CLSID_POLICY_CONFIG_CLIENT: GUID =
         GUID::from_u128(0x870af99c_171d_4f9e_af0d_e63df40c2bc9);
@@ -1661,8 +1660,6 @@ pub fn run() {
             resize_island,
             set_island_visible,
             get_fullscreen_state,
-            get_system_volume,
-            set_system_volume,
             get_audio_state,
             set_audio_volume,
             set_audio_mute,
