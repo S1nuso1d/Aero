@@ -2036,3 +2036,41 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   #screen-home .forecast-day .forecast-temperatures b{font-size:19px!important}
   #screen-home .forecast-day .forecast-temperatures em{font-size:13px!important}
 }
+
+
+/* Forecast heading: title plus automatically calculated tomorrow date. */
+#screen-home .weather-forecast-panel{
+  grid-template-rows:34px minmax(0,1fr)!important;
+  gap:6px!important;
+}
+#screen-home .forecast-heading{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  justify-content:center!important;
+  gap:4px!important;
+  height:34px!important;
+  overflow:visible!important;
+}
+#screen-home .forecast-heading .forecast-title{
+  display:block!important;
+  font-size:10px!important;
+  line-height:1!important;
+  font-weight:750!important;
+  letter-spacing:.06em!important;
+  color:var(--muted)!important;
+}
+#screen-home .forecast-heading .forecast-date{
+  display:block!important;
+  font-size:9px!important;
+  line-height:1!important;
+  font-weight:650!important;
+  letter-spacing:.025em!important;
+  color:var(--text)!important;
+  white-space:nowrap!important;
+}
+@media(max-height:500px){
+  #screen-home .weather-forecast-panel{grid-template-rows:30px minmax(0,1fr)!important}
+  #screen-home .forecast-heading{height:30px!important;gap:3px!important}
+  #screen-home .forecast-heading .forecast-date{font-size:8px!important}
+}
