@@ -9,50 +9,6 @@ use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 mod stage;
 
 
-#[cfg(target_os = "windows")]
-fn apply_native_glass_frame(window: &WebviewWindow) -> Result<(), String> {
-    use windows::Win32::Foundation::HWND;
-
-    #[repr(C)]
-    struct DwmMargins {
-        cx_left_width: i32,
-        cx_right_width: i32,
-        cy_top_height: i32,
-        cy_bottom_height: i32,
-    }
-
-    #[link(name = "dwmapi")]
-    extern "system" {
-        fn DwmExtendFrameIntoClientArea(
-            hwnd: HWND,
-            margins: *const DwmMargins,
-        ) -> i32;
-    }
-
-    let hwnd = window.hwnd().map_err(|error| error.to_string())?;
-    let margins = DwmMargins {
-        cx_left_width: -1,
-        cx_right_width: -1,
-        cy_top_height: -1,
-        cy_bottom_height: -1,
-    };
-
-    let result = unsafe { DwmExtendFrameIntoClientArea(hwnd, &margins) };
-    if result < 0 {
-        return Err(format!(
-            "Не удалось включить прозрачную DWM-композицию (HRESULT: 0x{:08X})",
-            result as u32
-        ));
-    }
-
-    Ok(())
-}
-
-#[cfg(not(target_os = "windows"))]
-fn apply_native_glass_frame(_window: &WebviewWindow) -> Result<(), String> {
-    Ok(())
-}
-
 /// Центрирует окно по горизонтали на основном мониторе с небольшим отступом сверху.
 fn center_top(win: &WebviewWindow, width: f64) -> Result<(), String> {
     let monitor = win
@@ -1118,14 +1074,7 @@ pub fn run() {
             }
             tray_builder.build(app)?;
 
-            if let Some(stage_window) = app.get_webview_window("stage") {
-                if let Err(error) = apply_native_glass_frame(&stage_window) {
-                    eprintln!("Aero stage transparency setup failed: {error}");
-                }
-            }
-
             if let Some(win) = app.get_webview_window("main") {
-                apply_native_glass_frame(&win)?;
                 let _ = center_top(&win, 260.0);
                 win.show()?;
             }
