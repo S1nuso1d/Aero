@@ -1334,7 +1334,7 @@ mod fullscreen {
     use windows::Win32::UI::WindowsAndMessaging::{
         DispatchMessageW, EnumWindows, GetClassNameW, GetForegroundWindow, GetMessageW, GetSystemMetrics, GetWindowLongW,
         GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible, MSG, TranslateMessage,
-        EVENT_SYSTEM_FOREGROUND, EVENT_OBJECT_LOCATIONCHANGE, GWL_STYLE, GWL_EXSTYLE, SM_CXSCREEN, SM_CYSCREEN,
+        EVENT_SYSTEM_FOREGROUND, EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_SHOW, EVENT_OBJECT_HIDE, GWL_STYLE, GWL_EXSTYLE, SM_CXSCREEN, SM_CYSCREEN,
         WS_CAPTION, WS_THICKFRAME, WS_EX_TOOLWINDOW, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
     };
 
@@ -1508,6 +1508,14 @@ mod fullscreen {
                 0,
                 0,
             );
+
+            let visibility_hook = SetWinEventHook(EVENT_OBJECT_SHOW, EVENT_OBJECT_HIDE, None, Some(on_win_event), 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+            if visibility_hook.is_invalid() {
+                let _ = UnhookWinEvent(foreground_hook);
+                let _ = UnhookWinEvent(location_hook);
+            let _ = UnhookWinEvent(visibility_hook);
+                return Err("Не удалось подписаться на появление и закрытие окон".into());
+            }
 
             let mut message = MSG::default();
             loop {
