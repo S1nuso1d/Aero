@@ -64,16 +64,41 @@
     const dpr = Math.max(1, window.devicePixelRatio || 1);
     const originX = (window.screenX || 0);
     const originY = (window.screenY || 0);
+    const rects = (Array.isArray(payload) ? payload : []).map((rect) => ({
+      id: String(rect.id),
+      left: rect.left / dpr - originX,
+      right: rect.right / dpr - originX,
+      top: rect.top / dpr - originY,
+      bottom: rect.bottom / dpr - originY
+    }));
     const next = new Map();
-    for (const rect of Array.isArray(payload) ? payload : []) {
-      const id = String(rect.id);
-      const previous = windowEdges.get(id);
-      next.set(id, {
-        left: rect.left / dpr - originX,
-        right: rect.right / dpr - originX,
-        top: rect.top / dpr - originY,
-        depth: previous?.depth || 0,
-        seed: Number(id.slice(-4)) || 0
+    for (let i = 0; i < rects.length; i++) {
+      const rect = rects[i];
+      let segments = [[rect.left, rect.right]];
+      // EnumWindows returns topmost windows first. Remove portions hidden by
+      // any window above this one so snow never appears over an occluding window.
+      for (let j = 0; j < i && segments.length; j++) {
+        const above = rects[j];
+        if (above.top > rect.top || above.bottom <= rect.top) continue;
+        const remaining = [];
+        for (const [left, right] of segments) {
+          if (above.right <= left || above.left >= right) remaining.push([left, right]);
+          else {
+            if (above.left > left) remaining.push([left, Math.min(right, above.left)]);
+            if (above.right < right) remaining.push([Math.max(left, above.right), right]);
+          }
+        }
+        segments = remaining;
+      }
+      segments.forEach(([left, right], index) => {
+        if (right - left < 14 || rect.top < -16 || rect.top > H + 4) return;
+        const key = rect.id + ":" + index;
+        const previous = windowEdges.get(key);
+        next.set(key, {
+          left, right, top: rect.top,
+          depth: previous?.depth || 0,
+          seed: Number(rect.id.slice(-4)) + index * 17 || 0
+        });
       });
     }
     windowEdges.clear();
