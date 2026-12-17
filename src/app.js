@@ -66,6 +66,12 @@ document.addEventListener("visibilitychange", () => syncBlinkPause(blinkPaused))
 /* ---------- Время ---------- */
 function tick() {
   const date = new Date();
+  const hour = date.getHours();
+  const daypart = hour >= 5 && hour < 11 ? "morning" : hour >= 11 && hour < 17 ? "day" : hour >= 17 && hour < 22 ? "evening" : "night";
+  const month = date.getMonth();
+  const season = month >= 2 && month <= 4 ? "spring" : month >= 5 && month <= 7 ? "summer" : month >= 8 && month <= 10 ? "autumn" : "winter";
+  island.dataset.daypart = daypart;
+  island.dataset.season = season;
   $("time").textContent = date.toLocaleTimeString("ru-RU", {
     hour: "2-digit",
     minute: "2-digit",
