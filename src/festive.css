@@ -606,3 +606,10 @@
 #island[data-daypart="evening"] .topbar-mascot{filter:drop-shadow(0 0 8px rgba(255,126,82,.24))}
 #island[data-daypart="night"] .topbar-mascot{filter:drop-shadow(0 0 8px rgba(115,145,220,.25))}
 @media(prefers-reduced-motion:reduce){#island{transition:none}}
+
+/* Маскот засыпает после бездействия и мягко просыпается от активности */
+#panda.sleeping .m-body,#topbar-mascot.sleeping .m-body{animation:mascot-sleep-breathe 3.8s ease-in-out infinite}
+#panda.sleeping .m-zzz,#topbar-mascot.sleeping .m-zzz{opacity:1}
+#panda.dancing .m-body,#topbar-mascot.dancing .m-body{animation:m-bob .72s ease-in-out infinite alternate}
+@keyframes mascot-sleep-breathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(1px) scale(1.015,.985)}}
+@media(prefers-reduced-motion:reduce){#panda.sleeping .m-body,#topbar-mascot.sleeping .m-body,#panda.dancing .m-body,#topbar-mascot.dancing .m-body{animation:none}}
