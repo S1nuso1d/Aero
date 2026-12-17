@@ -2403,3 +2403,42 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 #screen-home .weather-current .weather-icon svg{
   display:block!important;
 }
+
+
+/* Let the description and feels-like line use the space beneath the icon. */
+#screen-home .weather-current{
+  display:grid!important;
+  grid-template-columns:30px minmax(0,1fr)!important;
+  grid-template-rows:auto auto auto!important;
+  align-content:center!important;
+  align-items:center!important;
+  column-gap:8px!important;
+  row-gap:2px!important;
+}
+#screen-home .weather-current-main{display:contents!important}
+#screen-home .weather-current .weather-icon{
+  grid-column:1!important;
+  grid-row:1!important;
+  align-self:center!important;
+  margin-top:0!important;
+}
+#screen-home .weather-current-main #temp{
+  grid-column:2!important;
+  grid-row:1!important;
+  justify-self:start!important;
+}
+#screen-home .weather-current-main #wdesc{
+  grid-column:1 / -1!important;
+  grid-row:2!important;
+  width:100%!important;
+  min-width:0!important;
+}
+#screen-home .weather-current-main #feels-like{
+  grid-column:1 / -1!important;
+  grid-row:3!important;
+  width:100%!important;
+  min-width:0!important;
+}
+@media(max-height:500px){
+  #screen-home .weather-current{grid-template-columns:27px minmax(0,1fr)!important;column-gap:6px!important;row-gap:1px!important}
+}
