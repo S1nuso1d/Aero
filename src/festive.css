@@ -6,7 +6,7 @@
 #panda svg{overflow:visible}
 #panda .m-body,#panda .m-ear,#panda .m-eyes,#panda .m-zzz,#panda .m-hat{transform-box:fill-box;transform-origin:50% 100%}
 #panda .eye{transform-box:fill-box;transform-origin:50% 50%;transition:transform .09s ease}
-#panda.blink .eye,#panda.sleeping .eye{transform:scaleY(.08)}
+#panda.blink .eye,#panda.sleeping .eye,#topbar-mascot.blink .eye,#topbar-mascot.sleeping .eye{transform:scaleY(.08)}
 #panda .m-zzz{opacity:0}
 #panda.sleeping .m-zzz{animation:m-zzz 2.6s ease-in-out infinite}
 #panda .m-hat{display:none}
@@ -29,15 +29,16 @@
 @keyframes m-bob{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-2px) rotate(4deg)}}
 
 /* --- Гирлянда --- */
-.garland{display:none;position:absolute;top:1px;height:14px;pointer-events:none;z-index:9;justify-content:space-between}
-.garland:before{content:"";position:absolute;left:-6px;right:-6px;top:0;height:1.5px;border-radius:2px;background:linear-gradient(90deg,transparent,#34483a 10%,#34483a 90%,transparent)}
-.garland i{position:relative;display:block;width:5px;height:6px;margin-top:var(--len);border-radius:50% 50% 55% 55%;background:var(--c);animation:bulb 2.6s ease-in-out infinite var(--d)}
-.garland i:before{content:"";position:absolute;left:2px;top:calc(var(--len) * -1);width:1px;height:var(--len);background:#34483a}
-.garland i:after{content:"";position:absolute;inset:-5px;border-radius:50%;background:radial-gradient(circle,var(--c),transparent 66%);opacity:.5}
-@keyframes bulb{0%,100%{opacity:1}50%{opacity:.35}}
-.garland i:nth-child(3n){animation-duration:1.9s}.garland i:nth-child(4n+1){animation-duration:3.3s}
-#island.festive-on.is-expanded .g-full{display:flex;left:22px;right:22px}
-#island.festive-on.is-collapsed .g-compact{display:flex;left:34px;right:34px;top:2px}
+.garland{display:none;position:absolute;pointer-events:none;z-index:9;overflow:hidden}
+.garland-wire{fill:none;stroke:#9c7945;stroke-width:.7;opacity:.76}
+.garland-bulb{fill:#fff0ba}
+.garland-snow{display:none;fill:#edf5fc;transform-origin:top center}
+#island.festive-on.is-expanded .g-full{display:block;inset:1px 22px auto;width:calc(100% - 44px);height:16px}
+#island.festive-on.is-collapsed .g-compact{display:block;inset:0;width:100%;height:100%}
+#island.festive-snow .garland-snow{display:block;animation:aero-snow-settle 16s ease-out both}
+#island.garland-playing .garland-light{animation:garland-breathe 1.65s ease-in-out infinite var(--bulb-delay)}
+@keyframes garland-breathe{0%,100%{opacity:.95}50%{opacity:.44}}
+@keyframes aero-snow-settle{from{transform:scaleY(.28);opacity:.35}to{transform:scaleY(1);opacity:.92}}
 
 /* --- Отсчёт --- */
 .ny-chip{margin-left:10px;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:650;color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -80,23 +81,21 @@
 #island.is-expanded:after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:5;
   background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 42%,transparent),transparent 32%,transparent 68%,color-mix(in srgb,var(--accent) 24%,transparent));
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
-.compact-island{transition:box-shadow .4s ease}
-#island.is-collapsed .compact-island.has-media{box-shadow:0 8px 28px rgba(0,0,0,.42),0 0 24px -6px var(--accent),inset 0 1px 0 rgba(255,255,255,.07)}
 
 @media (prefers-reduced-motion:reduce){
-  #panda *,.garland i,.ny-num,.ny-final .ny-label,.screen-enter *{animation:none!important}
+  #panda *,.garland-light,.garland-snow,.ny-num,.ny-final .ny-label,.screen-enter *{animation:none!important}
 }
 
 /* Full pause for decorative animation while fullscreen, suspended or hidden. */
 .aero-effects-paused #island *,
-.aero-effects-paused .garland i,
+.aero-effects-paused .garland-light,
 .aero-effects-paused .ny-num,
 .aero-effects-paused .ny-final .ny-label {
   animation-play-state: paused !important;
 }
 .ny-final { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
-  #panda *, .garland i, .ny-num, .ny-final .ny-label {
+  #panda *, .garland-light, .ny-num, .ny-final .ny-label {
     animation: none !important;
     transition: none !important;
   }
@@ -384,53 +383,6 @@
 }
 
 
-/* --- Soft snow caps on Aero's own header and compact island --- */
-@keyframes aero-snow-settle{
-  from{height:1px;opacity:.55}
-  to{height:6px;opacity:1}
-}
-#island.festive-on.is-expanded::before{
-  content:"";
-  position:absolute;
-  z-index:6;
-  top:0;
-  left:24px;
-  right:24px;
-  height:6px;
-  pointer-events:none;
-  border-radius:0 0 55% 55%;
-  background:
-    radial-gradient(ellipse at 12% 100%,rgba(255,255,255,.98) 0 28%,transparent 31%),
-    radial-gradient(ellipse at 37% 100%,rgba(239,247,255,.96) 0 34%,transparent 37%),
-    radial-gradient(ellipse at 68% 100%,rgba(255,255,255,.98) 0 31%,transparent 34%),
-    linear-gradient(180deg,#fff 0%,#eaf3fb 72%,rgba(216,231,245,.8) 100%);
-  box-shadow:0 2px 7px rgba(205,228,248,.24);
-  animation:aero-snow-settle 34s ease-out both;
-}
-#island.festive-on.is-collapsed .compact-island::before{
-  content:"";
-  position:absolute;
-  z-index:10;
-  top:-1px;
-  left:16px;
-  right:16px;
-  height:5px;
-  pointer-events:none;
-  border-radius:50% 50% 42% 42%;
-  background:
-    radial-gradient(ellipse at 18% 100%,#fff 0 24%,transparent 28%),
-    radial-gradient(ellipse at 52% 100%,#f8fbff 0 30%,transparent 34%),
-    radial-gradient(ellipse at 82% 100%,#fff 0 23%,transparent 27%),
-    linear-gradient(180deg,#fff,#e4eff8);
-  box-shadow:0 2px 6px rgba(220,237,251,.28);
-  animation:aero-snow-settle 28s ease-out both;
-}
-@media(prefers-reduced-motion:reduce){
-  #island.festive-on::before,
-  #island.festive-on .compact-island::before{animation:none!important;height:6px}
-}
-
-
 /* ---------- Settings V2: clean vertical list with focused detail editors ---------- */
 #screen-settings .settings-page{
   display:block!important;
@@ -542,18 +494,21 @@
 
 /* Inline settings panels: options unfold inside the list without navigation. */
 #screen-settings .settings-page{max-height:440px;overflow-y:auto;padding-right:6px;scrollbar-width:thin;scrollbar-color:#3a3a45 transparent}
-#screen-settings .settings-list{display:flex;flex-direction:column;gap:15px}
+#screen-settings .settings-list{display:flex;flex-direction:column;gap:16px;padding-bottom:8px}
 #screen-settings .settings-section{display:flex;flex-direction:column;gap:7px}
-#screen-settings .settings-section-title{margin:0 0 1px;padding:0 3px;color:var(--muted);font-size:9px;font-weight:750;letter-spacing:.13em;text-transform:uppercase}
-#screen-settings .settings-section-items{display:flex;flex-direction:column;gap:7px;overflow:visible}
-#screen-settings .settings-item{overflow:hidden;border:1px solid rgba(255,255,255,.075);border-radius:13px;background:rgba(255,255,255,.035);transition:border-color .18s ease,background .18s ease}
-#screen-settings .settings-item.is-open{border-color:color-mix(in srgb,var(--accent) 38%,rgba(255,255,255,.1));background:rgba(255,255,255,.045)}
+#screen-settings .settings-section-title{margin:0;padding:0 4px;color:#b8b8c5;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+#screen-settings .settings-section-items{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+#screen-settings .settings-item+.settings-item{border-top:1px solid var(--line)}
+#screen-settings .settings-item.is-open{background:#24242d}
 #screen-settings .settings-item-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:57px;padding:9px 12px}
 #screen-settings .settings-item-copy{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
-#screen-settings .settings-item-copy strong{font-size:12px;line-height:1.25;font-weight:650}
-#screen-settings .settings-item-copy small{font-size:10px;line-height:1.35;color:var(--muted);font-weight:400}
-#screen-settings .settings-item-trigger{display:flex;align-items:center;gap:8px;min-width:90px;max-width:48%;padding:6px 0 6px 8px;border:0;background:transparent;color:var(--text);cursor:pointer}
-#screen-settings .settings-item-value{max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:10px;text-align:right}
+#screen-settings .settings-item-copy strong{font-size:13px;line-height:1.25;font-weight:650}
+#screen-settings .settings-item-copy small{font-size:11px;line-height:1.35;color:#a6a6b3;font-weight:400}
+#screen-settings .settings-item-trigger{width:100%;border:0;background:transparent;color:var(--text);text-align:left;cursor:pointer;transition:background .16s ease}
+#screen-settings .settings-item-trigger:hover{background:rgba(255,255,255,.035)}
+#screen-settings .settings-item-trigger:focus-visible{outline-offset:-3px}
+#screen-settings .settings-item-trailing{display:flex;align-items:center;justify-content:end;gap:8px;min-width:0;max-width:40%}
+#screen-settings .settings-item-value{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c0c0cb;font-size:11px;text-align:right}
 #screen-settings .settings-item-chevron{display:grid;place-items:center;width:22px;height:22px;flex:0 0 22px;border-radius:7px;background:rgba(255,255,255,.055);transition:transform .22s ease,background .18s ease}
 #screen-settings .settings-item-chevron svg{width:13px;height:13px;fill:none;stroke:#aeb5c5;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #screen-settings .settings-item.is-open .settings-item-chevron{transform:rotate(180deg);background:color-mix(in srgb,var(--accent) 15%,rgba(255,255,255,.05))}
@@ -568,6 +523,11 @@
 #screen-settings .settings-switch-input:checked+.settings-switch-track{background:var(--accent);border-color:var(--accent)}
 #screen-settings .settings-switch-input:checked+.settings-switch-track:after{transform:translateX(16px);background:#fff}
 #screen-settings .settings-switch-input:focus-visible+.settings-switch-track{outline:2px solid #fff;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){
+  #screen-settings .settings-inline-panel{animation:none}
+  #screen-settings .settings-item-trigger,#screen-settings .settings-item-chevron,
+  #screen-settings .settings-switch-track,#screen-settings .settings-switch-track:after{transition:none}
+}
 #screen-settings .settings-color-palette{display:flex;align-items:center;gap:11px;flex-wrap:wrap;padding-top:12px}
 #screen-settings .settings-color-chip{position:relative;width:28px;height:28px;border:2px solid rgba(255,255,255,.18);border-radius:50%;background:var(--chip-color);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2);transition:transform .16s,border-color .16s}
 #screen-settings .settings-color-chip:hover{transform:scale(1.12)}

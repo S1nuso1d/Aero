@@ -103,7 +103,7 @@
           this.state.mediaPlaying = Boolean(payload.playing);
           break;
         case "SCREEN_CHANGED":
-          if (["home", "music", "tools", "settings"].includes(payload.screen)) {
+          if (["home", "music", "focus", "settings"].includes(payload.screen)) {
             this.state.activeScreen = payload.screen;
           }
           break;

@@ -59,7 +59,7 @@
 
   let current = "panda";
   try { current = localStorage.getItem(KEY) || "panda"; } catch {}
-  if (!MASCOTS[current]) current = "panda";
+  if (!Object.hasOwn(MASCOTS, current)) current = "panda";
   const el = () => document.getElementById("panda");
 
   function render() {
@@ -78,10 +78,11 @@
     }
   }
   function set(id) {
-    if (!MASCOTS[id]) return;
+    if (!Object.hasOwn(MASCOTS, id)) return;
     current = id;
     try { localStorage.setItem(KEY, id); } catch {}
     render();
+    publishStageMascot();
     react("hello", 900);
   }
   function react(name, ms) {
@@ -99,6 +100,12 @@
     const node = el();
     const island = document.getElementById("island");
     if (!node || !island) return;
+    const header = document.getElementById("topbar-mascot");
+    const syncHeaderState = () => {
+      for (const name of ["blink", "festive", "sleeping", "dancing"]) {
+        header?.classList.toggle(name, node.classList.contains(name));
+      }
+    };
 
     const idleMoves = ["wiggle", "look-l", "look-r", "tilt", "hop"];
     const IDLE_MOVE_MIN = 24000;
@@ -121,7 +128,6 @@
       if (sleeping === value) return;
       sleeping = value;
       node.classList.toggle("sleeping", value);
-      document.getElementById("topbar-mascot")?.classList.toggle("sleeping", value);
       if (value) {
         node.classList.remove("dancing");
       } else {
@@ -249,9 +255,9 @@
       result?.catch?.(() => {});
     } catch {}
   };
-  if (document.getElementById("island")) {
-    tauriEvents?.listen?.("aero-stage-ready", publishStageMascot)?.catch?.(() => {});
-    publishStageMascot();
+  if (document.getElementById("island") && tauriEvents?.listen) {
+    tauriEvents.listen("aero-stage-ready", publishStageMascot)
+      .then(publishStageMascot, publishStageMascot);
   }
   render();
   life();

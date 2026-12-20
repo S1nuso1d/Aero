@@ -11,8 +11,8 @@
   };
   let cfg = read(), W = 0, H = 0, flakes = [], frameTimer = 0, last = 0;
   const windowEdges = new Map();
-  const previousWindowRects = new Map();
-  const windowPauseUntil = new Map();
+  const snowWindows = new Map();
+  let latestWindowBounds = [];
   const snowfalls = [];
   const sledActivities = new Map();
   const SLED_SNOW_THRESHOLD = 26;
@@ -22,12 +22,8 @@
 
   function setStageMascot(id, svg) {
     if (!id || !svg) return;
-    const image = new Image();
-    image.onload = () => mascotSprites.set(id, image);
-    image.onerror = () => mascotSprites.delete(id);
-    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    mascotSprites.set(id, image);
     stageMascotId = id;
+    loadMascotSprite(id, svg);
   }
 
   if (listen) {
@@ -41,7 +37,7 @@
       } catch {}
     }).catch(() => {});
   }
-  // One normalized snow-cap silhouette shared by every window, regardless of size.
+  // The main drifts are shaped once. Each window adds its own smaller ridges.
   const SNOW_CAP_PROFILE = (() => {
     const count = 181;
     const raw = Array.from({ length: count }, (_, i) => {
@@ -58,31 +54,68 @@
     return raw.map((height) => height / peak);
   })();
 
-  const sprite = document.createElement("canvas");
-  sprite.width = sprite.height = 32;
-  { const g = sprite.getContext("2d"), r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
-    r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.35, "rgba(255,255,255,.8)"); r.addColorStop(1, "rgba(255,255,255,0)");
-    g.fillStyle = r; g.fillRect(0, 0, 32, 32); }
+  function snowSprite(crystal) {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 32;
+    const ctx = canvas.getContext("2d");
+    const glow = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+    glow.addColorStop(0, crystal ? "rgba(214,235,255,.48)" : "rgba(255,255,255,1)");
+    glow.addColorStop(.38, "rgba(231,244,255,.62)");
+    glow.addColorStop(1, "rgba(229,241,255,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 32, 32);
+    if (crystal) {
+      ctx.strokeStyle = "#edf7ff";
+      ctx.lineWidth = 1.7;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      for (let branch = 0; branch < 6; branch++) {
+        const angle = branch * Math.PI / 3;
+        const dx = Math.cos(angle), dy = Math.sin(angle);
+        const x = 16 + dx * 8, y = 16 + dy * 8;
+        ctx.moveTo(16, 16);
+        ctx.lineTo(16 + dx * 12, 16 + dy * 12);
+        ctx.moveTo(x + dx * 3 - dy * 3, y + dy * 3 + dx * 3);
+        ctx.lineTo(x, y);
+        ctx.lineTo(x + dx * 3 + dy * 3, y + dy * 3 - dx * 3);
+      }
+      ctx.stroke();
+    }
+    return canvas;
+  }
+  const dotSprite = snowSprite(false), crystalSprite = snowSprite(true);
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     W = innerWidth; H = innerHeight;
-    for (const c of [snowC, fxC]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+    snowC.width = Math.round(W * dpr);
+    snowC.height = Math.round(H * dpr);
+    const fxScale = Math.min(dpr, Math.sqrt(1050000 / Math.max(1, W * H)));
+    fxC.width = Math.round(W * fxScale);
+    fxC.height = Math.round(H * fxScale);
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fctx.setTransform(fxScale, 0, 0, fxScale, 0, 0);
     const n = cfg.festive && cfg.snowDesktop
       ? Math.min(260, Math.round((W * H) / (1920 * 1080) * 95 * (DENS[cfg.density] || 1)))
       : 0;
     flakes = Array.from({ length: n }, () => {
-      const z = 0.35 + Math.random() * 0.65;
-      return { x: Math.random() * W, y: Math.random() * H, z, s: 3 + z * 7, vy: 0.8 + z * 1.9, a: 0.3 + z * 0.65, ph: Math.random() * 6.28 };
+      const depth = Math.random() ** 1.6;
+      const crystal = depth > .82 && Math.random() < .46;
+      return {
+        x: Math.random() * W, y: Math.random() * H, depth,
+        sprite: crystal ? crystalSprite : dotSprite,
+        size: 2 + depth * (crystal ? 10 : 6),
+        speed: .38 + depth * 1.85,
+        opacity: .24 + depth * .62,
+        phase: Math.random() * Math.PI * 2,
+      };
     });
   }
 
 
   function releaseWindowSnow(windowId) {
-    const edges = [...windowEdges.values()].filter((edge) => edge.windowId === windowId);
-    for (const edge of edges) {
+    for (const edge of windowEdges.values()) {
+      if (edge.windowId !== windowId) continue;
       const samples = edge.profile || [];
       const stride = Math.max(1, Math.floor(samples.length / 90));
       for (let i = 0; i < samples.length; i += stride) {
@@ -111,25 +144,46 @@
     sledActivities.delete(windowId);
   }
 
-  function mascotSprite() {
-    const id = stageMascotId || (window.AeroMascots && window.AeroMascots.get && window.AeroMascots.get()) || 'panda';
+  function makeSnowEdge(rect, left, right, key, snow) {
+    const width = rect.right - rect.left;
+    const samples = Math.max(8, Math.min(180, Math.ceil((right - left) / 7)));
+    const template = Array.from({ length: samples }, (_, index) => {
+      const x = left - rect.left + (right - left) * index / (samples - 1);
+      const position = x / width;
+      const base = SNOW_CAP_PROFILE[Math.round(position * (SNOW_CAP_PROFILE.length - 1))];
+      const inset = Math.min(31, width * .08);
+      const fade = Math.max(8, Math.min(24, width * .045));
+      const t = Math.max(0, Math.min(1, (Math.min(x, width - x) - inset) / fade));
+      const ridges = 1 + .15 * Math.sin(x / 23 + snow.seed) + .08 * Math.cos(x / 11 - snow.seed);
+      return Math.min(44, base * ridges * 46) * t * t * (3 - 2 * t);
+    });
+    return {
+      key, left, right, top: rect.top, windowId: rect.id, snow,
+      windowLeft: rect.left, windowRight: rect.right,
+      template, profile: new Float32Array(samples), drawnProgress: -1,
+    };
+  }
+
+  function loadMascotSprite(id, svg) {
     if (mascotSprites.has(id)) return mascotSprites.get(id);
-    const svg = window.AeroMascots && window.AeroMascots.preview && window.AeroMascots.preview(id);
     if (!svg) return null;
     const image = new Image();
-    image.onload = () => mascotSprites.set(id, image);
-    image.onerror = () => mascotSprites.delete(id);
     image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     mascotSprites.set(id, image);
     return image;
   }
   function startSledRide(edgeKey, edge) {
     if (sledActivities.has(edge.windowId)) return;
+    const id = stageMascotId || window.AeroMascots?.get() || 'panda';
+    const mascot = mascotSprites.get(id) || loadMascotSprite(id, window.AeroMascots?.preview(id));
+    if (!mascot?.complete || !mascot.naturalWidth) return;
     sledActivities.set(edge.windowId, {
       edgeKey,
       startedAt: performance.now(),
-      seed: edge.seed || 0
+      seed: edge.snow.seed,
+      mascot
     });
+    edge.snow.activityTriggered = true;
   }
 
   function drawSledActivities(now) {
@@ -139,7 +193,7 @@
         sledActivities.delete(windowId);
         continue;
       }
-      const elapsed = now - ride.startedAt;
+      const elapsed = Math.max(0, now - ride.startedAt);
       const progress = Math.min(1, elapsed / SLED_RIDE_DURATION);
       const travel = progress * progress * (3 - 2 * progress);
       const width = edge.right - edge.left;
@@ -160,7 +214,6 @@
       const prevY = edge.top - heightAt(Math.max(0, index - 2));
       const slope = Math.max(-0.16, Math.min(0.16, Math.atan2(nextY - prevY, Math.max(1, step * 4)) * 0.55));
       const bob = Math.sin(elapsed * 0.012) * 1.2;
-      const mascot = mascotSprite();
 
       sctx.save();
       sctx.translate(x, surfaceY - 1 + bob);
@@ -195,9 +248,7 @@
       sctx.roundRect(-15, -8, 29, 5, 2);
       sctx.fill();
 
-      if (mascot?.complete && mascot.naturalWidth) {
-        sctx.drawImage(mascot, -14, -38, 28, 27);
-      }
+      sctx.drawImage(ride.mascot, -14, -38, 28, 27);
       // A few kicked-up snow crystals follow the sled.
       sctx.globalAlpha = Math.max(0, 1 - progress) * 0.75;
       sctx.fillStyle = "#fff";
@@ -214,28 +265,24 @@
     sctx.globalAlpha = 1;
   }
 
-  function drawWindowSnow(dt) {
+  function drawWindowSnow(dt, now) {
+    for (const snow of snowWindows.values()) {
+      if (now >= snow.pauseUntil) snow.progress = Math.min(1, snow.progress + dt * .0025);
+    }
     for (const edge of windowEdges.values()) {
       const width = edge.right - edge.left;
       if (width <= 0 || edge.top < -60 || edge.top > H + 4) continue;
       const profile = edge.profile;
-      const pauseUntil = windowPauseUntil.get(edge.windowId) || 0;
-      if (performance.now() >= pauseUntil) edge.progress = Math.min(1, (edge.progress || 0) + dt * 0.0025);
-
-      const cornerClearance = Math.min(48, Math.max(30, width * 0.075));
-      const edgeFade = Math.min(28, Math.max(18, width * 0.045));
-      const smoothStep = (value) => {
-        const t = Math.max(0, Math.min(1, value));
-        return t * t * (3 - 2 * t);
-      };
-      const edgeWeight = (x) => smoothStep((Math.min(x, width - x) - cornerClearance) / edgeFade);
       const step = width / Math.max(1, profile.length - 1);
-
-      // Reveal the same authored contour gradually instead of growing a random strip.
-      for (let i = 0; i < profile.length; i++) {
-        const templateIndex = Math.round(i / Math.max(1, profile.length - 1) * (SNOW_CAP_PROFILE.length - 1));
-        const x = i * step;
-        profile[i] = SNOW_CAP_PROFILE[templateIndex] * 44 * (edge.progress || 0) * edgeWeight(x);
+      const progress = edge.snow.progress;
+      if (edge.drawnProgress !== progress) {
+        let peak = 0;
+        for (let i = 0; i < profile.length; i++) {
+          profile[i] = edge.template[i] * progress;
+          peak = Math.max(peak, profile[i]);
+        }
+        edge.maxHeight = peak;
+        edge.drawnProgress = progress;
       }
 
       const smooth = (i) => {
@@ -247,16 +294,15 @@
         return (a + 2 * b + 3 * c + 2 * d + e) / 9;
       };
       const heightAt = (i, scale = 1) => smooth(i) * scale;
-      const maxHeight = Math.max(0, ...profile);
-      if (maxHeight < 0.35) continue;
-      if (maxHeight >= SLED_SNOW_THRESHOLD && !edge.activityTriggered) {
-        edge.activityTriggered = true;
+      const maxHeight = edge.maxHeight;
+      if (maxHeight < 1.5) continue;
+      if (maxHeight >= SLED_SNOW_THRESHOLD && !edge.snow.activityTriggered) {
         startSledRide(edge.key, edge);
       }
 
       let first = 0, last = profile.length - 1;
-      while (first < profile.length && heightAt(first) < 0.35) first++;
-      while (last > first && heightAt(last) < 0.35) last--;
+      while (first < profile.length && heightAt(first) < 0.8) first++;
+      while (last > first && heightAt(last) < 0.8) last--;
       if (last - first < 2) continue;
 
       // Trace only the snow-covered span. This avoids the thin white line
@@ -296,10 +342,7 @@
       body.addColorStop(1, "rgba(188,210,233,.88)");
       traceSnow(1, 1);
       sctx.fillStyle = body;
-      sctx.shadowColor = "rgba(216,235,255,.34)";
-      sctx.shadowBlur = 8;
       sctx.fill();
-      sctx.shadowBlur = 0;
 
       // Layer 3: translucent icy underside.
       traceSnow(.48, .7);
@@ -326,7 +369,7 @@
       }
       sctx.fillStyle = "rgba(255,255,255,.62)";
       for (let i = first + 3; i < last - 3; i += 7) {
-        if (heightAt(i) > 3 && Math.sin(i * 12.989 + edge.seed) > .15) {
+        if (heightAt(i) > 3 && Math.sin(i * 12.989 + edge.snow.seed) > .15) {
           sctx.beginPath();
           sctx.arc(edge.left + i * step, edge.top - heightAt(i) + 2, 1.05, 0, 6.283);
           sctx.fill();
@@ -358,7 +401,7 @@
     sctx.globalAlpha = 1;
   }
 
-  function updateWindowEdges(payload) {
+  function updateWindowEdges(payload, dropMovedSnow = true) {
     const dpr = Math.max(1, window.devicePixelRatio || 1);
     const originX = (window.screenX || 0);
     const originY = (window.screenY || 0);
@@ -376,26 +419,30 @@
     // The native WinEvent hook identifies the exact HWND that moved.
     // Never infer movement from every changed rectangle in a z-order snapshot:
     // Windows may update several bounds at once even though only one window is dragged.
-    const movedWindow = rects.find((rect) => rect.changed)?.id ?? null;
-    if (movedWindow !== null) {
+    const movedWindow = dropMovedSnow ? rects.find((rect) => rect.changed)?.id : undefined;
+    if (movedWindow !== undefined) {
       releaseWindowSnow(movedWindow);
-      windowPauseUntil.set(movedWindow, now + 1800);
+      const snow = snowWindows.get(movedWindow);
+      if (snow) Object.assign(snow, { progress: 0, pauseUntil: now + 1800, activityTriggered: false });
     }
 
     // A missing HWND is treated as closed/minimized only when it is absent
     // from the fresh enumeration; this path never clears profiles of visible windows.
-    for (const [id] of previousWindowRects) {
+    for (const id of snowWindows.keys()) {
       if (!currentRects.has(id)) {
-        releaseWindowSnow(id);
-        windowPauseUntil.delete(id);
+        sledActivities.delete(id);
+        snowWindows.delete(id);
       }
     }
-    previousWindowRects.clear();
-    for (const [id, rect] of currentRects) previousWindowRects.set(id, rect);
 
     const next = new Map();
     for (let i = 0; i < rects.length; i++) {
       const rect = rects[i];
+      let snow = snowWindows.get(rect.id);
+      if (!snow) {
+        snow = { progress: 0, pauseUntil: rect.id === movedWindow ? now + 1800 : 0, activityTriggered: false, seed: Number(rect.id.slice(-5)) || 0 };
+        snowWindows.set(rect.id, snow);
+      }
       let segments = [[rect.left, rect.right]];
       // EnumWindows returns topmost windows first. Clip edges hidden by windows above.
       for (let j = 0; j < i && segments.length; j++) {
@@ -415,156 +462,137 @@
         if (right - left < 14 || rect.top < -60 || rect.top > H + 4) return;
         const key = rect.id + ":" + index;
         const previous = windowEdges.get(key);
-        const samples = Math.max(8, Math.min(180, Math.ceil((right - left) / 7)));
-        const profile = previous?.profile?.length === samples
-          ? previous.profile
-          : Array.from({ length: samples }, () => 0);
-        next.set(key, {
-          key,
-          windowId: rect.id,
-          left, right, top: rect.top,
-          profile,
-          progress: previous?.progress || 0,
-          activityTriggered: previous?.activityTriggered || false,
-          seed: Number(rect.id.slice(-4)) + index * 17 || 0
-        });
+        const unchanged = previous?.left === left && previous.right === right
+          && previous.top === rect.top && previous.windowLeft === rect.left && previous.windowRight === rect.right;
+        next.set(key, unchanged ? previous : makeSnowEdge(rect, left, right, key, snow));
       });
     }
     windowEdges.clear();
     for (const [id, edge] of next) windowEdges.set(id, edge);
+    if (!windowEdges.size) snowfalls.length = 0;
   }
 
   /* ---------- Салют ---------- */
-  let fxActive = false, fxUntil = 0, nextLaunch = 0, rockets = [], parts = [], waves = [];
+  let fxActive = false, fxUntil = 0, nextLaunch = 0;
+  let rockets = [], parts = [], waves = [];
+  const MAX_FIREWORK_PARTICLES = 216;
+  const MAX_ROCKETS = 4;
   const HUES = [0, 28, 48, 140, 190, 215, 285, 325];
   const rnd = (a, b) => a + Math.random() * (b - a);
+  const fireworkSprites = new Map();
+
+  function fireworkSprite(hue) {
+    if (fireworkSprites.has(hue)) return fireworkSprites.get(hue);
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 24;
+    const ctx = canvas.getContext("2d");
+    const glow = ctx.createRadialGradient(12, 12, 0, 12, 12, 12);
+    glow.addColorStop(0, "white");
+    glow.addColorStop(.23, `hsla(${hue},100%,78%,.98)`);
+    glow.addColorStop(1, `hsla(${hue},100%,60%,0)`);
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 24, 24);
+    fireworkSprites.set(hue, canvas);
+    return canvas;
+  }
+
   function launch() {
-    const k = Math.max(0.7, H / 1080), g = 0.105 * k, rise = H * rnd(0.38, 0.72);
+    const k = Math.max(.7, H / 1080), g = .12 * k;
+    const hue = HUES[Math.floor(Math.random() * HUES.length)];
     rockets.push({
-      x: rnd(0.1, 0.9) * W, y: H + 4, vx: rnd(-0.55, 0.55) * k,
-      vy: -Math.sqrt(2 * g * rise), g, hue: HUES[Math.floor(Math.random() * HUES.length)],
-      trail: [], sparkle: 0
+      x: rnd(.12, .88) * W, y: H + 4, vx: rnd(-.48, .48) * k,
+      vy: -Math.sqrt(2 * g * H * rnd(.35, .65)), g, hue, sprite: fireworkSprite(hue),
     });
   }
-  function burst(x, y, hue) {
-    const k = Math.max(0.7, H / 1080);
-    const kind = Math.floor(Math.random() * 5);
-    const n = Math.round(rnd(105, 165));
-    const base = rnd(3.5, 5.9) * k;
-    const lifeBase = rnd(68, 105);
-    waves.push({ x, y, r: 3, life: 22, max: 22, hue });
-    for (let i = 0; i < n && parts.length < 1050; i++) {
-      const angle = (i / n) * Math.PI * 2 + rnd(-0.035, 0.035);
-      let speed = base * (kind === 0 || kind === 3 ? 0.92 + Math.random() * 0.12 : Math.sqrt(Math.random()));
-      if (kind === 1 && i % 2) speed *= 0.52;
-      if (kind === 2) speed *= 0.68 + Math.random() * 0.42;
-      const life = lifeBase * (kind === 4 ? rnd(0.8, 1.35) : rnd(0.72, 1.12));
-      const gravity = kind === 4 ? 0.105 * k : 0.045 * k;
+
+  function burst({ x, y, hue, sprite }) {
+    const count = Math.min(Math.round(rnd(40, 56)), MAX_FIREWORK_PARTICLES - parts.length);
+    const k = Math.max(.75, H / 1080);
+    if (count < 12) return;
+    if (waves.length < 3) waves.push({ x, y, hue, r: 4, life: 19 });
+    const ring = Math.random() < .45;
+    for (let i = 0; i < count; i++) {
+      const angle = i / count * Math.PI * 2 + rnd(-.06, .06);
+      const speed = rnd(ring ? 3.2 : 1.2, 4.8) * k;
+      const life = rnd(43, 69);
       parts.push({
-        x, y, px: x, py: y,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        gravity, drag: kind === 4 ? 0.991 : 0.982,
-        life, max: life, hue: hue + rnd(-18, 18),
-        size: rnd(1.25, 2.45) * Math.max(k, 0.8),
-        twinkle: Math.random() < 0.38,
-        kind
-      });
-    }
-    // A compact secondary sparkle layer gives each burst a bright, crisp center.
-    for (let i = 0; i < 24 && parts.length < 1100; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = rnd(0.8, 2.1) * k;
-      const life = rnd(22, 42);
-      parts.push({
-        x, y, px: x, py: y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-        gravity: 0.06 * k, drag: 0.96, life, max: life,
-        hue: hue + rnd(-8, 8), size: rnd(1.8, 3.1) * Math.max(k, 0.8),
-        twinkle: true, kind: 5
+        x, y, sprite, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+        size: rnd(5, 9) * k, life, max: life,
       });
     }
   }
-  function startFireworks(sec) {
-    if (!cfg.festive || !cfg.fireworks) return;
+
+  function stopFireworks() {
+    fxActive = false;
+    rockets = [];
+    parts = [];
+    waves = [];
+    fctx.globalAlpha = 1;
+    fctx.globalCompositeOperation = "source-over";
+    fctx.clearRect(0, 0, W, H);
+    fxC.style.display = "none";
+  }
+
+  function startFireworks(seconds) {
+    if (!cfg.festive || !cfg.fireworks || document.hidden) return;
     fxC.style.display = "block";
-    fxStep.finale = false;
-    fxActive = true; fxUntil = performance.now() + sec * 1000; nextLaunch = 0;
+    fxActive = true;
+    fxUntil = performance.now() + Math.max(1, Math.min(30, seconds)) * 1000;
+    nextLaunch = 0;
     ensureLoop();
   }
+
   function fxStep(t, dt) {
-    fctx.globalCompositeOperation = "destination-out";
-    fctx.fillStyle = "rgba(0,0,0,.2)";
-    fctx.fillRect(0, 0, W, H);
-    fctx.globalCompositeOperation = "lighter";
-    if (t < fxUntil && t >= nextLaunch) {
-      const left = fxUntil - t;
-      if (left < 2600 && !fxStep.finale) {
-        fxStep.finale = true;
-        for (let i = 0; i < 9; i++) setTimeout(() => launch(), i * 105);
-      }
+    fctx.clearRect(0, 0, W, H);
+    if (t < fxUntil && t >= nextLaunch && rockets.length < MAX_ROCKETS) {
       launch();
-      nextLaunch = t + (left < 4200 ? rnd(125, 245) : rnd(300, 720));
+      nextLaunch = t + (fxUntil - t < 2800 ? rnd(380, 520) : rnd(640, 920));
     }
 
+    fctx.globalCompositeOperation = "lighter";
     for (let i = rockets.length - 1; i >= 0; i--) {
-      const r = rockets[i];
-      const oldX = r.x, oldY = r.y;
-      r.x += r.vx * dt; r.y += r.vy * dt; r.vy += r.g * dt;
-      r.trail.push({ x: oldX, y: oldY });
-      if (r.trail.length > 9) r.trail.shift();
-      if (r.trail.length > 1) {
-        fctx.beginPath();
-        fctx.moveTo(r.trail[0].x, r.trail[0].y);
-        for (const point of r.trail) fctx.lineTo(point.x, point.y);
-        fctx.strokeStyle = `hsla(${r.hue},100%,78%,.62)`;
-        fctx.lineWidth = 2.2; fctx.stroke();
+      const rocket = rockets[i];
+      rocket.x += rocket.vx * dt;
+      rocket.y += rocket.vy * dt;
+      rocket.vy += rocket.g * dt;
+      fctx.globalAlpha = .8;
+      fctx.drawImage(rocket.sprite, rocket.x - 5, rocket.y - 5, 10, 10);
+      fctx.globalAlpha = .28;
+      fctx.drawImage(rocket.sprite, rocket.x - 3, rocket.y - rocket.vy * 1.5, 6, 9);
+      if (rocket.vy >= -.8) {
+        burst(rocket);
+        rockets.splice(i, 1);
       }
-      fctx.fillStyle = `hsla(${r.hue},100%,88%,.95)`;
-      fctx.shadowBlur = 12; fctx.shadowColor = `hsl(${r.hue} 100% 65%)`;
-      fctx.beginPath(); fctx.arc(r.x, r.y, 2.1, 0, 6.283); fctx.fill();
-      fctx.shadowBlur = 0;
-      r.sparkle++;
-      if (r.sparkle % 4 === 0 && parts.length < 1100) {
-        const life = rnd(12, 22);
-        parts.push({ x:r.x, y:r.y, px:r.x, py:r.y, vx:rnd(-.7,.7), vy:rnd(.1,1.1), gravity:.035, drag:.94, life, max:life, hue:r.hue, size:1.2, twinkle:true, kind:5 });
-      }
-      if (r.vy >= -0.65) { burst(r.x, r.y, r.hue); rockets.splice(i, 1); }
     }
 
     for (let i = waves.length - 1; i >= 0; i--) {
       const wave = waves[i];
-      wave.r += 3.8 * dt;
       wave.life -= dt;
-      fctx.beginPath(); fctx.arc(wave.x, wave.y, wave.r, 0, Math.PI * 2);
-      fctx.strokeStyle = `hsla(${wave.hue},100%,78%,${Math.max(0,wave.life/wave.max)*.45})`;
-      fctx.lineWidth = 2.2; fctx.stroke();
-      if (wave.life <= 0) waves.splice(i, 1);
+      if (wave.life <= 0) { waves.splice(i, 1); continue; }
+      wave.r += 3.6 * dt;
+      fctx.globalAlpha = wave.life / 19 * .28;
+      fctx.strokeStyle = `hsl(${wave.hue} 100% 78%)`;
+      fctx.lineWidth = 1.5;
+      fctx.beginPath();
+      fctx.arc(wave.x, wave.y, wave.r, 0, Math.PI * 2);
+      fctx.stroke();
     }
 
     for (let i = parts.length - 1; i >= 0; i--) {
       const p = parts[i];
-      p.px = p.x; p.py = p.y;
-      p.x += p.vx * dt; p.y += p.vy * dt;
-      p.vx *= p.drag; p.vy = p.vy * p.drag + p.gravity * dt;
       p.life -= dt;
       if (p.life <= 0) { parts.splice(i, 1); continue; }
-      const alpha = Math.max(0, p.life / p.max);
-      const light = 58 + 30 * alpha;
-      if (!p.twinkle || Math.random() > .24) {
-        fctx.beginPath(); fctx.moveTo(p.px, p.py); fctx.lineTo(p.x, p.y);
-        fctx.strokeStyle = `hsla(${p.hue},100%,${light}%,${alpha*.82})`;
-        fctx.lineWidth = p.size; fctx.lineCap = "round"; fctx.stroke();
-      }
-      fctx.fillStyle = `hsla(${p.hue},100%,${Math.min(96,light+8)}%,${alpha})`;
-      fctx.shadowBlur = p.kind === 5 ? 7 : 4;
-      fctx.shadowColor = `hsl(${p.hue} 100% 65%)`;
-      fctx.beginPath(); fctx.arc(p.x, p.y, p.size, 0, 6.283); fctx.fill();
-      fctx.shadowBlur = 0;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= .984;
+      p.vy = p.vy * .984 + .055 * dt;
+      fctx.globalAlpha = p.life / p.max;
+      const size = p.size * (.65 + fctx.globalAlpha * .35);
+      fctx.drawImage(p.sprite, p.x - size / 2, p.y - size / 2, size, size);
     }
-    if (t >= fxUntil && !rockets.length && !parts.length && !waves.length) {
-      fxActive = false; fxStep.finale = false;
-      fctx.globalCompositeOperation = "source-over"; fctx.clearRect(0, 0, W, H); fxC.style.display = "none";
-    }
+    fctx.globalAlpha = 1;
+    fctx.globalCompositeOperation = "source-over";
+    if (t >= fxUntil && !rockets.length && !parts.length && !waves.length) stopFireworks();
   }
 
   /* ---------- Основной цикл: 30 кадров/с и полная пауза вне видимого слоя ---------- */
@@ -592,6 +620,7 @@
   function drawSeason(dt, t) {
     const current = seasonForDate();
     if (current !== season) { season = current; seedSeasonParticles(); }
+    if (season === "winter") return;
     const palette = season === "spring" ? ["#ffd1e1", "#f7b8d0", "#fff0f5"]
       : season === "summer" ? ["#b8ff9b", "#e7ff9a", "#fff2a6"]
       : season === "autumn" ? ["#d87936", "#e9a34b", "#a94f2b", "#efc36a"]
@@ -626,7 +655,8 @@
   }
   seedSeasonParticles();
 
-  const running = () => !document.hidden && cfg.festive;
+  const snowVisible = () => cfg.snowDesktop && windowEdges.size > 0;
+  const running = () => !document.hidden && cfg.festive && (snowVisible() || fxActive || season !== "winter");
   function clearStage() {
     sctx.clearRect(0, 0, W, H);
     fctx.clearRect(0, 0, W, H);
@@ -643,56 +673,76 @@
     const dt = Math.min(3, (last ? (t - last) / 33.3 : 1)) || 1;
     last = t;
     sctx.clearRect(0, 0, W, H);
-    if (cfg.snowDesktop) {
+    if (snowVisible()) {
       for (const f of flakes) {
-        f.y += f.vy * dt; f.x += Math.sin(t * 0.0007 + f.ph) * 0.45 * f.z * dt;
-        if (f.y > H + 10) { f.y = -10; f.x = Math.random() * W; }
-        if (f.x > W + 10) f.x = -10; else if (f.x < -10) f.x = W + 10;
-        sctx.globalAlpha = f.a; sctx.drawImage(sprite, f.x, f.y, f.s, f.s);
+        f.y += f.speed * dt;
+        f.x += (0.18 + Math.sin(t * .00065 + f.phase) * .46) * f.depth * dt;
+        if (f.y > H + 14) { f.y = -14; f.x = Math.random() * W; }
+        if (f.x > W + 14) f.x = -14; else if (f.x < -14) f.x = W + 14;
+        sctx.globalAlpha = f.opacity;
+        sctx.drawImage(f.sprite, f.x, f.y, f.size, f.size);
       }
       sctx.globalAlpha = 1;
     }
-    if (cfg.snowDesktop) {
-      drawWindowSnow(dt);
+    if (snowVisible()) {
+      drawWindowSnow(dt, t);
       drawSledActivities(t);
       drawSnowfalls(dt);
     }
     if (fxActive) fxStep(t, dt);
-    else fctx.clearRect(0, 0, W, H);
     drawSeason(dt, t);
     if (running()) frameTimer = window.setTimeout(() => frame(performance.now()), 33);
     else clearStage();
   }
 
   window.addEventListener("resize", () => { resize(); ensureLoop(); });
-  window.addEventListener("storage", () => {
+  function syncStageLoop() {
+    if (running()) ensureLoop();
+    else {
+      window.clearTimeout(frameTimer);
+      frameTimer = 0;
+      clearStage();
+    }
+  }
+  function applyStageSettings(settings) {
+    if (!settings || typeof settings !== "object") return;
+    const wasSnowing = cfg.festive && cfg.snowDesktop;
     const oldDensity = cfg.density;
-    const oldSnow = cfg.snowDesktop;
-    cfg = read();
-    if (oldDensity !== cfg.density || oldSnow !== cfg.snowDesktop) resize();
-    if (!cfg.snowDesktop) {
+    cfg = settings;
+    const snowing = cfg.festive && cfg.snowDesktop;
+    if (oldDensity !== cfg.density || wasSnowing !== snowing) resize();
+    if (!snowing) {
       windowEdges.clear();
+      snowWindows.clear();
       snowfalls.length = 0;
       sledActivities.clear();
-    }
-    if (!cfg.festive || !cfg.fireworks) {
-      fxActive = false; rockets = []; parts = []; waves = []; fxC.style.display = "none";
-    }
-    ensureLoop();
+    } else if (!wasSnowing) updateWindowEdges(latestWindowBounds, false);
+    if (fxActive && (!cfg.festive || !cfg.fireworks)) stopFireworks();
+    syncStageLoop();
+  }
+  window.addEventListener("storage", (event) => {
+    if (event.key === "aero.festive" || event.key === null) applyStageSettings(read());
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
+      if (fxActive) stopFireworks();
       window.clearTimeout(frameTimer); frameTimer = 0; clearStage();
     } else ensureLoop();
   });
   if (typeof listen === "function") {
-    listen("aero-festive", (e) => { if (e.payload?.type === "fireworks") startFireworks(Number(e.payload.seconds) || 25); }).catch(() => {});
-    listen("aero-window-bounds", (e) => updateWindowEdges(e.payload)).catch(() => {});
+    listen("aero-festive", (e) => {
+      if (e.payload?.type === "fireworks") startFireworks(Number(e.payload.seconds) || 25);
+      if (e.payload?.type === "settings") applyStageSettings(e.payload.settings);
+    }).catch(() => {});
+    listen("aero-window-bounds", (e) => {
+      latestWindowBounds = e.payload;
+      if (cfg.festive && cfg.snowDesktop) updateWindowEdges(latestWindowBounds);
+      syncStageLoop();
+    }).catch(() => {});
     listen("aero-clear-window-snow", () => {
-      for (const edge of windowEdges.values()) {
-        edge.profile.fill(0);
-        edge.progress = 0;
-        edge.activityTriggered = false;
+      for (const snow of snowWindows.values()) {
+        snow.progress = 0;
+        snow.activityTriggered = false;
       }
       sledActivities.clear();
       snowfalls.length = 0;

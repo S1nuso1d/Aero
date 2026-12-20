@@ -81,6 +81,16 @@ test("accepts only known screens and ignores unknown events", () => {
   assert.equal(runtime.dispatch("UNKNOWN_EVENT"), false);
 });
 
+test("tracks Focus across collapse and rejects the retired Tools screen", () => {
+  const runtime = new AeroRuntime();
+  runtime.dispatch("EXPAND");
+  runtime.dispatch("SCREEN_CHANGED", { screen: "focus" });
+  runtime.dispatch("COLLAPSE");
+  runtime.dispatch("EXPAND");
+  runtime.dispatch("SCREEN_CHANGED", { screen: "tools" });
+  assert.equal(runtime.snapshot().activeScreen, "focus");
+});
+
 test("notifies subscribers and supports unsubscribe", () => {
   const runtime = new AeroRuntime();
   const modes = [];

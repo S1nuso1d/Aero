@@ -2,7 +2,7 @@
 *{box-sizing:border-box;margin:0} [hidden]{display:none!important}
 html,body{width:100%;height:100%;overflow:hidden;background:transparent;color:var(--text);font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;user-select:none}
 button,input{font:inherit}button{color:inherit;border:0;cursor:pointer}button:disabled{cursor:default}
-#island.aero-window{position:absolute;inset:0 auto auto 50%;transform:translateX(-50%);width:760px;height:520px;padding:12px;border:1px solid rgba(255,255,255,.07);border-radius:24px;background:linear-gradient(145deg,#19191f 0%,#111116 100%);box-shadow:0 20px 70px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.04);overflow:hidden}
+#island.aero-window{position:absolute;inset:0 auto auto 50%;translate:-50% 0;width:760px;height:520px;padding:12px;border:1px solid rgba(255,255,255,.07);border-radius:24px;background:linear-gradient(145deg,#19191f 0%,#111116 100%);box-shadow:0 20px 70px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.04);overflow:hidden}
 .topbar{height:36px;display:grid;grid-template-columns:292px 1fr 132px;align-items:center;padding:0 4px 8px;border-bottom:1px solid rgba(255,255,255,.035)}
 .navigation{display:flex;align-items:center;gap:7px}.nav-button,.window-action{width:31px;height:31px;display:grid;place-items:center;border-radius:11px;background:transparent;color:#9b9ba6;transition:background .16s,color .16s}
 .nav-button svg,.window-action svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -146,7 +146,6 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 
 /* ---------- Hover Dynamic Island: compact panda / time / weather ---------- */
 #island.aero-window{
-  transform:translateX(-50%);
   transform-origin:top center;
   transition:width .34s cubic-bezier(.2,.82,.22,1),height .34s cubic-bezier(.2,.82,.22,1),padding .34s cubic-bezier(.2,.82,.22,1),border-radius .34s cubic-bezier(.2,.82,.22,1),box-shadow .28s ease;
 }
@@ -158,12 +157,13 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   justify-content:center;
   gap:10px;
   padding:0 15px;
-  border:1px solid rgba(255,255,255,.075);
+  border:1px solid rgba(255,255,255,.15);
   border-radius:999px;
-  background:linear-gradient(145deg,rgba(29,29,37,.98),rgba(15,15,20,.98));
-  box-shadow:0 8px 28px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.07);
+  background:linear-gradient(180deg,#1c1c23,var(--bg));
+  box-shadow:0 4px 12px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.045);
   white-space:nowrap;
 }
+.compact-island:focus-visible{outline-offset:-3px}
 .compact-panda{width:34px;height:30px;display:grid;place-items:center;flex:0 0 34px}
 .compact-panda svg{width:34px;height:30px;display:block;overflow:visible}
 .compact-time,.compact-temp{font-size:13px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.015em;color:#f4f4f8}
@@ -180,14 +180,10 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   box-shadow:none!important;
   overflow:visible!important;
 }
-#island.is-collapsed .compact-island{display:flex;animation:compact-pill-in .28s cubic-bezier(.2,.82,.22,1) both}
+#island.is-collapsed .compact-island{display:flex}
 #island.is-collapsed .topbar,#island.is-collapsed .screen{display:none!important}
 #island.is-expanded .compact-island{display:none}
-#island.is-expanded{overflow:hidden}
-@keyframes compact-pill-in{
-  from{opacity:.55;transform:translateY(-3px) scale(.96)}
-  to{opacity:1;transform:translateY(0) scale(1)}
-}
+#island.is-expanded{height:var(--expanded-height,520px);overflow:hidden}
 #island.is-collapsed .compact-panda svg{animation:panda-float 3.8s ease-in-out infinite}
 @keyframes panda-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
 @media(prefers-reduced-motion:reduce){
@@ -578,6 +574,28 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   font-weight:500;
   line-height:1.2;
 }
+.compact-equalizer{
+  display:flex;
+  flex:none;
+  align-items:center;
+  gap:2px;
+  color:color-mix(in srgb,var(--accent) 80%,white);
+}
+.compact-equalizer i{
+  width:2px;
+  height:12px;
+  border-radius:2px;
+  background:currentColor;
+  transform:scaleY(.5);
+}
+.compact-equalizer i:nth-child(2){transform:scaleY(.8)}
+@media(prefers-reduced-motion:no-preference){
+  #island.is-collapsed .compact-island.has-media .compact-equalizer i{
+    animation:eq .78s ease-in-out infinite alternate;
+  }
+  #island.is-collapsed .compact-island.has-media .compact-equalizer i:nth-child(2){animation-delay:-.42s}
+  #island.is-collapsed .compact-island.has-media .compact-equalizer i:nth-child(3){animation-delay:-.23s}
+}
 .compact-island.has-media{
   grid-template-columns:36px minmax(0,1fr) auto;
   gap:10px;
@@ -607,12 +625,11 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   pointer-events:none;
 }
 #island.is-collapsed{
-  width:360px!important;
-  height:58px!important;
+  width:var(--compact-width)!important;
+  height:var(--compact-height)!important;
 }
 #island.is-collapsed .compact-island{
   display:grid;
-  animation:compact-pill-in .3s cubic-bezier(.2,.82,.22,1) both;
 }
 #island.is-collapsed .compact-island.has-media .compact-panda svg{
   animation:panda-float 3.8s ease-in-out infinite;
@@ -1043,6 +1060,8 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 
 /* ---------- Refined Dynamic Island morph: smooth expand / collapse ---------- */
 #island.aero-window{
+  --compact-width:360px;
+  --compact-height:58px;
   transition:
     width .56s cubic-bezier(.22,1,.36,1),
     height .56s cubic-bezier(.22,1,.36,1),
@@ -1061,6 +1080,9 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
     box-shadow .48s ease;
 }
 #island .compact-island{
+  inset:0 auto auto calc(50% - var(--compact-width) / 2);
+  width:var(--compact-width);
+  height:var(--compact-height);
   display:flex!important;
   opacity:0;
   visibility:hidden;
@@ -1149,10 +1171,10 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 /* The compact pill uses fixed visual anchors instead of competing grid/flex rules. */
 #island.is-collapsed .compact-island{
   position:absolute!important;
-  inset:0!important;
+  inset:0 auto auto calc(50% - var(--compact-width) / 2)!important;
   display:block!important;
-  width:100%!important;
-  height:100%!important;
+  width:var(--compact-width)!important;
+  height:var(--compact-height)!important;
   padding:0!important;
   overflow:hidden!important;
 }
@@ -1223,7 +1245,7 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 #island.is-collapsed .compact-island .compact-track{
   position:absolute!important;
   left:64px!important;
-  right:64px!important;
+  right:68px!important;
   top:50%!important;
   display:flex!important;
   align-items:center!important;
@@ -3622,12 +3644,12 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 }
 #screen-home .weather-v3-today,#screen-home .weather-v3-tomorrow{
  display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;
- gap:9px!important;min-width:0!important;min-height:0!important;
+ gap:4px!important;min-width:0!important;min-height:0!important;
 }
 #screen-home .weather-v3-today{padding-right:13px!important;border-right:1px solid rgba(255,255,255,.09)!important}
 #screen-home .weather-v3-label{
  display:inline-flex!important;align-items:center!important;align-self:flex-start!important;
- min-height:22px!important;max-width:100%!important;padding:3px 9px!important;
+ min-height:20px!important;max-width:100%!important;padding:3px 9px!important;
  border:1px solid rgba(157,188,242,.24)!important;border-radius:999px!important;
  background:rgba(157,188,242,.07)!important;color:rgba(225,232,247,.9)!important;
  font-size:9px!important;font-weight:500!important;line-height:1.2!important;letter-spacing:0!important;
@@ -3651,12 +3673,12 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
  line-height:1.15!important;letter-spacing:-.02em!important;white-space:nowrap!important;
 }
 #screen-home .weather-v3-details{
- display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
- flex-wrap:nowrap!important;gap:13px!important;width:100%!important;min-width:0!important;
+ display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+ gap:2px!important;width:100%!important;min-width:0!important;
 }
 #screen-home .weather-v3-description{
- display:block!important;flex:0 1 auto!important;min-width:0!important;
- overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+ display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+ min-width:0!important;overflow:hidden!important;white-space:normal!important;
  font-size:10px!important;font-weight:400!important;line-height:1.35!important;color:var(--text)!important;
 }
 #screen-home .weather-v3-wind{
@@ -3673,9 +3695,8 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
  display:block!important;margin:0!important;font-size:10px!important;font-weight:400!important;
  line-height:1.3!important;color:var(--muted)!important;white-space:nowrap!important;
 }
-#screen-home .weather-v3-tomorrow{gap:9px!important}
 #screen-home .weather-v3-forecast{
- display:flex!important;align-items:center!important;flex:1 1 auto!important;
+ display:flex!important;align-items:center!important;flex:0 0 auto!important;
  min-width:0!important;min-height:26px!important;width:100%!important;
 }
 #screen-home .weather-v3-forecast-row{
@@ -4004,28 +4025,43 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 .topbar .navigation .nav-button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 80%,white);outline-offset:3px}
 
 
-/* Home dashboard: restore brightness and give each radio tile enough vertical room. */
+/* Dashboard controls */
 #screen-home .system-grid{
-  height:136px!important;
-  min-height:136px!important;
-  flex:0 0 136px!important;
-  grid-template-rows:repeat(2,minmax(64px,1fr))!important;
-  row-gap:7px!important;
-  padding-top:4px!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  grid-template-rows:minmax(76px,1fr)!important;
+  gap:8px!important;
+  height:auto!important;
+  min-height:76px!important;
+  flex:1 1 auto!important;
+  padding:0!important;
   overflow:visible!important;
 }
 #screen-home .system-tile{
-  min-height:64px!important;
-  height:64px!important;
-  gap:3px!important;
+  min-height:76px!important;
+  height:auto!important;
+  gap:4px!important;
   justify-content:center!important;
-  overflow:visible!important;
+  background:#26262f;
+  border:1px solid var(--line);
+  border-radius:12px;
+}
+#screen-home .system-tile:not(:disabled):hover{
+  background:#2e2f39;
+  border-color:rgba(255,255,255,.15);
+}
+#screen-home .system-tile.is-on{
+  background:color-mix(in srgb,#6aa8ff 11%,#25252e);
+  border-color:color-mix(in srgb,#6aa8ff 24%,var(--line));
+}
+#screen-home #microphone-tile.is-on{
+  background:color-mix(in srgb,#ffb854 10%,#25252e);
+  border-color:color-mix(in srgb,#ffb854 24%,var(--line));
 }
 #screen-home .system-tile .system-icon{flex:0 0 31px!important;width:31px!important;height:31px!important;min-height:31px!important;min-width:31px!important}
 #screen-home .system-tile .system-icon svg{width:19px!important;height:19px!important;flex-basis:19px!important;min-width:19px!important;min-height:19px!important}
-#screen-home .system-tile b{line-height:12px!important;min-height:12px!important}
-#screen-home .system-tile small{line-height:11px!important;min-height:11px!important;margin-top:0!important}
-#screen-home .controls-card{gap:3px!important}
+#screen-home .system-tile b{font-size:11px!important;line-height:14px!important;min-height:14px!important}
+#screen-home .system-tile small{font-size:10px!important;line-height:12px!important;min-height:12px!important;margin-top:0!important}
+#screen-home .controls-card{gap:8px!important}
 #screen-home .display-control-row{gap:6px!important}
 #screen-home .display-control-row select.device-select{flex:0 1 104px!important;width:104px!important;min-width:72px!important;max-width:104px!important}
 #screen-home .display-control-row #display-brightness{min-width:22px!important;flex:1 1 auto!important}
@@ -4035,12 +4071,6 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
 .topbar .navigation{flex:0 0 330px!important;gap:12px!important}
 .topbar .navigation .nav-button{width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;flex:0 0 46px!important}
 .topbar .navigation .nav-button svg{width:26px!important;height:26px!important;flex:0 0 26px!important}
-
-/* Ten compact control tiles: preserve future phone and security entries beside live toggles. */
-#screen-home .system-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important}
-#screen-home .system-tile b{font-size:9px!important;letter-spacing:-.02em!important}
-#screen-home .system-tile small{font-size:8px!important}
-
 
 /* Unified system controls: identical slider lengths and always-visible monitor selection. */
 #screen-home .audio-control-row{gap:6px!important}
@@ -4143,6 +4173,70 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 78%,white
   #screen-home .display-control-row>#display-monitor-select{flex-basis:82px!important;width:82px!important;min-width:64px!important}
 }
 
+/* Dashboard header, live shortcuts and accent palette */
+.home-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:1px 2px 3px;
+}
+.home-heading h1{margin:0;color:var(--text);font-size:21px;font-weight:720;line-height:1.15}
+.home-heading p{margin:4px 0 0;color:#a6a6b3;font-size:11px;line-height:1.2}
+.home-heading p::first-letter{text-transform:uppercase}
+#island:has(#screen-home.active) .topbar-date{display:none}
+.home-action{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:34px;
+  padding:0 10px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:#272730;
+  color:var(--text);
+  font-size:11px;
+  font-weight:650;
+  white-space:nowrap;
+  transition:background .16s ease,border-color .16s ease;
+}
+.home-action:hover{background:#32323d;border-color:rgba(255,255,255,.15)}
+.home-action svg{width:16px;height:16px;flex:none;fill:none;stroke:#b8c5e0;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.home-settings-link{background:transparent}
+.home-actions{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:10px}
+.home-palette{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  min-width:0;
+  min-height:54px;
+  padding:8px 10px;
+}
+.home-action-error{width:100%;margin:0;color:#ffadad;font-size:11px}
+.home-palette{position:relative;justify-content:space-between}
+.home-palette .swatches{gap:7px}
+.home-palette .swatches button{width:19px;height:19px;border-radius:6px;box-shadow:none}
+.home-palette .custom-color-panel{bottom:calc(100% + 6px);right:0}
+#screen-home .home-palette>.section-label{white-space:nowrap;letter-spacing:.04em}
+#screen-home .controls-card>.audio-control-row{
+  flex:0 0 35px!important;
+  height:35px!important;
+  min-height:35px!important;
+  padding:0 7px!important;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:#18181f;
+}
+#island.is-expanded:has(#screen-home.active,#screen-settings.active){width:min(760px,100%)}
+@media(max-width:700px){
+  #island #screen-home.active{overflow:auto}
+  #screen-home .home-grid{flex:0 0 auto!important;grid-template-columns:minmax(0,1fr)!important}
+  #screen-home .home-side{grid-template-rows:146px minmax(122px,auto)!important}
+  .home-actions{grid-template-columns:minmax(0,1fr)}
+  .home-palette{justify-content:flex-start;gap:12px}
+}
+@media(prefers-reduced-motion:reduce){.home-action{transition:none}}
 
 /* ---------- Smooth lyric handoff ---------- */
 #screen-music .lyrics-content{scroll-behavior:smooth}

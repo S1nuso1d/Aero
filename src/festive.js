@@ -4,11 +4,11 @@
   const island = $("island");
   const tauri = window.__TAURI__;
   const KEY = "aero.festive";
-  const DEFAULTS = { festive: true, snowDesktop: true, fireworks: true, countdown: true, density: "normal" };
+  const DEFAULTS = { festive: true, snowDesktop: true, fireworks: true, countdown: true, musicLights: true, density: "normal" };
   const cfg = { ...DEFAULTS };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
-    for (const key of ["festive", "snowDesktop", "fireworks", "countdown"]) {
+    for (const key of ["festive", "snowDesktop", "fireworks", "countdown", "musicLights"]) {
       if (typeof saved[key] === "boolean") cfg[key] = saved[key];
     }
     if (["low", "normal", "high"].includes(saved.density)) cfg.density = saved.density;
@@ -21,21 +21,52 @@
   const emit = (name, payload) => { try { tauri?.event?.emit?.(name, payload)?.catch?.(() => {}); } catch {} };
 
   /* ---------- Гирлянда ---------- */
-  const COLORS = ["#ff5a6a", "#ffd23f", "#4fe08a", "#5aa9ff", "#ff9a3d", "#c77dff"];
-  function garland(count, cls) {
-    const g = document.createElement("div");
-    g.className = `garland ${cls}`;
+  let musicPlaying = false;
+  function syncMusicLights() {
+    island.classList.toggle("garland-playing", musicPlaying && cfg.musicLights);
+  }
+  window.addEventListener("aero-media-state", (event) => {
+    const playing = Boolean(event.detail?.available && event.detail?.playing);
+    if (playing === musicPlaying) return;
+    musicPlaying = playing;
+    syncMusicLights();
+  });
+
+  function garland(compact) {
+    const width = compact ? 360 : 720;
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    g.setAttribute("class", `garland ${compact ? "g-compact" : "g-full"}`);
+    g.setAttribute("viewBox", `0 0 ${width} ${compact ? 58 : 16}`);
+    g.setAttribute("preserveAspectRatio", "none");
     g.setAttribute("aria-hidden", "true");
-    for (let i = 0; i < count; i++) {
-      const b = document.createElement("i");
-      b.style.cssText = `--c:${COLORS[i % COLORS.length]};--len:${2 + Math.round(2 + 2 * Math.sin(i * 1.7))}px;--d:${((i * 0.37) % 2.4).toFixed(2)}s`;
-      g.appendChild(b);
+    const glowId = compact ? "garland-glow-compact" : "garland-glow-full";
+    const wire = [];
+    const bulbs = [];
+    const rows = compact ? [{ y: 5, count: 15 }, { y: 48, count: 17 }] : [{ y: 2, count: 29 }];
+    for (const { y, count } of rows) {
+      const step = (width - 48) / (count - 1);
+      let path = `M24 ${y}`;
+      for (let n = 0; n < count; n++) {
+        const x = 24 + n * step;
+        const bulbY = y + (n % 2 === 0 ? 2 : 5);
+        if (n > 0) path += ` Q${x - step / 2} ${y + 6} ${x} ${y}`;
+        bulbs.push(`<g class="garland-light" style="--bulb-delay:${(-n * .13).toFixed(2)}s">
+          <path d="M${x.toFixed(1)} ${y}v${bulbY - y}" class="garland-wire"/>
+          <circle cx="${x.toFixed(1)}" cy="${bulbY}" r="6" fill="url(#${glowId})"/>
+          <circle cx="${x.toFixed(1)}" cy="${bulbY}" r="1.8" class="garland-bulb"/>
+        </g>`);
+      }
+      wire.push(`<path class="garland-wire" d="${path}"/>`);
     }
+    const snow = compact ? '<path class="garland-snow" d="M34 4C51 4 57 1 74 2S102 4 115 2 145 1 155 2 181 4 198 2 216 0 235 2 265 4 278 2 303 3 326 4C325 6 318 7 311 7Q300 5 293 7T274 7 253 7 232 7 211 7 190 7 168 7 146 7 123 7 103 7 82 7 61 7 42 7Q35 7 34 4Z"/>' : "";
+    g.innerHTML = `<defs><radialGradient id="${glowId}">
+      <stop stop-color="#ffce73" stop-opacity=".85"/><stop offset="1" stop-color="#ffad40" stop-opacity="0"/>
+      </radialGradient></defs>${snow}${wire.join("")}${bulbs.join("")}`;
     return g;
   }
-  island.prepend(garland(18, "g-full"));
+  island.prepend(garland(false));
   const compact = $("compact-island");
-  compact?.prepend(garland(9, "g-compact"));
+  compact?.prepend(garland(true));
 
   /* ---------- Элементы отсчёта ---------- */
   const final = document.createElement("div");
@@ -134,6 +165,8 @@
 
   function apply() {
     island.classList.toggle("festive-on", cfg.festive);
+    island.classList.toggle("festive-snow", cfg.festive && cfg.snowDesktop);
+    syncMusicLights();
     $("panda")?.classList.toggle("festive", cfg.festive);
     $("topbar-mascot")?.classList.toggle("festive", cfg.festive);
     if (!cfg.festive || !cfg.fireworks) {
@@ -142,6 +175,12 @@
     }
     publishPauseState();
     renderNY();
+    publishStageSettings();
+  }
+  function publishStageSettings() {
+    emit("aero-festive", { type: "settings", settings: {
+      festive: cfg.festive, snowDesktop: cfg.snowDesktop, density: cfg.density, fireworks: cfg.fireworks,
+    } });
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch {}
@@ -181,6 +220,7 @@
     const addRow = (parent, title, description, key, options = {}) => {
       const card = document.createElement("section");
       card.className = "settings-item";
+      card.id = `setting-${key}`;
       card.dataset.setting = key;
       const row = document.createElement("div");
       row.className = "settings-item-row";
@@ -201,6 +241,7 @@
         toggle.setAttribute("aria-label", title);
         const input = options.switchInput;
         input.classList.add("settings-switch-input");
+        input.setAttribute("aria-label", title);
         toggle.append(input, document.createElement("span"));
         toggle.lastElementChild.className = "settings-switch-track";
         row.appendChild(toggle);
@@ -211,6 +252,7 @@
         const input = document.createElement("input");
         input.type = "checkbox";
         input.className = "settings-switch-input";
+        input.setAttribute("aria-label", title);
         input.dataset.key = key;
         input.checked = Boolean(options.switchValue);
         const track = document.createElement("span");
@@ -227,18 +269,22 @@
       } else {
         const trigger = document.createElement("button");
         trigger.type = "button";
-        trigger.className = "settings-item-trigger";
+        trigger.className = "settings-item-row settings-item-trigger";
         trigger.setAttribute("aria-expanded", "false");
+        trigger.setAttribute("aria-controls", `setting-panel-${key}`);
         valueNode = document.createElement("span");
         valueNode.className = "settings-item-value";
         valueNode.textContent = options.value || "";
         const chevron = document.createElement("span");
         chevron.className = "settings-item-chevron";
         chevron.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>';
-        trigger.append(valueNode, chevron);
-        row.appendChild(trigger);
+        const trailing = document.createElement("span");
+        trailing.className = "settings-item-trailing";
+        trailing.append(valueNode, chevron);
+        trigger.append(copy, trailing);
         panel = document.createElement("div");
         panel.className = "settings-inline-panel";
+        panel.id = `setting-panel-${key}`;
         panel.hidden = true;
         trigger.addEventListener("click", () => {
           const opening = panel.hidden;
@@ -250,7 +296,7 @@
             trigger.setAttribute("aria-expanded", "true");
           }
         });
-        card.append(row, panel);
+        card.append(trigger, panel);
       }
       if (!panel) card.appendChild(row);
       parent.appendChild(card);
@@ -262,6 +308,13 @@
 
     const main = section("Основное");
     if (autoInput) addSwitch(main, "Автозапуск", "Запускать Aero при входе в Windows", "autostart", autoInput.checked, autoInput);
+
+    const deviceControls = document.getElementById("reference-device-controls");
+    if (deviceControls) {
+      const { panel } = addRow(main, "Устройства Windows", "Ввод звука, яркость, ночной свет и монитор", "devices", { value: "Открыть" });
+      deviceControls.hidden = false;
+      panel.appendChild(deviceControls);
+    }
 
     const appearance = section("Оформление");
     const accent = addRow(appearance, "Цвет акцента", "Цвет выделения элементов интерфейса", "accent", { value: labelColor(localStorage.getItem("accent") || "#ffc83d") });
@@ -276,11 +329,7 @@
         button.style.setProperty("--chip-color", color);
         button.setAttribute("aria-label", "Выбрать цвет " + labelColor(color));
         button.setAttribute("aria-pressed", String((localStorage.getItem("accent") || "#ffc83d").toLowerCase() === color));
-        button.addEventListener("click", () => {
-          window.dispatchEvent(new CustomEvent("aero-accent-select", { detail: color }));
-          accent.valueNode.textContent = labelColor(color);
-          palette.querySelectorAll("button").forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
-        });
+        button.addEventListener("click", () => window.dispatchEvent(new CustomEvent("aero-accent-select", { detail: color })));
         palette.appendChild(button);
       }
       const custom = document.createElement("div");
@@ -295,8 +344,12 @@
       applyColor.textContent = "Применить свой цвет";
       applyColor.addEventListener("click", () => {
         window.dispatchEvent(new CustomEvent("aero-accent-select", { detail: picker.value }));
-        accent.valueNode.textContent = labelColor(picker.value);
-        palette.querySelectorAll("button").forEach((item) => item.setAttribute("aria-pressed", String(item.dataset.color === picker.value.toLowerCase())));
+      });
+      window.addEventListener("aero-accent-changed", (event) => {
+        const color = event.detail;
+        accent.valueNode.textContent = labelColor(color);
+        picker.value = color;
+        palette.querySelectorAll("button").forEach((item) => item.setAttribute("aria-pressed", String(item.dataset.color === color)));
       });
       custom.append(picker, applyColor);
       accent.panel.append(palette, custom);
@@ -330,6 +383,7 @@
 
     const atmosphere = section("Атмосфера Aero");
     addSwitch(atmosphere, "Новогоднее оформление", "Гирлянда и шапочка на маскоте", "festive", cfg.festive);
+    addSwitch(atmosphere, "Гирлянда при музыке", "Мягкая пульсация во время воспроизведения", "musicLights", cfg.musicLights);
 
     const effects = section("Снег и эффекты");
     addSwitch(effects, "Снег на рабочем столе", "Снегопад и сугробы на окнах", "snowDesktop", cfg.snowDesktop);
@@ -396,6 +450,9 @@
   /* ---------- События приложения ---------- */
   const listen = tauri?.event?.listen;
   if (typeof listen === "function") {
+    listen("aero-stage-ready", publishStageSettings)
+      .then(publishStageSettings)
+      .catch((error) => console.warn("Не удалось подключить настройки праздничного слоя:", error));
     listen("aero-fullscreen-changed", (e) => { fullscreen = Boolean(e.payload); fullscreenKnown = true; publishPauseState(); }).catch(() => {});
     listen("aero-pause-changed", (e) => { paused = Boolean(e.payload); publishPauseState(); }).catch(() => {});
     listen("aero-open-settings", () => { paused = false; publishPauseState(); }).catch(() => {});

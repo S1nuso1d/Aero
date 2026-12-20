@@ -9,13 +9,18 @@ use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 mod stage;
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
-struct WindowBounds { id: i64, left: i32, top: i32, right: i32, bottom: i32, changed: bool }
+struct WindowBounds {
+    id: i64,
+    left: i32,
+    top: i32,
+    right: i32,
+    bottom: i32,
+    changed: bool,
+}
 
 /// Центрирует окно по горизонтали на основном мониторе с небольшим отступом сверху.
 fn center_top(win: &WebviewWindow, width: f64) -> Result<(), String> {
-    let monitor = win
-        .primary_monitor()
-        .map_err(|error| error.to_string())?;
+    let monitor = win.primary_monitor().map_err(|error| error.to_string())?;
 
     if let Some(monitor) = monitor {
         let scale = monitor.scale_factor();
@@ -65,7 +70,6 @@ fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), String> {
     .map_err(|error| error.to_string())
 }
 
-
 #[derive(Clone, Serialize)]
 struct MediaState {
     available: bool,
@@ -89,7 +93,6 @@ struct DisplayMonitor {
     primary: bool,
 }
 
-
 #[derive(Clone, Serialize)]
 struct SystemRadioState {
     wifi_enabled: Option<bool>,
@@ -100,9 +103,7 @@ struct SystemRadioState {
 mod system_radios {
     use super::SystemRadioState;
     use windows::Devices::Radios::{Radio, RadioAccessStatus, RadioKind, RadioState};
-    use windows::Win32::System::WinRT::{
-        RoInitialize, RoUninitialize, RO_INIT_MULTITHREADED,
-    };
+    use windows::Win32::System::WinRT::{RoInitialize, RoUninitialize, RO_INIT_MULTITHREADED};
 
     fn with_winrt<T>(action: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
         unsafe {
@@ -120,12 +121,16 @@ mod system_radios {
             .join()
             .map_err(|error| format!("Не удалось завершить поиск радиомодулей: {error}"))?;
 
-        let count = collection.Size()
+        let count = collection
+            .Size()
             .map_err(|error| format!("Не удалось прочитать список радиомодулей: {error}"))?;
         let mut result = Vec::with_capacity(count as usize);
         for index in 0..count {
-            result.push(collection.GetAt(index)
-                .map_err(|error| format!("Не удалось получить радиомодуль: {error}"))?);
+            result.push(
+                collection
+                    .GetAt(index)
+                    .map_err(|error| format!("Не удалось получить радиомодуль: {error}"))?,
+            );
         }
         Ok(result)
     }
@@ -157,7 +162,7 @@ mod system_radios {
         })
     }
 
-    pub fn set_state(kind_name: &str, enabled: bool) -> Result<(), String> {
+    pub fn set_state(kind_name: &str, enabled: bool) -> Result<bool, String> {
         with_winrt(|| {
             let kind = match kind_name {
                 "wifi" => RadioKind::WiFi,
@@ -175,7 +180,7 @@ mod system_radios {
 
             let items = radios()?;
             let mut changed = 0usize;
-            for radio in items {
+            for radio in &items {
                 if radio.Kind().map_err(|error| error.to_string())? != kind {
                     continue;
                 }
@@ -183,17 +188,26 @@ mod system_radios {
                 if current == RadioState::Disabled || current == RadioState::Unknown {
                     continue;
                 }
-                let target = if enabled { RadioState::On } else { RadioState::Off };
+                let target = if enabled {
+                    RadioState::On
+                } else {
+                    RadioState::Off
+                };
                 if current == target {
                     changed += 1;
                     continue;
                 }
-                let result = radio.SetStateAsync(target)
+                let result = radio
+                    .SetStateAsync(target)
                     .map_err(|error| format!("Не удалось отправить команду радиомодулю: {error}"))?
                     .join()
-                    .map_err(|error| format!("Не удалось изменить состояние радиомодуля: {error}"))?;
+                    .map_err(|error| {
+                        format!("Не удалось изменить состояние радиомодуля: {error}")
+                    })?;
                 if result != RadioAccessStatus::Allowed {
-                    return Err("Windows или аппаратный переключатель запретили изменение состояния".into());
+                    return Err(
+                        "Windows или аппаратный переключатель запретили изменение состояния".into(),
+                    );
                 }
                 changed += 1;
             }
@@ -201,7 +215,7 @@ mod system_radios {
             if changed == 0 {
                 return Err("Подходящий радиомодуль не найден или отключён аппаратно".into());
             }
-            Ok(())
+            kind_enabled(&items, kind)?.ok_or_else(|| "Радиомодуль стал недоступен".to_string())
         })
     }
 }
@@ -212,23 +226,23 @@ mod system_radios {
     pub fn get_state() -> Result<SystemRadioState, String> {
         Err("Управление радиомодулями доступно только в Windows".into())
     }
-    pub fn set_state(_kind: &str, _enabled: bool) -> Result<(), String> {
+    pub fn set_state(_kind: &str, _enabled: bool) -> Result<bool, String> {
         Err("Управление радиомодулями доступно только в Windows".into())
     }
 }
 
 #[tauri::command]
-fn get_system_radio_state() -> Result<SystemRadioState, String> {
-    std::thread::spawn(system_radios::get_state)
-        .join()
-        .map_err(|_| "Поток чтения состояния радиомодулей завершился аварийно".to_string())?
+async fn get_system_radio_state() -> Result<SystemRadioState, String> {
+    tauri::async_runtime::spawn_blocking(system_radios::get_state)
+        .await
+        .map_err(|error| format!("Поток чтения состояния радиомодулей завершился: {error}"))?
 }
 
 #[tauri::command]
-fn set_system_radio_state(kind: String, enabled: bool) -> Result<(), String> {
-    std::thread::spawn(move || system_radios::set_state(&kind, enabled))
-        .join()
-        .map_err(|_| "Поток изменения состояния радиомодулей завершился аварийно".to_string())?
+async fn set_system_radio_state(kind: String, enabled: bool) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || system_radios::set_state(&kind, enabled))
+        .await
+        .map_err(|error| format!("Поток изменения состояния радиомодулей завершился: {error}"))?
 }
 
 #[derive(Clone, Serialize)]
@@ -271,35 +285,31 @@ impl MediaState {
 #[cfg(target_os = "windows")]
 mod media {
     use super::MediaState;
-    use tauri::{AppHandle, Emitter};
     use base64::engine::general_purpose::STANDARD as BASE64;
     use base64::Engine as _;
     use std::sync::{Mutex, OnceLock};
-    use windows::core::{GUID, Interface, PWSTR};
+    use tauri::{AppHandle, Emitter};
+    use windows::core::{Interface, GUID, PWSTR};
+    use windows::Foundation::TypedEventHandler;
     use windows::Media::Control::{
-        GlobalSystemMediaTransportControlsSession,
+        CurrentSessionChangedEventArgs, GlobalSystemMediaTransportControlsSession,
         GlobalSystemMediaTransportControlsSessionManager,
         GlobalSystemMediaTransportControlsSessionMediaProperties,
-        GlobalSystemMediaTransportControlsSessionPlaybackStatus,
-        CurrentSessionChangedEventArgs, SessionsChangedEventArgs,
-        MediaPropertiesChangedEventArgs, PlaybackInfoChangedEventArgs,
-        TimelinePropertiesChangedEventArgs,
+        GlobalSystemMediaTransportControlsSessionPlaybackStatus, MediaPropertiesChangedEventArgs,
+        PlaybackInfoChangedEventArgs, SessionsChangedEventArgs, TimelinePropertiesChangedEventArgs,
     };
-    use windows::Foundation::TypedEventHandler;
     use windows::Storage::Streams::DataReader;
     use windows::Win32::Foundation::CloseHandle;
     use windows::Win32::Media::Audio::{
-        eMultimedia, eRender, IAudioSessionControl2, IAudioSessionManager2,
-        IMMDeviceEnumerator, ISimpleAudioVolume, MMDeviceEnumerator,
+        eMultimedia, eRender, IAudioSessionControl2, IAudioSessionManager2, IMMDeviceEnumerator,
+        ISimpleAudioVolume, MMDeviceEnumerator,
     };
     use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_ALL};
     use windows::Win32::System::Threading::{
         OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
         PROCESS_QUERY_LIMITED_INFORMATION,
     };
-    use windows::Win32::System::WinRT::{
-        RoInitialize, RoUninitialize, RO_INIT_MULTITHREADED,
-    };
+    use windows::Win32::System::WinRT::{RoInitialize, RoUninitialize, RO_INIT_MULTITHREADED};
 
     struct WinRtGuard;
 
@@ -375,23 +385,41 @@ mod media {
 
     fn audio_session_volume(source_app_id: &str) -> Option<ISimpleAudioVolume> {
         let source = source_app_id.to_lowercase();
-        let process_hint = if source.contains("spotify") { "spotify" }
-            else if source.contains("yandex") { "yandex" }
-            else if source.contains("msedge") || source.contains("microsoftedge") || source.contains("microsoft-edge") { "msedge" }
-            else if source.contains("chrome") || source.contains("google") { "chrome" }
-            else if source.contains("firefox") { "firefox" }
-            else if source.contains("brave") { "brave" }
-            else if source.contains("opera") { "opera" }
-            else if source.contains("vlc") { "vlc" }
-            else if source.contains("aimp") { "aimp" }
-            else if source.contains("foobar") { "foobar" }
-            else if source.contains("musicbee") { "musicbee" }
-            else { return None };
+        let process_hint = if source.contains("spotify") {
+            "spotify"
+        } else if source.contains("yandex") {
+            "yandex"
+        } else if source.contains("msedge")
+            || source.contains("microsoftedge")
+            || source.contains("microsoft-edge")
+        {
+            "msedge"
+        } else if source.contains("chrome") || source.contains("google") {
+            "chrome"
+        } else if source.contains("firefox") {
+            "firefox"
+        } else if source.contains("brave") {
+            "brave"
+        } else if source.contains("opera") {
+            "opera"
+        } else if source.contains("vlc") {
+            "vlc"
+        } else if source.contains("aimp") {
+            "aimp"
+        } else if source.contains("foobar") {
+            "foobar"
+        } else if source.contains("musicbee") {
+            "musicbee"
+        } else {
+            return None;
+        };
 
         unsafe {
             let device_enumerator: IMMDeviceEnumerator =
                 CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
-            let device = device_enumerator.GetDefaultAudioEndpoint(eRender, eMultimedia).ok()?;
+            let device = device_enumerator
+                .GetDefaultAudioEndpoint(eRender, eMultimedia)
+                .ok()?;
             let manager: IAudioSessionManager2 = device.Activate(CLSCTX_ALL, None).ok()?;
             let sessions = manager.GetSessionEnumerator().ok()?;
             let count = sessions.GetCount().ok()?;
@@ -410,10 +438,11 @@ mod media {
                     _ => continue,
                 };
 
-                let process = match OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process_id) {
-                    Ok(value) => value,
-                    Err(_) => continue,
-                };
+                let process =
+                    match OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process_id) {
+                        Ok(value) => value,
+                        Err(_) => continue,
+                    };
                 let mut path = vec![0u16; 32_768];
                 let mut length = path.len() as u32;
                 let query_result = QueryFullProcessImageNameW(
@@ -423,7 +452,9 @@ mod media {
                     &mut length,
                 );
                 let _ = CloseHandle(process);
-                if query_result.is_err() { continue; }
+                if query_result.is_err() {
+                    continue;
+                }
 
                 let executable = String::from_utf16_lossy(&path[..length as usize]).to_lowercase();
                 if executable.contains(process_hint) {
@@ -463,7 +494,9 @@ mod media {
             .map_err(|error| error.to_string())?
             .join()
             .map_err(|error| error.to_string())?;
-        let session = manager.GetCurrentSession().map_err(|error| error.to_string())?;
+        let session = manager
+            .GetCurrentSession()
+            .map_err(|error| error.to_string())?;
         action(&session)
     }
 
@@ -474,37 +507,59 @@ mod media {
                 .map_err(|error| error.to_string())?
                 .join()
                 .map_err(|error| error.to_string())?;
-            let playback = session.GetPlaybackInfo().map_err(|error| error.to_string())?;
-            let status = playback.PlaybackStatus().map_err(|error| error.to_string())?;
+            let playback = session
+                .GetPlaybackInfo()
+                .map_err(|error| error.to_string())?;
+            let status = playback
+                .PlaybackStatus()
+                .map_err(|error| error.to_string())?;
             let timeline = session.GetTimelineProperties().ok();
-            let start = timeline.as_ref()
+            let start = timeline
+                .as_ref()
                 .and_then(|value| value.StartTime().ok())
                 .map(|value| value.Duration)
                 .unwrap_or(0);
-            let end = timeline.as_ref()
+            let end = timeline
+                .as_ref()
                 .and_then(|value| value.EndTime().ok())
                 .map(|value| value.Duration)
                 .unwrap_or(0);
-            let position = timeline.as_ref()
+            let position = timeline
+                .as_ref()
                 .and_then(|value| value.Position().ok())
                 .map(|value| value.Duration)
                 .unwrap_or(start);
-            let min_seek = timeline.as_ref()
+            let min_seek = timeline
+                .as_ref()
                 .and_then(|value| value.MinSeekTime().ok())
                 .map(|value| value.Duration)
                 .unwrap_or(start);
-            let max_seek = timeline.as_ref()
+            let max_seek = timeline
+                .as_ref()
                 .and_then(|value| value.MaxSeekTime().ok())
                 .map(|value| value.Duration)
                 .unwrap_or(end);
 
-            let title = properties.Title().map(|value| value.to_string()).unwrap_or_default();
-            let artist = properties.Artist().map(|value| value.to_string()).unwrap_or_default();
-            let album = properties.AlbumTitle().map(|value| value.to_string()).unwrap_or_default();
-            let app = session.SourceAppUserModelId().map(|value| value.to_string()).unwrap_or_default();
+            let title = properties
+                .Title()
+                .map(|value| value.to_string())
+                .unwrap_or_default();
+            let artist = properties
+                .Artist()
+                .map(|value| value.to_string())
+                .unwrap_or_default();
+            let album = properties
+                .AlbumTitle()
+                .map(|value| value.to_string())
+                .unwrap_or_default();
+            let app = session
+                .SourceAppUserModelId()
+                .map(|value| value.to_string())
+                .unwrap_or_default();
             let cache_key = format!("{title}|{artist}|{album}|{app}");
             let artwork = artwork_data_url(&properties, &cache_key);
-            let volume = audio_session_volume(&app).and_then(|value| unsafe { value.GetMasterVolume().ok() });
+            let volume = audio_session_volume(&app)
+                .and_then(|value| unsafe { value.GetMasterVolume().ok() });
 
             Ok(MediaState {
                 available: true,
@@ -544,7 +599,8 @@ mod media {
             let _ = current_sender.send(true);
             Ok(())
         });
-        manager.CurrentSessionChanged(&current_handler)
+        manager
+            .CurrentSessionChanged(&current_handler)
             .map_err(|error| error.to_string())?;
 
         let sessions_sender = sender.clone();
@@ -555,7 +611,8 @@ mod media {
             let _ = sessions_sender.send(true);
             Ok(())
         });
-        manager.SessionsChanged(&sessions_handler)
+        manager
+            .SessionsChanged(&sessions_handler)
             .map_err(|error| error.to_string())?;
 
         loop {
@@ -569,7 +626,8 @@ mod media {
                     let _ = media_sender.send(false);
                     Ok(())
                 });
-                let media_token = session.MediaPropertiesChanged(&media_handler)
+                let media_token = session
+                    .MediaPropertiesChanged(&media_handler)
                     .map_err(|error| error.to_string())?;
 
                 let playback_sender = sender.clone();
@@ -580,7 +638,8 @@ mod media {
                     let _ = playback_sender.send(false);
                     Ok(())
                 });
-                let playback_token = session.PlaybackInfoChanged(&playback_handler)
+                let playback_token = session
+                    .PlaybackInfoChanged(&playback_handler)
                     .map_err(|error| error.to_string())?;
 
                 let timeline_sender = sender.clone();
@@ -591,7 +650,8 @@ mod media {
                     let _ = timeline_sender.send(false);
                     Ok(())
                 });
-                let timeline_token = session.TimelinePropertiesChanged(&timeline_handler)
+                let timeline_token = session
+                    .TimelinePropertiesChanged(&timeline_handler)
                     .map_err(|error| error.to_string())?;
 
                 subscriptions = Some((session, media_token, playback_token, timeline_token));
@@ -624,20 +684,36 @@ mod media {
             return Err("Позиция перемотки не может быть отрицательной".into());
         }
         with_current_session(|session| {
-            let timeline = session.GetTimelineProperties().map_err(|error| error.to_string())?;
-            let start = timeline.StartTime().map_err(|error| error.to_string())?.Duration;
-            let min = timeline.MinSeekTime().map_err(|error| error.to_string())?.Duration;
-            let max = timeline.MaxSeekTime().map_err(|error| error.to_string())?.Duration;
+            let timeline = session
+                .GetTimelineProperties()
+                .map_err(|error| error.to_string())?;
+            let start = timeline
+                .StartTime()
+                .map_err(|error| error.to_string())?
+                .Duration;
+            let min = timeline
+                .MinSeekTime()
+                .map_err(|error| error.to_string())?
+                .Duration;
+            let max = timeline
+                .MaxSeekTime()
+                .map_err(|error| error.to_string())?
+                .Duration;
             if max <= min {
                 return Err("Текущий плеер не поддерживает перемотку".into());
             }
             let requested = start.saturating_add(position_ms.saturating_mul(10_000));
             let target = requested.clamp(min, max);
-            let accepted = session.TryChangePlaybackPositionAsync(target)
+            let accepted = session
+                .TryChangePlaybackPositionAsync(target)
                 .map_err(|error| error.to_string())?
                 .join()
                 .map_err(|error| error.to_string())?;
-            if accepted { Ok(()) } else { Err("Плеер отклонил перемотку".into()) }
+            if accepted {
+                Ok(())
+            } else {
+                Err("Плеер отклонил перемотку".into())
+            }
         })
     }
 
@@ -651,9 +727,7 @@ mod media {
             }
             .map_err(|error| error.to_string())?;
 
-            let accepted = operation
-                .join()
-                .map_err(|error| error.to_string())?;
+            let accepted = operation.join().map_err(|error| error.to_string())?;
             if accepted {
                 Ok(())
             } else {
@@ -666,7 +740,10 @@ mod media {
 #[cfg(target_os = "windows")]
 mod system_power {
     use std::ffi::c_void;
-    use std::sync::{atomic::{AtomicPtr, Ordering}, Mutex, OnceLock};
+    use std::sync::{
+        atomic::{AtomicPtr, Ordering},
+        Mutex, OnceLock,
+    };
     use tauri::{AppHandle, Emitter};
     use windows::Win32::Foundation::HANDLE;
 
@@ -710,7 +787,10 @@ mod system_power {
             _ => return 0,
         };
 
-        if let Some(app) = APP.get().and_then(|slot| slot.lock().ok().and_then(|guard| guard.clone())) {
+        if let Some(app) = APP
+            .get()
+            .and_then(|slot| slot.lock().ok().and_then(|guard| guard.clone()))
+        {
             let _ = app.emit("aero-system-power", action);
         }
         0
@@ -719,7 +799,8 @@ mod system_power {
     pub fn start(app: AppHandle) -> Result<(), String> {
         *APP.get_or_init(|| Mutex::new(None))
             .lock()
-            .map_err(|_| "Не удалось сохранить обработчик питания Windows".to_string())? = Some(app);
+            .map_err(|_| "Не удалось сохранить обработчик питания Windows".to_string())? =
+            Some(app);
 
         let parameters = Box::new(DeviceNotifySubscribeParameters {
             callback: Some(on_power_event),
@@ -737,8 +818,12 @@ mod system_power {
         };
 
         if result != 0 {
-            unsafe { drop(Box::from_raw(parameters_ptr)); }
-            return Err(format!("Windows не зарегистрировала события сна/пробуждения (код {result})"));
+            unsafe {
+                drop(Box::from_raw(parameters_ptr));
+            }
+            return Err(format!(
+                "Windows не зарегистрировала события сна/пробуждения (код {result})"
+            ));
         }
 
         // Keep the callback parameters and registration alive until process exit.
@@ -750,7 +835,9 @@ mod system_power {
 #[cfg(not(target_os = "windows"))]
 mod system_power {
     use tauri::AppHandle;
-    pub fn start(_app: AppHandle) -> Result<(), String> { Ok(()) }
+    pub fn start(_app: AppHandle) -> Result<(), String> {
+        Ok(())
+    }
 }
 
 #[cfg(target_os = "windows")]
@@ -761,16 +848,16 @@ mod system_audio {
     use std::ffi::c_void;
     use windows::core::{interface, IUnknown, IUnknown_Vtbl, GUID, HRESULT, PCWSTR};
     use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
-    use windows::Win32::Media::Audio::{
-        eCapture, eCommunications, eConsole, eMultimedia, eRender, DEVICE_STATE_ACTIVE,
-        EDataFlow, ERole, IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator,
-    };
     use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
+    use windows::Win32::Media::Audio::{
+        eCapture, eCommunications, eConsole, eMultimedia, eRender, EDataFlow, ERole, IMMDevice,
+        IMMDeviceEnumerator, MMDeviceEnumerator, DEVICE_STATE_ACTIVE,
+    };
+    use windows::Win32::System::Com::StructuredStorage::PropVariantToStringWithDefault;
     use windows::Win32::System::Com::{
         CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_ALL,
         COINIT_MULTITHREADED, STGM_READ,
     };
-    use windows::Win32::System::Com::StructuredStorage::PropVariantToStringWithDefault;
 
     const CLSID_POLICY_CONFIG_CLIENT: GUID =
         GUID::from_u128(0x870af99c_171d_4f9e_af0d_e63df40c2bc9);
@@ -780,15 +867,33 @@ mod system_audio {
     #[interface("f8679f50-850a-41cf-9c72-430f290290c8")]
     unsafe trait IPolicyConfig: IUnknown {
         unsafe fn GetMixFormat(&self, id: PCWSTR, format: *mut *mut c_void) -> HRESULT;
-        unsafe fn GetDeviceFormat(&self, id: PCWSTR, def: i32, format: *mut *mut c_void) -> HRESULT;
+        unsafe fn GetDeviceFormat(&self, id: PCWSTR, def: i32, format: *mut *mut c_void)
+            -> HRESULT;
         unsafe fn ResetDeviceFormat(&self, id: PCWSTR) -> HRESULT;
-        unsafe fn SetDeviceFormat(&self, id: PCWSTR, end: *mut c_void, mix: *mut c_void) -> HRESULT;
-        unsafe fn GetProcessingPeriod(&self, id: PCWSTR, def: i32, default_period: *mut i64, min_period: *mut i64) -> HRESULT;
+        unsafe fn SetDeviceFormat(&self, id: PCWSTR, end: *mut c_void, mix: *mut c_void)
+            -> HRESULT;
+        unsafe fn GetProcessingPeriod(
+            &self,
+            id: PCWSTR,
+            def: i32,
+            default_period: *mut i64,
+            min_period: *mut i64,
+        ) -> HRESULT;
         unsafe fn SetProcessingPeriod(&self, id: PCWSTR, period: *mut i64) -> HRESULT;
         unsafe fn GetShareMode(&self, id: PCWSTR, mode: *mut c_void) -> HRESULT;
         unsafe fn SetShareMode(&self, id: PCWSTR, mode: *mut c_void) -> HRESULT;
-        unsafe fn GetPropertyValue(&self, id: PCWSTR, key: *const c_void, value: *mut c_void) -> HRESULT;
-        unsafe fn SetPropertyValue(&self, id: PCWSTR, key: *const c_void, value: *mut c_void) -> HRESULT;
+        unsafe fn GetPropertyValue(
+            &self,
+            id: PCWSTR,
+            key: *const c_void,
+            value: *mut c_void,
+        ) -> HRESULT;
+        unsafe fn SetPropertyValue(
+            &self,
+            id: PCWSTR,
+            key: *const c_void,
+            value: *mut c_void,
+        ) -> HRESULT;
         unsafe fn SetDefaultEndpoint(&self, id: PCWSTR, role: ERole) -> HRESULT;
         unsafe fn SetEndpointVisibility(&self, id: PCWSTR, visible: i32) -> HRESULT;
     }
@@ -836,7 +941,8 @@ mod system_audio {
 
     fn endpoint_volume(device: &IMMDevice) -> Result<IAudioEndpointVolume, String> {
         unsafe {
-            device.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None)
+            device
+                .Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None)
                 .map_err(|error| error.to_string())
         }
     }
@@ -869,10 +975,16 @@ mod system_audio {
         }
     }
 
-    fn endpoint_snapshot(device: Option<&IMMDevice>) -> (Option<f32>, Option<bool>, Option<String>) {
-        let Some(device) = device else { return (None, None, None); };
+    fn endpoint_snapshot(
+        device: Option<&IMMDevice>,
+    ) -> (Option<f32>, Option<bool>, Option<String>) {
+        let Some(device) = device else {
+            return (None, None, None);
+        };
         let id = device_id(device).ok();
-        let Ok(volume) = endpoint_volume(device) else { return (None, None, id); };
+        let Ok(volume) = endpoint_volume(device) else {
+            return (None, None, id);
+        };
         unsafe {
             (
                 volume.GetMasterVolumeLevelScalar().ok(),
@@ -887,7 +999,8 @@ mod system_audio {
             let enumerator = enumerator()?;
             let output = default_device(&enumerator, eRender);
             let input = default_device(&enumerator, eCapture);
-            let (output_volume, output_muted, output_device_id) = endpoint_snapshot(output.as_ref());
+            let (output_volume, output_muted, output_device_id) =
+                endpoint_snapshot(output.as_ref());
             let (input_volume, input_muted, input_device_id) = endpoint_snapshot(input.as_ref());
             let output_devices = list_devices(&enumerator, eRender, output_device_id.as_deref())?;
             let input_devices = list_devices(&enumerator, eCapture, input_device_id.as_deref())?;
@@ -923,7 +1036,8 @@ mod system_audio {
                 .map_err(|error| error.to_string())?;
             let endpoint = endpoint_volume(&device)?;
             unsafe {
-                endpoint.SetMasterVolumeLevelScalar(level.clamp(0.0, 1.0), std::ptr::null())
+                endpoint
+                    .SetMasterVolumeLevelScalar(level.clamp(0.0, 1.0), std::ptr::null())
                     .map_err(|error| error.to_string())
             }
         })
@@ -937,7 +1051,8 @@ mod system_audio {
                 .map_err(|error| error.to_string())?;
             let endpoint = endpoint_volume(&device)?;
             unsafe {
-                endpoint.SetMute(muted, std::ptr::null())
+                endpoint
+                    .SetMute(muted, std::ptr::null())
                     .map_err(|error| error.to_string())
             }
         })
@@ -952,21 +1067,24 @@ mod system_audio {
                 return Err("Выбранное аудиоустройство больше недоступно".into());
             }
             let policy: IPolicyConfig = unsafe {
-                CoCreateInstance(&CLSID_POLICY_CONFIG_CLIENT, None, CLSCTX_ALL)
-                    .map_err(|error| format!("Windows не разрешила сменить устройство вывода: {error}"))?
+                CoCreateInstance(&CLSID_POLICY_CONFIG_CLIENT, None, CLSCTX_ALL).map_err(
+                    |error| format!("Windows не разрешила сменить устройство вывода: {error}"),
+                )?
             };
             let wide: Vec<u16> = device_id.encode_utf16().chain(std::iter::once(0)).collect();
             for role in [eConsole, eMultimedia, eCommunications] {
                 unsafe {
-                    policy.SetDefaultEndpoint(PCWSTR(wide.as_ptr()), role)
+                    policy
+                        .SetDefaultEndpoint(PCWSTR(wide.as_ptr()), role)
                         .ok()
-                        .map_err(|error| format!("Не удалось назначить аудиоустройство по умолчанию: {error}"))?;
+                        .map_err(|error| {
+                            format!("Не удалось назначить аудиоустройство по умолчанию: {error}")
+                        })?;
                 }
             }
             Ok(())
         })
     }
-
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -989,9 +1107,9 @@ mod system_audio {
 #[cfg(target_os = "windows")]
 mod display_brightness {
     use super::DisplayMonitor;
+    use serde::{Deserialize, Serialize};
     use std::ffi::c_void;
     use std::ptr::{null, null_mut};
-    use serde::{Deserialize, Serialize};
     use wmi::WMIConnection;
 
     #[repr(C)]
@@ -1021,7 +1139,9 @@ mod display_brightness {
         fn EnumDisplayMonitors(
             hdc: *mut c_void,
             clip: *const NativeRect,
-            callback: Option<unsafe extern "system" fn(*mut c_void, *mut c_void, *mut NativeRect, isize) -> i32>,
+            callback: Option<
+                unsafe extern "system" fn(*mut c_void, *mut c_void, *mut NativeRect, isize) -> i32,
+            >,
             data: isize,
         ) -> i32;
         fn GetMonitorInfoW(monitor: *mut c_void, info: *mut NativeMonitorInfo) -> i32;
@@ -1030,8 +1150,17 @@ mod display_brightness {
     #[link(name = "dxva2")]
     extern "system" {
         fn GetNumberOfPhysicalMonitorsFromHMONITOR(monitor: *mut c_void, count: *mut u32) -> i32;
-        fn GetPhysicalMonitorsFromHMONITOR(monitor: *mut c_void, count: u32, physical: *mut PhysicalMonitor) -> i32;
-        fn GetMonitorBrightness(monitor: *mut c_void, minimum: *mut u32, current: *mut u32, maximum: *mut u32) -> i32;
+        fn GetPhysicalMonitorsFromHMONITOR(
+            monitor: *mut c_void,
+            count: u32,
+            physical: *mut PhysicalMonitor,
+        ) -> i32;
+        fn GetMonitorBrightness(
+            monitor: *mut c_void,
+            minimum: *mut u32,
+            current: *mut u32,
+            maximum: *mut u32,
+        ) -> i32;
         fn SetMonitorBrightness(monitor: *mut c_void, brightness: u32) -> i32;
         fn DestroyPhysicalMonitors(count: u32, physical: *mut PhysicalMonitor) -> i32;
     }
@@ -1073,7 +1202,9 @@ mod display_brightness {
         let mut items: Vec<PhysicalMonitor> = std::iter::repeat_with(|| PhysicalMonitor {
             handle: null_mut(),
             description: [0; 128],
-        }).take(count as usize).collect();
+        })
+        .take(count as usize)
+        .collect();
         if GetPhysicalMonitorsFromHMONITOR(monitor, count, items.as_mut_ptr()) == 0 {
             return None;
         }
@@ -1081,9 +1212,16 @@ mod display_brightness {
     }
 
     fn description(value: &[u16; 128]) -> String {
-        let end = value.iter().position(|unit| *unit == 0).unwrap_or(value.len());
+        let end = value
+            .iter()
+            .position(|unit| *unit == 0)
+            .unwrap_or(value.len());
         let name = String::from_utf16_lossy(&value[..end]).trim().to_string();
-        if name.is_empty() { "Монитор".into() } else { name }
+        if name.is_empty() {
+            "Монитор".into()
+        } else {
+            name
+        }
     }
 
     #[derive(Deserialize)]
@@ -1119,16 +1257,26 @@ mod display_brightness {
     }
 
     fn internal_monitors() -> Result<Vec<DisplayMonitor>, String> {
-        let connection = WMIConnection::with_namespace_path("ROOT\\WMI")
-            .map_err(|error| format!("Не удалось подключиться к WMI для встроенного экрана: {error}"))?;
-        let brightness: Vec<WmiMonitorBrightness> = connection.query()
+        let connection = WMIConnection::with_namespace_path("ROOT\\WMI").map_err(|error| {
+            format!("Не удалось подключиться к WMI для встроенного экрана: {error}")
+        })?;
+        let brightness: Vec<WmiMonitorBrightness> = connection
+            .query()
             .map_err(|error| format!("Не удалось прочитать яркость встроенного экрана: {error}"))?;
-        let methods: Vec<WmiMonitorBrightnessMethods> = connection.query()
-            .map_err(|error| format!("Не удалось получить управление яркостью встроенного экрана: {error}"))?;
+        let methods: Vec<WmiMonitorBrightnessMethods> = connection.query().map_err(|error| {
+            format!("Не удалось получить управление яркостью встроенного экрана: {error}")
+        })?;
 
         let mut result = Vec::new();
-        for (index, monitor) in brightness.into_iter().filter(|item| item.active).enumerate() {
-            if methods.iter().any(|method| method.active && method.instance_name == monitor.instance_name) {
+        for (index, monitor) in brightness
+            .into_iter()
+            .filter(|item| item.active)
+            .enumerate()
+        {
+            if methods
+                .iter()
+                .any(|method| method.active && method.instance_name == monitor.instance_name)
+            {
                 result.push(DisplayMonitor {
                     id: format!("wmi:{}", monitor.instance_name),
                     name: format!("Встроенный экран {}", index + 1),
@@ -1143,9 +1291,11 @@ mod display_brightness {
     fn set_internal_brightness(instance_name: &str, value: u32) -> Result<(), String> {
         let connection = WMIConnection::with_namespace_path("ROOT\\WMI")
             .map_err(|error| format!("Не удалось подключиться к WMI: {error}"))?;
-        let methods: Vec<WmiMonitorBrightnessMethods> = connection.query()
+        let methods: Vec<WmiMonitorBrightnessMethods> = connection
+            .query()
             .map_err(|error| format!("Не удалось получить управление яркостью: {error}"))?;
-        let method = methods.iter()
+        let method = methods
+            .iter()
             .find(|item| item.active && item.instance_name == instance_name)
             .ok_or_else(|| "Встроенный экран больше не доступен".to_string())?;
 
@@ -1158,12 +1308,17 @@ mod display_brightness {
                     brightness: value.min(100) as u8,
                 },
             )
-            .map_err(|error| format!("Windows не смогла изменить яркость встроенного экрана: {error}"))?;
+            .map_err(|error| {
+                format!("Windows не смогла изменить яркость встроенного экрана: {error}")
+            })?;
 
         if output.return_value == 0 {
             Ok(())
         } else {
-            Err(format!("WMI отклонил изменение яркости (код {})", output.return_value))
+            Err(format!(
+                "WMI отклонил изменение яркости (код {})",
+                output.return_value
+            ))
         }
     }
 
@@ -1175,20 +1330,35 @@ mod display_brightness {
             unsafe {
                 let mut monitor_info = NativeMonitorInfo {
                     cb_size: std::mem::size_of::<NativeMonitorInfo>() as u32,
-                    rc_monitor: NativeRect { left: 0, top: 0, right: 0, bottom: 0 },
-                    rc_work: NativeRect { left: 0, top: 0, right: 0, bottom: 0 },
+                    rc_monitor: NativeRect {
+                        left: 0,
+                        top: 0,
+                        right: 0,
+                        bottom: 0,
+                    },
+                    rc_work: NativeRect {
+                        left: 0,
+                        top: 0,
+                        right: 0,
+                        bottom: 0,
+                    },
                     flags: 0,
                 };
-                let is_primary = GetMonitorInfoW(handle, &mut monitor_info) != 0
-                    && monitor_info.flags & 1 != 0;
-                let Some(mut physical) = physical_monitors(handle) else { continue };
+                let is_primary =
+                    GetMonitorInfoW(handle, &mut monitor_info) != 0 && monitor_info.flags & 1 != 0;
+                let Some(mut physical) = physical_monitors(handle) else {
+                    continue;
+                };
                 for (physical_index, item) in physical.iter().enumerate() {
                     let (mut minimum, mut current, mut maximum) = (0u32, 0u32, 0u32);
-                    if GetMonitorBrightness(item.handle, &mut minimum, &mut current, &mut maximum) != 0
+                    if GetMonitorBrightness(item.handle, &mut minimum, &mut current, &mut maximum)
+                        != 0
                         && maximum > minimum
                     {
                         let brightness = (((current.saturating_sub(minimum)) as f64
-                            / (maximum - minimum) as f64) * 100.0).round() as u32;
+                            / (maximum - minimum) as f64)
+                            * 100.0)
+                            .round() as u32;
                         result.push(DisplayMonitor {
                             id: format!("{display_index}:{physical_index}"),
                             name: description(&item.description),
@@ -1216,16 +1386,21 @@ mod display_brightness {
             return set_internal_brightness(instance_name, value);
         }
         let mut parts = id.split(':');
-        let display_index: usize = parts.next().and_then(|part| part.parse().ok())
+        let display_index: usize = parts
+            .next()
+            .and_then(|part| part.parse().ok())
             .ok_or_else(|| "Некорректный идентификатор монитора".to_string())?;
-        let physical_index: usize = parts.next().and_then(|part| part.parse().ok())
+        let physical_index: usize = parts
+            .next()
+            .and_then(|part| part.parse().ok())
             .ok_or_else(|| "Некорректный идентификатор монитора".to_string())?;
         if parts.next().is_some() {
             return Err("Некорректный идентификатор монитора".into());
         }
 
         let handles = logical_monitors()?;
-        let handle = *handles.get(display_index)
+        let handle = *handles
+            .get(display_index)
             .ok_or_else(|| "Монитор больше не подключён".to_string())?;
         unsafe {
             let mut physical = physical_monitors(handle)
@@ -1360,20 +1535,21 @@ mod fullscreen {
     };
     use tauri::{AppHandle, Emitter};
     use windows::Win32::Foundation::{HWND, LPARAM, RECT};
-    use windows_core::BOOL;
+    use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
     use windows::Win32::Graphics::Gdi::{
         GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
     };
     use windows::Win32::System::Threading::GetCurrentProcessId;
-    use windows::Win32::UI::Accessibility::{
-        SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK,
-    };
+    use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
     use windows::Win32::UI::WindowsAndMessaging::{
-        DispatchMessageW, EnumWindows, GetClassNameW, GetForegroundWindow, GetMessageW, GetSystemMetrics, GetWindowLongW,
-        GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible, MSG, TranslateMessage,
-        EVENT_SYSTEM_FOREGROUND, EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_SHOW, EVENT_OBJECT_HIDE, EVENT_OBJECT_DESTROY, GWL_STYLE, GWL_EXSTYLE, SM_CXSCREEN, SM_CYSCREEN,
-        WS_CAPTION, WS_THICKFRAME, WS_EX_TOOLWINDOW, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
+        DispatchMessageW, EnumWindows, GetClassNameW, GetForegroundWindow, GetMessageW,
+        GetSystemMetrics, GetWindowLongW, GetWindowRect, GetWindowThreadProcessId, IsIconic,
+        IsWindowVisible, TranslateMessage, EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE,
+        EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_SHOW, EVENT_SYSTEM_FOREGROUND, GWL_EXSTYLE,
+        GWL_STYLE, MSG, SM_CXSCREEN, SM_CYSCREEN, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
+        WS_CAPTION, WS_EX_TOOLWINDOW, WS_THICKFRAME,
     };
+    use windows_core::BOOL;
 
     static APP: OnceLock<Mutex<Option<AppHandle>>> = OnceLock::new();
     static LAST_STATE: AtomicBool = AtomicBool::new(false);
@@ -1387,26 +1563,73 @@ mod fullscreen {
     unsafe extern "system" fn collect_window(hwnd: HWND, data: LPARAM) -> BOOL {
         let context = &mut *(data.0 as *mut WindowCollectContext);
         let items = &mut context.items;
-        if !IsWindowVisible(hwnd).as_bool() || IsIconic(hwnd).as_bool() || is_shell_desktop_window(hwnd) { return BOOL(1); }
+        if !IsWindowVisible(hwnd).as_bool()
+            || IsIconic(hwnd).as_bool()
+            || is_shell_desktop_window(hwnd)
+        {
+            return BOOL(1);
+        }
         let mut pid = 0;
         GetWindowThreadProcessId(hwnd, Some(&mut pid));
-        if pid == GetCurrentProcessId() || GetWindowLongW(hwnd, GWL_EXSTYLE) & WS_EX_TOOLWINDOW.0 as i32 != 0 { return BOOL(1); }
+        if pid == GetCurrentProcessId()
+            || GetWindowLongW(hwnd, GWL_EXSTYLE) & WS_EX_TOOLWINDOW.0 as i32 != 0
+        {
+            return BOOL(1);
+        }
         let mut rect = RECT::default();
-        if GetWindowRect(hwnd, &mut rect).is_err() || rect.right - rect.left < 120 || rect.bottom - rect.top < 70 { return BOOL(1); }
+        if GetWindowRect(hwnd, &mut rect).is_err()
+            || rect.right - rect.left < 120
+            || rect.bottom - rect.top < 70
+        {
+            return BOOL(1);
+        }
         let sw = GetSystemMetrics(SM_CXSCREEN);
         let sh = GetSystemMetrics(SM_CYSCREEN);
-        if rect.right <= 0 || rect.bottom <= 0 || rect.left >= sw || rect.top >= sh { return BOOL(1); }
-        items.push(super::WindowBounds { id: hwnd.0 as isize as i64, left: rect.left.max(0), top: rect.top.max(0), right: rect.right.min(sw), bottom: rect.bottom.min(sh), changed: context.changed_hwnd == Some(hwnd) });
+        if rect.right <= 0 || rect.bottom <= 0 || rect.left >= sw || rect.top >= sh {
+            return BOOL(1);
+        }
+        let mut cloaked = 0u32;
+        if DwmGetWindowAttribute(
+            hwnd,
+            DWMWA_CLOAKED,
+            (&mut cloaked as *mut u32).cast(),
+            std::mem::size_of::<u32>() as u32,
+        )
+        .is_ok()
+            && cloaked != 0
+        {
+            return BOOL(1);
+        }
+        items.push(super::WindowBounds {
+            id: hwnd.0 as isize as i64,
+            left: rect.left.max(0),
+            top: rect.top.max(0),
+            right: rect.right.min(sw),
+            bottom: rect.bottom.min(sh),
+            changed: context.changed_hwnd == Some(hwnd),
+        });
         BOOL(1)
     }
 
     fn publish_window_bounds(app: &AppHandle, changed_hwnd: Option<HWND>) {
-        let mut context = WindowCollectContext { items: Vec::new(), changed_hwnd };
-        unsafe { let _ = EnumWindows(Some(collect_window), LPARAM(&mut context as *mut _ as isize)); }
+        let mut context = WindowCollectContext {
+            items: Vec::new(),
+            changed_hwnd,
+        };
+        unsafe {
+            let _ = EnumWindows(
+                Some(collect_window),
+                LPARAM(&mut context as *mut _ as isize),
+            );
+        }
         let items = context.items;
         let lock = LAST_WINDOWS.get_or_init(|| Mutex::new(Vec::new()));
-        let Ok(mut previous) = lock.lock() else { return; };
-        if *previous == items { return; }
+        let Ok(mut previous) = lock.lock() else {
+            return;
+        };
+        if *previous == items {
+            return;
+        }
         *previous = items.clone();
         let _ = app.emit("aero-window-bounds", items);
     }
@@ -1433,9 +1656,7 @@ mod fullscreen {
     fn is_fullscreen_foreground() -> bool {
         unsafe {
             let hwnd = GetForegroundWindow();
-            if hwnd.0.is_null()
-                || !IsWindowVisible(hwnd).as_bool()
-                || is_shell_desktop_window(hwnd)
+            if hwnd.0.is_null() || !IsWindowVisible(hwnd).as_bool() || is_shell_desktop_window(hwnd)
             {
                 // Desktop/Explorer shell surfaces are not fullscreen applications.
                 return false;
@@ -1487,9 +1708,19 @@ mod fullscreen {
         _event_thread: u32,
         _event_time: u32,
     ) {
-        if event == EVENT_OBJECT_LOCATIONCHANGE || event == EVENT_SYSTEM_FOREGROUND || event == EVENT_OBJECT_SHOW || event == EVENT_OBJECT_HIDE || event == EVENT_OBJECT_DESTROY {
-            if object_id != 0 || child_id != 0 { return; }
-            if let Some(app) = APP.get().and_then(|lock| lock.lock().ok().and_then(|guard| guard.clone())) {
+        if event == EVENT_OBJECT_LOCATIONCHANGE
+            || event == EVENT_SYSTEM_FOREGROUND
+            || event == EVENT_OBJECT_SHOW
+            || event == EVENT_OBJECT_HIDE
+            || event == EVENT_OBJECT_DESTROY
+        {
+            if object_id != 0 || child_id != 0 {
+                return;
+            }
+            if let Some(app) = APP
+                .get()
+                .and_then(|lock| lock.lock().ok().and_then(|guard| guard.clone()))
+            {
                 publish_window_bounds(&app, (event == EVENT_OBJECT_LOCATIONCHANGE).then_some(hwnd));
             }
         }
@@ -1513,7 +1744,10 @@ mod fullscreen {
 
     pub fn start(app: AppHandle) -> Result<(), String> {
         let lock = APP.get_or_init(|| Mutex::new(None));
-        *lock.lock().map_err(|_| "Не удалось сохранить состояние полноэкранного режима".to_string())? = Some(app);
+        *lock
+            .lock()
+            .map_err(|_| "Не удалось сохранить состояние полноэкранного режима".to_string())? =
+            Some(app);
 
         unsafe {
             let foreground_hook = SetWinEventHook(
@@ -1553,11 +1787,18 @@ mod fullscreen {
                 0,
             );
 
-            let visibility_hook = SetWinEventHook(EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE, None, Some(on_win_event), 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+            let visibility_hook = SetWinEventHook(
+                EVENT_OBJECT_DESTROY,
+                EVENT_OBJECT_HIDE,
+                None,
+                Some(on_win_event),
+                0,
+                0,
+                WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
+            );
             if visibility_hook.is_invalid() {
                 let _ = UnhookWinEvent(foreground_hook);
                 let _ = UnhookWinEvent(location_hook);
-            let _ = UnhookWinEvent(visibility_hook);
                 return Err("Не удалось подписаться на появление и закрытие окон".into());
             }
 
@@ -1573,6 +1814,7 @@ mod fullscreen {
 
             let _ = UnhookWinEvent(foreground_hook);
             let _ = UnhookWinEvent(location_hook);
+            let _ = UnhookWinEvent(visibility_hook);
         }
 
         Ok(())
@@ -1653,8 +1895,8 @@ fn media_set_volume(volume: f32) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
         return std::thread::spawn(move || media::set_current_volume(volume))
-        .join()
-        .map_err(|_| "Поток управления громкостью завершился аварийно".to_string())?;
+            .join()
+            .map_err(|_| "Поток управления громкостью завершился аварийно".to_string())?;
     }
 
     #[cfg(not(target_os = "windows"))]
@@ -1725,7 +1967,6 @@ fn media_previous() -> Result<(), String> {
     }
 }
 
-
 #[tauri::command]
 fn quit_app(app: tauri::AppHandle) {
     app.exit(0);
@@ -1769,14 +2010,23 @@ pub fn run() {
                 eprintln!("Aero system power monitor unavailable: {error}");
             }
 
-            let settings_item = MenuItem::with_id(app, "settings", "Настройки Aero", true, None::<&str>)?;
-            let pause_item = MenuItem::with_id(app, "pause", "Приостановить Aero", true, None::<&str>)?;
-            let resume_item = MenuItem::with_id(app, "resume", "Возобновить Aero", true, None::<&str>)?;
+            let settings_item =
+                MenuItem::with_id(app, "settings", "Настройки Aero", true, None::<&str>)?;
+            let pause_item =
+                MenuItem::with_id(app, "pause", "Приостановить Aero", true, None::<&str>)?;
+            let resume_item =
+                MenuItem::with_id(app, "resume", "Возобновить Aero", true, None::<&str>)?;
             let separator = PredefinedMenuItem::separator(app)?;
             let quit_item = MenuItem::with_id(app, "quit", "Выход", true, None::<&str>)?;
             let menu = Menu::with_items(
                 app,
-                &[&settings_item, &pause_item, &resume_item, &separator, &quit_item],
+                &[
+                    &settings_item,
+                    &pause_item,
+                    &resume_item,
+                    &separator,
+                    &quit_item,
+                ],
             )?;
 
             let mut tray_builder = TrayIconBuilder::new()

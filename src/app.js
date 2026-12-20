@@ -1,7 +1,7 @@
 const invoke = window.__TAURI__?.core?.invoke;
 const $ = (id) => document.getElementById(id);
 const island = $("island");
-const SIZE = { closed: [360, 58], open: [760, 520], music: [760, 320] };
+const SIZE = { closed: [360, 58], home: [760, 552], open: [760, 520], music: [760, 322] };
 const runtime = new window.AeroRuntime();
 
 /* ---------- Векторная панда и мягкое моргание ---------- */
@@ -80,7 +80,8 @@ function tick() {
   const dateLabel = date.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" });
   if ($("bigdate")) $("bigdate").textContent = dateLabel;
 
-  if ($("clipboard-time")) $("clipboard-time").textContent = date.toLocaleTimeString("ru-RU", {hour:"2-digit",minute:"2-digit"});
+  const greeting = { morning: "Доброе утро", day: "Добрый день", evening: "Добрый вечер", night: "Доброй ночи" };
+  $("home-date").textContent = `${greeting[daypart]} · ${dateLabel}`;
   window.setTimeout(tick, (60 - date.getSeconds()) * 1000 - date.getMilliseconds() + 50);
 }
 
@@ -174,7 +175,7 @@ runtime.subscribe((state) => {
   island.dataset.mode = state.mode;
 });
 let closeTimer = null;
-let resizeRequest = 0;
+let expansionRequest = 0;
 let activeView = "home";
 
 function callTauri(command, args) {
@@ -185,17 +186,15 @@ function callTauri(command, args) {
 }
 
 async function resizeWindow(size) {
-  const request = ++resizeRequest;
   try {
     await callTauri("resize_island", { w: size[0], h: size[1] });
   } catch (error) {
     console.error("Не удалось изменить размер острова:", error);
   }
-  return request === resizeRequest;
 }
 
 function currentExpandedSize() {
-  return activeView === "music" ? SIZE.music : SIZE.open;
+  return SIZE[activeView] || SIZE.open;
 }
 
 async function expandIsland() {
@@ -203,10 +202,13 @@ async function expandIsland() {
   if (expanded || runtime.snapshot().suspended || runtime.snapshot().fullscreen) return;
   runtime.dispatch("EXPAND");
   if (!runtime.snapshot().expanded) return;
+  const request = ++expansionRequest;
 
   // Сначала расширяем нативное окно, затем запускаем визуальную анимацию панели.
-  await resizeWindow(currentExpandedSize());
-  if (runtime.snapshot().suspended || runtime.snapshot().fullscreen) return;
+  const size = currentExpandedSize();
+  island.style.setProperty("--expanded-height", `${size[1]}px`);
+  await resizeWindow(size);
+  if (!expanded || request !== expansionRequest) return;
   island.classList.remove("is-collapsed");
   island.classList.add("is-expanded");
   if (compactIsland) compactIsland.setAttribute("aria-expanded", "true");
@@ -255,8 +257,10 @@ function collapseIsland() {
 }
 
 function showScreen(name) {
-  const valid = ["home", "music", "tools", "focus", "settings"].includes(name) ? name : "home";
+  const valid = ["home", "music", "settings"].includes(name) ? name : "home";
   activeView = valid;
+  const size = currentExpandedSize();
+  island.style.setProperty("--expanded-height", `${size[1]}px`);
   runtime.dispatch("SCREEN_CHANGED", { screen: valid });
   document.querySelectorAll(".screen").forEach((screen) => {
     const isActive = screen.dataset.view === valid;
@@ -269,12 +273,13 @@ function showScreen(name) {
       screen.classList.remove("screen-enter");
     }
   });
-  document.querySelectorAll(".nav-button").forEach((button) => button.classList.toggle("active", button.dataset.screen === valid));
-  const titles = { home: "Главная", music: "Музыка", tools: "Инструменты", focus: "Фокус", settings: "Настройки" };
+  document.querySelectorAll(".nav-button").forEach((button) =>
+    button.classList.toggle("active", button.dataset.screen === valid && !button.dataset.settingTarget));
+  const titles = { home: "Главная", music: "Музыка", settings: "Настройки" };
   $("screen-title").textContent = titles[valid];
 
   if (!expanded) void expandIsland();
-  else void resizeWindow(currentExpandedSize());
+  else void resizeWindow(size);
 
   if (expanded) {
     startMediaUpdates();
@@ -284,7 +289,26 @@ function showScreen(name) {
 }
 
 document.querySelectorAll("[data-screen]").forEach((button) => {
-  button.addEventListener("click", () => showScreen(button.dataset.screen));
+  button.addEventListener("click", () => {
+    showScreen(button.dataset.screen);
+    if (button.dataset.settingTarget) {
+      const trigger = $(`setting-${button.dataset.settingTarget}`)?.querySelector(".settings-item-trigger");
+      if (trigger?.getAttribute("aria-expanded") === "false") trigger.click();
+      trigger?.focus();
+    }
+  });
+});
+
+$("home-sound-settings").addEventListener("click", async () => {
+  const error = $("home-sound-error");
+  error.hidden = true;
+  try {
+    await callTauri("open_sound_settings");
+  } catch (reason) {
+    error.textContent = "Не удалось открыть настройки звука";
+    error.hidden = false;
+    console.warn("Не удалось открыть настройки звука:", reason);
+  }
 });
 
 const musicWidget = $("music-widget");
@@ -305,17 +329,21 @@ compactIsland?.setAttribute("role", "button");
 compactIsland?.setAttribute("tabindex", "0");
 compactIsland?.setAttribute("aria-expanded", "false");
 compactIsland?.setAttribute("aria-label", "Открыть Aero");
-compactIsland?.addEventListener("click", () => {
-  if (!expanded) void expandIsland();
-});
+function openCompactIsland() {
+  if (expanded) return;
+  if (compactIsland.classList.contains("has-media")) showScreen("music");
+  else void expandIsland();
+}
+compactIsland?.addEventListener("click", openCompactIsland);
 compactIsland?.addEventListener("keydown", (event) => {
   if (event.key !== "Enter" && event.key !== " ") return;
   event.preventDefault();
-  if (!expanded) void expandIsland();
+  openCompactIsland();
 });
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && expanded) collapseIsland();
 });
+$("collapse-island").addEventListener("click", collapseIsland);
 
 // При первом запуске окно сразу принимает компактный размер.
 requestAnimationFrame(() => {
@@ -332,25 +360,29 @@ function setAccent(color) {
   document.documentElement.style.setProperty("--accent", normalized);
   try { localStorage.setItem("accent", normalized); } catch {}
   document.querySelectorAll("#swatches button").forEach((button) => {
-    button.classList.toggle("on", button.dataset.c === normalized);
+    const selected = button.dataset.c === normalized;
+    button.classList.toggle("on", selected);
+    button.setAttribute("aria-pressed", String(selected));
   });
   const customButton = $("custom-color-toggle");
   customButton.classList.toggle("on", !SWATCHES.includes(normalized));
   customButton.style.setProperty("--custom-accent", normalized);
   $("custom-color-value").textContent = normalized.toUpperCase();
   $("custom-color").value = normalized;
+  window.dispatchEvent(new CustomEvent("aero-accent-changed", { detail: normalized }));
 }
 
 window.addEventListener("aero-accent-select", (event) => {
   setAccent(event.detail);
 });
 
-SWATCHES.forEach((color) => {
+["#6aa8ff", "#ff8a3d", "#b784ff", "#47d18c", "#ff6b8b"].forEach((color) => {
   const button = document.createElement("button");
+  button.type = "button";
   button.type = "button";
   button.dataset.c = color;
   button.style.setProperty("--c", color);
-  button.setAttribute("aria-label", "Выбрать готовый цвет акцента");
+  button.setAttribute("aria-label", `Цвет акцента ${color.toUpperCase()}`);
   button.addEventListener("click", () => setAccent(color));
   $("swatches").appendChild(button);
 });
@@ -451,7 +483,7 @@ function setMediaVolumeVisible(visible) {
 volumeToggle?.addEventListener("click", () => {
   setMediaVolumeVisible(!volumeGroup?.classList.contains("is-open"));
 });
-setMediaVolumeVisible(false);
+setMediaVolumeVisible(true);
 
 setLyricsVisible(true);
 let seekDragging = false;
@@ -485,11 +517,12 @@ function formatMediaSource(source) {
 }
 
 function setMediaControlsEnabled(enabled) {
-  ["media-prev","media-toggle-large","media-next"].forEach((id) => {
-    const button = $(id);
-    if (button) button.disabled = !enabled;
+  ["media-prev", "media-toggle-large", "media-next", "home-prev", "home-toggle", "home-next"].forEach((id) => {
+    $(id).disabled = !enabled;
   });
-  $("media-seek").disabled = !enabled || !(currentMedia?.duration_ms > 0);
+  const seekDisabled = !enabled || !(currentMedia?.duration_ms > 0) || currentMedia.can_seek === false;
+  $("media-seek").disabled = seekDisabled;
+  $("home-seek").disabled = seekDisabled;
 }
 
 function estimatedPositionMs() {
@@ -568,7 +601,9 @@ function renderMedia(state) {
   const compact = $("compact-island");
   compact?.classList.toggle("has-media", available && playing);
   compact?.classList.toggle("has-media-paused", available && !playing);
-  compact?.setAttribute("aria-label", available && playing ? "Aero: сейчас играет музыка" : "Aero: панда, время и погода");
+  compact?.setAttribute("aria-label", available && playing
+    ? (state.title ? `Открыть плеер: ${state.title}` : "Открыть плеер Aero")
+    : "Открыть Aero");
   $("compact-title").textContent = available && state.title ? state.title : "Нет активного трека";
   $("compact-artist").textContent = available ? (state.artist || "Неизвестный исполнитель") : "Запусти музыку";
   const compactCover = $("compact-cover");
@@ -603,7 +638,6 @@ function renderMedia(state) {
   $("home-cover-fallback").hidden = hasArtwork;
   $("home-title").textContent = available && state.title ? state.title : "Нет активного трека";
   $("home-artist").textContent = available ? `${state.artist || "Неизвестный исполнитель"} · ${formatMediaSource(state.app)}` : "Запусти музыку";
-  ["home-prev","home-toggle","home-next"].forEach((id) => { $(id).disabled = !available; });
   $("home-toggle").innerHTML = playing
     ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM15 5h3v14h-3z" fill="currentColor" stroke="none"/></svg>'
     : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/></svg>';
@@ -621,8 +655,6 @@ function renderMedia(state) {
   if (!seekPending && !homeSeekDragging) {
     setHomeSeekPosition(position, duration);
   }
-  $("media-seek").disabled = !available || duration <= 0 || state?.can_seek === false;
-  $("home-seek").disabled = !available || duration <= 0 || state?.can_seek === false;
   const volumeAvailable = available && typeof state?.volume === "number" && Number.isFinite(state.volume);
   $("media-volume").disabled = !volumeAvailable;
   if (volumeAvailable && !volumeDragging && !volumePumpRunning && volumePendingValue === null) {
@@ -1019,8 +1051,8 @@ async function connectMediaEvents() {
   // Initial snapshot closes the race between native monitor startup and JS listener registration.
   await refreshMedia();
 }
-async function seekMedia(value, source = "media") {
-  if (!currentMedia?.duration_ms) return;
+async function seekMedia(value) {
+  if (!currentMedia?.available || !(currentMedia.duration_ms > 0) || currentMedia.can_seek === false) return;
   seekPending = true;
   const position = Math.round(Number(value) / 1000 * currentMedia.duration_ms);
   $("media-current-time").textContent = formatTime(position);
@@ -1063,7 +1095,7 @@ $("home-seek").addEventListener("input", (event) => {
   $("media-current-time").textContent = formatTime(position);
 });
 $("home-seek").addEventListener("change", async (event) => {
-  await seekMedia(event.currentTarget.value, "home");
+  await seekMedia(event.currentTarget.value);
   homeSeekDragging = false;
 });
 $("home-seek").addEventListener("pointerup", () => { homeSeekDragging = false; });
@@ -1121,18 +1153,25 @@ $("media-volume-value").textContent = "—";
 
 /* ---------- Системное аудио Windows ---------- */
 let systemRadioState = null;
-const radioBusy = { wifi: false, bluetooth: false };
+const radioPending = { wifi: null, bluetooth: null };
+const radioErrors = { wifi: false, bluetooth: false };
+let radioRevision = 0;
 
 function renderRadioTile(kind, enabled) {
   const tile = $(kind === "wifi" ? "wifi-tile" : "bluetooth-tile");
   if (!tile) return;
   const available = typeof enabled === "boolean";
-  tile.disabled = !available || radioBusy[kind];
+  const pending = radioPending[kind];
+  tile.disabled = !available || pending !== null;
+  tile.classList.toggle("is-pending", pending !== null);
+  tile.setAttribute("aria-busy", String(pending !== null));
   tile.classList.toggle("is-on", available && enabled);
   tile.setAttribute("aria-pressed", String(available && enabled));
   const status = tile.querySelector("small");
   if (status) {
-    status.textContent = !available ? "Недоступен" : (enabled ? "Вкл." : "Выкл.");
+    status.textContent = pending !== null ? (pending ? "Включаю…" : "Выключаю…")
+      : radioErrors[kind] ? "Не удалось"
+      : !available ? "Недоступен" : (enabled ? "Вкл." : "Выкл.");
   }
 }
 
@@ -1143,29 +1182,38 @@ function renderSystemRadioState(state) {
 }
 
 async function refreshSystemRadioState() {
+  const revision = radioRevision;
   try {
     const state = await callTauri("get_system_radio_state");
-    renderSystemRadioState(state);
+    if (revision === radioRevision) renderSystemRadioState(state);
   } catch (error) {
     console.warn("Не удалось получить состояние Wi-Fi/Bluetooth:", error);
-    renderSystemRadioState(null);
+    if (revision === radioRevision && !systemRadioState) renderSystemRadioState(null);
   }
 }
 
 async function toggleSystemRadio(kind) {
   const key = kind === "wifi" ? "wifi_enabled" : "bluetooth_enabled";
   const current = systemRadioState?.[key];
-  if (typeof current !== "boolean" || radioBusy[kind]) return;
+  if (typeof current !== "boolean" || radioPending[kind] !== null) return;
 
-  radioBusy[kind] = true;
+  const target = !current;
+  radioRevision++;
+  radioErrors[kind] = false;
+  radioPending[kind] = target;
   renderRadioTile(kind, current);
+  let actual = current;
   try {
-    await callTauri("set_system_radio_state", { kind, enabled: !current });
+    actual = await callTauri("set_system_radio_state", { kind, enabled: target });
   } catch (error) {
+    radioErrors[kind] = true;
     console.warn(`Не удалось переключить ${kind}:`, error);
   } finally {
-    radioBusy[kind] = false;
-    await refreshSystemRadioState();
+    radioRevision++;
+    radioPending[kind] = null;
+    systemRadioState = { ...systemRadioState, [key]: actual };
+    renderRadioTile(kind, actual);
+    if (actual !== target && !radioErrors[kind]) void refreshSystemRadioState();
   }
 }
 
@@ -1406,7 +1454,7 @@ void refreshAudioState();
 window.addEventListener("focus", () => {
   if (!audioDragging.output && !audioDragging.input) void refreshAudioState();
 
-  if (!radioBusy.wifi && !radioBusy.bluetooth) void refreshSystemRadioState();
+  if (radioPending.wifi === null && radioPending.bluetooth === null) void refreshSystemRadioState();
 });
 
 

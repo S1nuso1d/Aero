@@ -19,6 +19,7 @@ pub fn stage_visible(app: AppHandle, visible: bool) -> Result<(), String> {
         win.set_size(PhysicalSize::new(size.width, size.height.saturating_sub(1)))
             .map_err(|e| e.to_string())?;
     }
-    win.set_ignore_cursor_events(true).map_err(|e| e.to_string())?;
+    win.set_ignore_cursor_events(true)
+        .map_err(|e| e.to_string())?;
     win.show().map_err(|e| e.to_string())
 }
