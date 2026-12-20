@@ -186,3 +186,54 @@ html,body{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
   #island #screen-home .system-tile:not(:disabled):active .system-icon,
   #island #screen-home .system-tile.is-pending .system-icon{transform:none}
 }
+/* Package 1: final home dashboard and music control polish. */
+#screen-home :is(.controls-card,.music-widget,.reference-weather,.tools-card,.reference-clipboard,.home-palette){
+  border-color:rgba(255,255,255,.07);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.03);
+}
+#screen-home .controls-card{padding:11px 15px 9px!important}
+#screen-home .section-label{color:#b3b3bd!important;letter-spacing:.12em}
+#screen-home .system-tile b{font-weight:700!important}
+#screen-home .system-tile small{color:#9fa0ab!important}
+#screen-home .music-widget{
+  background:linear-gradient(145deg,#126d82 0%,#38498f 58%,#6c3b79 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 20px rgba(0,0,0,.12);
+}
+#screen-home .music-widget .section-label{color:#d5edf3!important}
+#screen-home .mini-track-info strong{font-weight:700!important;line-height:1.25!important}
+#screen-home .mini-track-info small{color:rgba(255,255,255,.76)!important}
+#screen-home .mini-controls{gap:18px!important}
+#screen-home .mini-controls button{
+  width:28px!important;height:28px!important;padding:0!important;
+  border-radius:9px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.86);
+  transition:background .18s ease,color .18s ease,transform .15s ease;
+}
+#screen-home .mini-controls button:hover:not(:disabled){background:rgba(255,255,255,.16);color:#fff;transform:translateY(-1px)}
+#screen-home .mini-controls button:active:not(:disabled){transform:scale(.94)}
+#screen-home .mini-controls button:disabled{opacity:.48}
+#screen-home .mini-controls #home-toggle{background:#fff;color:#242435}
+#screen-home .mini-controls #home-toggle:hover:not(:disabled){background:#fff;color:#242435}
+#screen-home .reference-weather{padding:10px 12px;gap:8px}
+#screen-home .reference-weather>header{padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.07)}
+#screen-home .reference-weather-days{gap:0}
+#screen-home .reference-weather-day{gap:4px;padding-top:2px}
+#screen-home .reference-weather-day+.reference-weather-day{margin-left:12px;padding-left:12px}
+#screen-home .reference-temperature strong,
+#screen-home .reference-weather .weather-v3-temperatures :is(em,b){font-size:20px;font-weight:700}
+#screen-home .reference-weather #wdesc{color:#e7e7ec;font-weight:600}
+#screen-home .reference-weather small{color:#aeb0bf}
+
+/* Music controls keep one white visual language in default, active and pressed states. */
+#island #screen-music :is(.media-volume-toggle,.media-lyrics-toggle,.media-controls button:not(#media-toggle-large)){
+  box-sizing:border-box;width:32px;height:32px;min-width:32px;min-height:32px;flex:0 0 32px;
+  padding:0;display:grid;place-items:center;border:0!important;border-radius:10px;
+  background:transparent!important;box-shadow:none!important;color:rgba(255,255,255,.82);
+  outline:0;transition:color .18s ease,background .18s ease,transform .15s ease;
+}
+#island #screen-music :is(.media-volume-toggle,.media-lyrics-toggle,.media-controls button:not(#media-toggle-large)) svg{
+  width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;
+}
+#island #screen-music :is(.media-volume-toggle,.media-lyrics-toggle,.media-controls button:not(#media-toggle-large)):hover:not(:disabled){
+  background:rgba(255,255,255,.1)!important;color:#fff;transform:translateY(-1px);
+}
+#island #screen-music :is(.media-volume-toggle,.media-lyrics-toggle,.media-controls button:not(#media-toggle-large)):active:not(:disabled){transform:scale(.94)}
